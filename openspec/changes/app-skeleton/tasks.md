@@ -9,9 +9,9 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 Delete `OryxHID`, `KeymappAPI`, `LayoutStore`, `OryxModels`, `Geometry`, `KeyLabels`, `Trackball`, `UpdateChecker`, `DiskImageArt`, `DocsRenderer` and the sqlite link
-- [ ] 2.2 Slim `GhostModel` to overlay state (layer name "Layer 0", visibility, edit) and `EffectsViews` to what the badge needs (no key-press, trackball or trackpad parts)
-- [ ] 2.3 Reduce `GhostView` to a glass panel with the layer badge on a fixed placeholder canvas (no idle dimming); make `HUDView` read `layerName` instead of `currentLayer`/`layers`/`LayerPalette`
+- [x] 2.1 Delete `OryxHID`, `KeymappAPI`, `LayoutStore`, `OryxModels`, `Geometry`, `KeyLabels`, `Trackball`, `UpdateChecker`, `DiskImageArt`, `DocsRenderer` and the sqlite link
+- [x] 2.2 Slim `GhostModel` to overlay state (layer name "Layer 0", visibility, edit) and `EffectsViews` to what the badge needs (no key-press, trackball or trackpad parts)
+- [x] 2.3 Reduce `GhostView` to a glass panel with the layer badge on a fixed placeholder canvas (no idle dimming); make `HUDView` read `layerName` instead of `currentLayer`/`layers`/`LayerPalette`
 
 ## 3. Trim app wiring
 
