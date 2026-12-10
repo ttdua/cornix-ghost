@@ -1,0 +1,90 @@
+import SwiftUI
+
+/// Size of the ghost panel: a fixed placeholder canvas until keyboard geometry returns.
+struct GhostMetrics {
+    /// Placeholder canvas in key units.
+    static let canvasWidth: CGFloat = 14
+    static let canvasHeight: CGFloat = 5
+
+    let unit: CGFloat
+
+    init(scale: Double) {
+        unit = (34 * CGFloat(scale)).rounded()
+    }
+
+    var padding: CGFloat { max(6, (unit * 0.3).rounded()) }
+    var boardSize: CGSize {
+        CGSize(width: Self.canvasWidth * unit, height: Self.canvasHeight * unit)
+    }
+    var contentSize: CGSize {
+        CGSize(width: boardSize.width + padding * 2, height: boardSize.height + padding * 2)
+    }
+}
+
+/// The ghost: a glass panel with the layer badge centred on it.
+struct GhostView: View {
+    @ObservedObject var model: GhostModel
+    @ObservedObject var settings: Settings
+
+    /// The HUD replaces the panel, except while peeking: holding the hotkey shows the panel.
+    static func showsHUD(model: GhostModel, settings: Settings) -> Bool {
+        settings.displayMode == .hud && !model.isPeeking
+    }
+
+    /// The window size for what is shown right now.
+    static func contentSize(model: GhostModel, settings: Settings) -> CGSize {
+        if showsHUD(model: model, settings: settings) {
+            return HUDMetrics(scale: settings.scale).contentSize
+        }
+        return GhostMetrics(scale: settings.scale).contentSize
+    }
+
+    /// Editing and peeking show the ghost at full strength.
+    private var effectiveOpacity: Double {
+        model.isEditing || model.isPeeking ? max(settings.opacity, 0.9) : settings.opacity
+    }
+
+    var body: some View {
+        if Self.showsHUD(model: model, settings: settings) {
+            HUDView(model: model, settings: settings)
+                .opacity(effectiveOpacity)
+        } else {
+            panel
+        }
+    }
+
+    private var panel: some View {
+        let m = GhostMetrics(scale: settings.scale)
+        let radius = m.unit * 0.4
+        return LayerBadge(model: model, unit: m.unit)
+            .frame(width: m.boardSize.width, height: m.boardSize.height)
+            .background(GlassPanel(radius: radius))
+            .padding(m.padding)
+            .background(EditChrome(isEditing: model.isEditing, radius: radius))
+            .opacity(effectiveOpacity)
+            .frame(width: m.contentSize.width, height: m.contentSize.height, alignment: .topLeading)
+    }
+}
+
+/// The layer name, centred on the panel; while editing, the drag and resize hints.
+struct LayerBadge: View {
+    @ObservedObject var model: GhostModel
+    let unit: CGFloat
+
+    var body: some View {
+        if model.isEditing {
+            Text("Drag to move\nCorner or scroll to resize\nDouble-click to lock")
+                .font(.system(size: unit * 0.22, weight: .medium, design: .rounded))
+                .multilineTextAlignment(.center)
+                .foregroundColor(.white.opacity(0.9))
+        } else {
+            Text(model.layerName)
+                .font(.system(size: unit * 0.36, weight: .bold, design: .rounded))
+                .foregroundColor(.white)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.5)
+                .padding(unit * 0.2)
+        }
+    }
+}
