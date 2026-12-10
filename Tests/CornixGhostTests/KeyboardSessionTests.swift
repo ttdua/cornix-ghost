@@ -354,12 +354,11 @@ private final class HookProbe: @unchecked Sendable {
         session.start()
         source.plug()
         await session.settle()
+        let sent = source.sentCount
         session.setPaused(true)
         await session.settle()
         #expect(source.closeCount == 1)
         #expect(recorder.states.last == .pausedManually)
-        let sent = source.sentCount
-        await session.settle()
         #expect(source.sentCount == sent)
     }
 
@@ -381,9 +380,11 @@ private final class HookProbe: @unchecked Sendable {
         await session.settle()
         session.setPaused(true)
         await session.settle()
+        let sent = source.sentCount
         session.setPaused(false)
         await session.settle()
         #expect(source.openCount == 2)
+        #expect(source.sentCount > sent)
         #expect(recorder.states.last == .usb)
         #expect(recorder.layouts.last == (try fixtureLayout()))
     }
@@ -503,6 +504,7 @@ private final class HookProbe: @unchecked Sendable {
         await session.settle()
         source.plug(id: "2", product: "Cornix LP")
         await session.settle()
+        #expect(source.openCount == 2)
         #expect(source.closeCount == 1)
         #expect(probe.count == 0)
     }
@@ -514,7 +516,7 @@ private final class HookProbe: @unchecked Sendable {
         source.plug()
         await session.settle()
         session.stop()
-        try? await Task.sleep(for: .milliseconds(100))
+        await source.waitForClose(count: 1)
         #expect(source.closeCount == 1)
         #expect(probe.count == 0)
     }

@@ -45,7 +45,7 @@ final class KeyboardSession: @unchecked Sendable {
     /// Forces a read; ignored unless a keyboard is connected and the session is not paused.
     func reload() { send(.reload) }
 
-    /// Manual pause, same effect as the Entropy gate. Not persisted: a new run starts unpaused.
+    /// Manual pause, same effect as the Entropy gate. Not persisted: a new run starts unpaused. Calls before `start()` are ignored.
     func setPaused(_ paused: Bool) { send(.pause(paused)) }
 
     func stop() {
