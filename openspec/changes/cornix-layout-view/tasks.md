@@ -2,9 +2,9 @@
 
 Blocked by: none
 
-- [ ] 1.1 `VialLayout` (`Codable`, `Equatable`) and its builder from definition JSON plus raw keymap buffer, with the size-mismatch error
-- [ ] 1.2 `KLEGeometry`: KLE JSON to positioned keys (rotation, halves), skipping encoders and non-default options
-- [ ] 1.3 Make `spike/fixtures/` readable from the tests and cover the fixture scenarios
+- [x] 1.1 `VialLayout` (`Codable`, `Equatable`) and its builder from definition JSON plus raw keymap buffer, with the size-mismatch error
+- [x] 1.2 `KLEGeometry`: KLE JSON to positioned keys (rotation, halves), skipping encoders and non-default options
+- [x] 1.3 Make `spike/fixtures/` readable from the tests and cover the fixture scenarios
 
 ## 2. Keycode legends
 
