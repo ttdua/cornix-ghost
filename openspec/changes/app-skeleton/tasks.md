@@ -31,8 +31,8 @@ Blocked by: 3
 
 Blocked by: 3
 
-- [ ] 5.1 Rename the test target to `CornixGhostTests`; keep `PlacementTests` and `ShortcutTests`, removing dependencies on `shared/*.json` and `Support.swift` Oryx fixtures
-- [ ] 5.2 Delete Geometry, KeyLabels, Oryx, ProtoReader, SharedExpectations and UpdateChecker tests
+- [x] 5.1 Rename the test target to `CornixGhostTests`; keep `PlacementTests` and `ShortcutTests`, removing dependencies on `shared/*.json` and `Support.swift` Oryx fixtures
+- [x] 5.2 Delete Geometry, KeyLabels, Oryx, ProtoReader, SharedExpectations and UpdateChecker tests
 
 ## 6. Repo documents
 
