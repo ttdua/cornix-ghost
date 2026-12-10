@@ -79,13 +79,17 @@ private extension GhostView {
         if let bounds = model.keyBounds {
             ZStack(alignment: .topLeading) {
                 KeyBoardView(keys: model.keys, resolved: model.resolvedKeys, bounds: bounds, unit: unit)
-                LayerBadge(model: model, unit: unit, compact: true)
-                    .frame(width: model.centreGap * unit, height: unit * 2)
-                    .offset(x: (model.centreGapMinX - bounds.minX) * unit, y: 0)
+                VStack(spacing: 0) {
+                    LayerBadge(model: model, unit: unit, compact: true)
+                    pausedBadge(unit: unit, size: 0.2)
+                }
+                .frame(width: model.centreGap * unit, height: unit * 2)
+                .offset(x: (model.centreGapMinX - bounds.minX) * unit, y: 0)
             }
         } else {
             VStack(spacing: unit * 0.15) {
                 LayerBadge(model: model, unit: unit, compact: false)
+                pausedBadge(unit: unit, size: 0.3)
                 if GhostVisibility.showsPlaceholder(layout: model.layout, connection: model.connection) {
                     Text(GhostVisibility.placeholderText)
                         .font(.system(size: max(unit * 0.3, 10), weight: .medium, design: .rounded))
@@ -96,6 +100,21 @@ private extension GhostView {
                         .padding(.horizontal, unit * 0.3)
                 }
             }
+        }
+    }
+}
+
+/// The paused badge under the layer name; empty unless the connection is paused.
+private extension GhostView {
+    @ViewBuilder
+    func pausedBadge(unit: CGFloat, size: CGFloat) -> some View {
+        if let badge = GhostVisibility.pausedBadgeText(model.connection) {
+            Text(badge)
+                .font(.system(size: max(unit * size, 9), weight: .medium, design: .rounded))
+                .foregroundColor(.white.opacity(0.8))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.5)
+                .lineLimit(2)
         }
     }
 }

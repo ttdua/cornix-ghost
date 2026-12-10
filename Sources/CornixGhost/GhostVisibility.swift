@@ -17,6 +17,15 @@ enum GhostVisibility {
 
     static let placeholderText = "No layout yet — connect the keyboard once"
 
+    /// The small badge under the layer name while paused; nil in every other state.
+    static func pausedBadgeText(_ connection: ConnectionState) -> String? {
+        switch connection {
+        case .pausedForEntropy: "Paused — Entropy is open"
+        case .pausedManually: "Paused"
+        case .usb, .bluetooth, .notConnected: nil
+        }
+    }
+
     static func statusText(_ connection: ConnectionState) -> String {
         switch connection {
         case .usb: "Keyboard: USB"
