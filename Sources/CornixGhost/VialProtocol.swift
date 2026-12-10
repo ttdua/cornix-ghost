@@ -32,6 +32,56 @@ enum VialProtocol {
         return padded([0x12, UInt8(truncatingIfNeeded: offset >> 8), UInt8(truncatingIfNeeded: offset), UInt8(truncatingIfNeeded: length)])
     }
 
+    // MARK: Live commands
+
+    static func unlockStatusCommand() -> [UInt8] { padded([0xFE, 0x05]) }
+    static func unlockStartCommand() -> [UInt8] { padded([0xFE, 0x06]) }
+    static func unlockPollCommand() -> [UInt8] { padded([0xFE, 0x07]) }
+    static func lockCommand() -> [UInt8] { padded([0xFE, 0x08]) }
+    static func matrixCommand() -> [UInt8] { padded([0x02, 0x03]) }
+
+    struct UnlockStatus: Equatable, Sendable {
+        let unlocked: Bool
+        let inProgress: Bool
+        let keys: [MatrixPosition]
+    }
+
+    struct UnlockPoll: Equatable, Sendable {
+        let unlocked: Bool
+        let inProgress: Bool
+        let remaining: Int
+    }
+
+    /// `FE 05` reply: unlocked, in-progress, then (row, col) pairs; `0xFF` marks an empty slot.
+    static func parseUnlockStatus(_ reply: [UInt8]) throws -> UnlockStatus {
+        guard reply.count >= 2 else { throw Failure.shortReply }
+        let keys = stride(from: 2, to: reply.count - 1, by: 2).compactMap { i -> MatrixPosition? in
+            reply[i] == 0xFF || reply[i + 1] == 0xFF ? nil : MatrixPosition(row: Int(reply[i]), col: Int(reply[i + 1]))
+        }
+        return UnlockStatus(unlocked: reply[0] == 1, inProgress: reply[1] == 1, keys: keys)
+    }
+
+    /// `FE 07` reply: unlocked, in-progress, seconds remaining.
+    static func parseUnlockPoll(_ reply: [UInt8]) throws -> UnlockPoll {
+        guard reply.count >= 3 else { throw Failure.shortReply }
+        return UnlockPoll(unlocked: reply[0] == 1, inProgress: reply[1] == 1, remaining: Int(reply[2]))
+    }
+
+    /// `02 03` reply: after the 2-byte echo, `ceil(cols / 8)` bytes per row; columns 0-7 live in the row's last byte.
+    static func decodeMatrix(_ reply: [UInt8], rows: Int, cols: Int) throws -> Set<MatrixPosition> {
+        guard (1...maxMatrixSide).contains(rows), (1...maxMatrixSide).contains(cols) else { throw Failure.outOfRange }
+        let rowBytes = (cols + 7) / 8
+        guard reply.count >= 2 + rows * rowBytes else { throw Failure.shortReply }
+        var pressed = Set<MatrixPosition>()
+        for row in 0..<rows {
+            let base = 2 + row * rowBytes
+            for col in 0..<cols where reply[base + rowBytes - 1 - col / 8] & (1 << UInt8(col % 8)) != 0 {
+                pressed.insert(MatrixPosition(row: row, col: col))
+            }
+        }
+        return pressed
+    }
+
     // MARK: Replies
 
     static func parseKeyboardID(_ reply: [UInt8]) throws -> (version: Int, uid: String) {

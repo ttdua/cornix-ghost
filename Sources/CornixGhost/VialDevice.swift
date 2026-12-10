@@ -43,7 +43,7 @@ protocol VialDeviceSource: AnyObject {
     func close()
 }
 
-/// Which input reports can answer a request. VIA commands (`11`, `12`) echo their header;
+/// Which input reports can answer a request. VIA commands (`02 03`, `11`, `12`) echo their header;
 /// Vial `FE xx` replies carry no echo, so any report is accepted for them; stale ones are
 /// handled by `ExchangeGate`'s post-timeout quarantine.
 enum VialReplyMatch {
@@ -51,6 +51,7 @@ enum VialReplyMatch {
         switch request.first {
         case 0x11: return reply.first == 0x11
         case 0x12: return VialProtocol.echoesKeymapRead(reply, command: request)
+        case 0x02: return reply.count >= 2 && reply[0] == 0x02 && reply[1] == request[1]
         default: return true
         }
     }

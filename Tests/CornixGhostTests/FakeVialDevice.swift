@@ -13,6 +13,18 @@ final class FakeVialDevice: VialDevice, @unchecked Sendable {
         case block(at: Int)
     }
 
+    /// Scripted unlock and matrix behaviour. Queued replies are consumed in order; the last one repeats.
+    struct LiveScript {
+        /// Reply to `FE 05`, e.g. `[0, 0, 1, 1, 1, 2, 0xFF...]`.
+        var status: [UInt8]
+        /// Replies to `FE 07`, e.g. `[0, 1, 6]`.
+        var polls: [[UInt8]] = []
+        /// Replies to `02 03`, including the `02 03` echo.
+        var matrices: [[UInt8]] = []
+        /// Held back before every scripted reply (`FE 05`-`FE 08`, `02 03`).
+        var replyDelay: Duration = .zero
+    }
+
     static let fixtureIDReply: [UInt8] = [0x06, 0, 0, 0, 0xb9, 0xbc, 0x09, 0xb2, 0x9d, 0x37, 0x4c, 0xea]
 
     private let queue = DispatchQueue(label: "FakeVialDevice")
@@ -23,6 +35,7 @@ final class FakeVialDevice: VialDevice, @unchecked Sendable {
     private let fault: Fault?
     private var sentReports: [[UInt8]] = []
     private var held: [UInt8]?
+    private var live: LiveScript?
     private var blockedWaiters: [CheckedContinuation<Void, Never>] = []
 
     init(definitionXZ: Data, keymap: Data, layers: Int, fault: Fault? = nil) {
@@ -32,6 +45,9 @@ final class FakeVialDevice: VialDevice, @unchecked Sendable {
         self.layers = layers
         self.fault = fault
     }
+
+    /// Replaces the scripted unlock/matrix behaviour; without one, `FE 05`-`FE 08` and `02 03` get the old `FF` reply.
+    func setLive(_ script: LiveScript?) { queue.sync { live = script } }
 
     /// The Cornix fixture: compressed definition, 10-layer keymap.
     static func cornix(fault: Fault? = nil) throws -> FakeVialDevice {
@@ -57,7 +73,14 @@ final class FakeVialDevice: VialDevice, @unchecked Sendable {
                 waiters.forEach { $0.resume() }
             default:
                 let reply = self.reply(to: report)
-                queue.async { self.gate.deliver(reply) }
+                let delay = isLive(report) ? live?.replyDelay ?? .zero : .zero
+                if delay > .zero {
+                    queue.asyncAfter(deadline: .now() + .nanoseconds(Int(delay.components.seconds * 1_000_000_000 + delay.components.attoseconds / 1_000_000_000))) {
+                        self.gate.deliver(reply)
+                    }
+                } else {
+                    queue.async { self.gate.deliver(reply) }
+                }
             }
         }, accepts: { VialReplyMatch.isReply($0, to: report) })
     }
@@ -80,9 +103,26 @@ final class FakeVialDevice: VialDevice, @unchecked Sendable {
         }
     }
 
+    private func isLive(_ report: [UInt8]) -> Bool {
+        (report[0] == 0xFE && (0x05...0x08).contains(report[1])) || (report[0] == 0x02 && report[1] == 0x03)
+    }
+
+    /// Next scripted reply: pops the head while more remain, else repeats the last one.
+    private func next(_ replies: inout [[UInt8]]) -> [UInt8] {
+        replies.count > 1 ? replies.removeFirst() : (replies.first ?? [])
+    }
+
     private func reply(to report: [UInt8]) -> [UInt8] {
         let body: [UInt8]
         switch (report[0], report[1]) {
+        case (0xFE, 0x05) where live != nil:
+            body = live!.status
+        case (0xFE, 0x06) where live != nil, (0xFE, 0x08) where live != nil:
+            body = [0x00]
+        case (0xFE, 0x07) where live != nil:
+            body = next(&live!.polls)
+        case (0x02, 0x03) where live != nil:
+            body = next(&live!.matrices)
         case (0xFE, 0x00):
             body = Self.fixtureIDReply
         case (0xFE, 0x01):
