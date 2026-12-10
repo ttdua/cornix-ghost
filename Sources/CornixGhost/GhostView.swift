@@ -84,7 +84,18 @@ private extension GhostView {
                     .offset(x: (model.centreGapMinX - bounds.minX) * unit, y: 0)
             }
         } else {
-            LayerBadge(model: model, unit: unit, compact: false)
+            VStack(spacing: unit * 0.15) {
+                LayerBadge(model: model, unit: unit, compact: false)
+                if GhostVisibility.showsPlaceholder(layout: model.layout, connection: model.connection) {
+                    Text(GhostVisibility.placeholderText)
+                        .font(.system(size: max(unit * 0.3, 10), weight: .medium, design: .rounded))
+                        .foregroundColor(.white.opacity(0.8))
+                        .multilineTextAlignment(.center)
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(2)
+                        .padding(.horizontal, unit * 0.3)
+                }
+            }
         }
     }
 }
