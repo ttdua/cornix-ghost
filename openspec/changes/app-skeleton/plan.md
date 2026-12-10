@@ -17,7 +17,7 @@
 |---|---|---|---|
 | SwiftPM target `CornixGhost` | new | executable target, path `Sources/CornixGhost`, links IOKit only if still needed | no |
 | SwiftPM test target `CornixGhostTests` | new | path `Tests/CornixGhostTests`, depends on `CornixGhost` | no |
-| `AppInfo` | modified | name "Cornix Ghost", bundle ID `dev.ttdua.cornix-ghost`, support dir `~/Library/Application Support/CornixGhost/` | no |
+| `AppInfo` | modified | static `name` "Cornix Ghost", `bundleID` `dev.ttdua.cornix-ghost`, `supportDirectoryName` `CornixGhost` (new fields added in Task 1; support dir `~/Library/Application Support/CornixGhost/`) | no |
 | `GhostModel` | modified | `ObservableObject` with `layerName: String` (default "Layer 0"), visibility and edit state; no connection/layout/keymapp/trackball state | no |
 | `scripts/build-app.sh [version] [build]` | modified | builds universal release into `build/Cornix Ghost.app`, ad-hoc `codesign --sign -` | no |
 | `Info.plist` | modified | `CFBundleExecutable` `CornixGhost`, `CFBundleIdentifier` `dev.ttdua.cornix-ghost`, `LSUIElement` true | no |

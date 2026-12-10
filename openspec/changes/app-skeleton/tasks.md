@@ -2,8 +2,8 @@
 
 Blocked by: none
 
-- [ ] 1.1 Copy `Package.swift`, `Sources/`, `Tests/`, `Resources/`, `scripts/build-app.sh`, `scripts/render-icon.sh` from `/tmp/vg` and rename target, module, `AppInfo`, bundle ID, app name, support dir and defaults suite to Cornix Ghost
-- [ ] 1.2 Update `Info.plist` and `build-app.sh` (output `build/Cornix Ghost.app`, inline ad-hoc `codesign --sign -`, no `sign-app.sh`); confirm the renamed copy still builds
+- [x] 1.1 Copy `Package.swift`, `Sources/`, `Tests/`, `Resources/`, `scripts/build-app.sh`, `scripts/render-icon.sh` from `/tmp/vg` and rename target, module, `AppInfo`, bundle ID, app name, support dir and defaults suite to Cornix Ghost
+- [x] 1.2 Update `Info.plist` and `build-app.sh` (output `build/Cornix Ghost.app`, inline ad-hoc `codesign --sign -`, no `sign-app.sh`); confirm the renamed copy still builds
 
 ## 2. Strip the ZSA data side
 
