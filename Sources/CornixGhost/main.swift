@@ -16,6 +16,24 @@ if let i = CommandLine.arguments.firstIndex(of: "--render-icon") {
     }
 }
 
+#if DEBUG
+// Debug-only seeding of the layout cache from fixture files, e.g. `--import-fixture spike/fixtures`.
+if let i = CommandLine.arguments.firstIndex(of: "--import-fixture") {
+    guard CommandLine.arguments.indices.contains(i + 1) else {
+        FileHandle.standardError.write(Data("import failed: --import-fixture needs a directory\n".utf8))
+        exit(1)
+    }
+    let dir = URL(fileURLWithPath: CommandLine.arguments[i + 1], isDirectory: true)
+    switch FixtureImport.run(dir: dir, cache: .standard) {
+    case .success:
+        exit(0)
+    case .failure(let error):
+        FileHandle.standardError.write(Data("import failed: \(error.message)\n".utf8))
+        exit(1)
+    }
+}
+#endif
+
 let app = NSApplication.shared
 let appDelegate = AppDelegate()
 app.delegate = appDelegate

@@ -76,6 +76,8 @@ enum Hyper {
 /// Everything a shortcut can do. The order is the order in the Shortcuts window.
 enum HotkeyAction: String, CaseIterable, Codable {
     case toggleGhost, editPosition, snapToPointer, opacityUp, opacityDown, sizeUp, sizeDown, nextDisplayMode
+    // Appended last so the hotkey IDs of the cases above stay the same.
+    case nextLayer, previousLayer, baseLayer
 
     var title: String {
         switch self {
@@ -87,6 +89,9 @@ enum HotkeyAction: String, CaseIterable, Codable {
         case .sizeUp: return "Larger"
         case .sizeDown: return "Smaller"
         case .nextDisplayMode: return "Next display mode"
+        case .nextLayer: return "Next layer"
+        case .previousLayer: return "Previous layer"
+        case .baseLayer: return "Base layer (layer 0)"
         }
     }
 
@@ -98,6 +103,8 @@ enum HotkeyAction: String, CaseIterable, Codable {
         case .opacityUp, .opacityDown: return "In steps of 10%"
         case .sizeUp, .sizeDown: return "In steps of 10%"
         case .nextDisplayMode: return "Panel or HUD"
+        case .nextLayer, .previousLayer: return "Steps through the cached layout's layers, wrapping around"
+        case .baseLayer: return "Back to the first layer"
         }
     }
 
@@ -111,6 +118,9 @@ enum HotkeyAction: String, CaseIterable, Codable {
         case .sizeUp: return .hyper(kVK_ANSI_RightBracket, "]")
         case .sizeDown: return .hyper(kVK_ANSI_LeftBracket, "[")
         case .nextDisplayMode: return .hyper(kVK_ANSI_D, "D")
+        case .nextLayer: return .hyper(kVK_ANSI_L, "L")
+        case .previousLayer: return .hyper(kVK_ANSI_K, "K")
+        case .baseLayer: return .hyper(kVK_ANSI_0, "0")
         }
     }
 

@@ -4,9 +4,9 @@ A see-through, click-through, always-on-top overlay for macOS that will show the
 [Cornix LP](https://github.com/ttdua/cornix-ghost/blob/main/docs/design.md) keyboard (Vial firmware):
 the active layer and the keys you hold, so no configurator window has to stay open next to your work.
 
-**Status: app skeleton.** The menu-bar app and the overlay work, but the ghost is empty: it shows only a
-layer badge ("Layer 0"). There is no keyboard communication, layout drawing or key legends yet; see
-[`docs/design.md`](docs/design.md) for the plan.
+**Status: cached layout view.** The ghost draws the Cornix layout and key legends from a cached Vial
+layout, and you step through layers by hotkey or menu. There is no keyboard communication yet (no live keys,
+no layout refresh); see [`docs/design.md`](docs/design.md) for the plan.
 
 What works now:
 
@@ -14,6 +14,8 @@ What works now:
 - Edit mode (drag and resize), nine screen anchors, screen choice, size presets, opacity.
 - HUD mode (layer name only).
 - Global hotkeys and a Shortcuts window.
+- Layout and QMK v6 legends from the cached layout, transparent keys shown dimmed, per-layer colors.
+- Layer stepping (next, previous, base) by hotkey or menu, and optional layer names.
 
 ## Credit
 
@@ -30,6 +32,15 @@ swift test                   # unit tests
 ./scripts/build-app.sh       # universal, ad-hoc signed build/Cornix Ghost.app
 open "build/Cornix Ghost.app"
 ```
+
+The ghost draws the last cached layout. Until the app can read the keyboard, seed the cache from the
+captured fixtures with a debug build (release builds ignore the flag):
+
+```sh
+swift run CornixGhost --import-fixture spike/fixtures
+```
+
+Layer hotkeys (rebindable in Shortcuts): Hyper+L next layer, Hyper+K previous layer, Hyper+0 base layer.
 
 ## License
 
