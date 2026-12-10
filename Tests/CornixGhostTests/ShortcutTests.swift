@@ -40,3 +40,27 @@ import Testing
         #expect(back == shortcuts)
     }
 }
+
+@Suite struct LayerShortcutTests {
+    @Test func layerActionsAreAppendedAfterTheExistingOnes() {
+        let all = HotkeyAction.allCases
+        #expect(Array(all.suffix(3)) == [.nextLayer, .previousLayer, .baseLayer])
+        #expect(HotkeyAction.nextDisplayMode.hotkeyID == 8)
+    }
+
+    @Test func layerDefaultsAreHyperLK0() {
+        #expect(HotkeyAction.nextLayer.defaultShortcut == .hyper(kVK_ANSI_L, "L"))
+        #expect(HotkeyAction.previousLayer.defaultShortcut == .hyper(kVK_ANSI_K, "K"))
+        #expect(HotkeyAction.baseLayer.defaultShortcut == .hyper(kVK_ANSI_0, "0"))
+        #expect(HotkeyAction.baseLayer.title == "Base layer (layer 0)")
+    }
+}
+
+@Suite struct LayerNamesTests {
+    @Test func trimsAndClears() {
+        var names = LayerNames.setting("  Nav  ", forLayer: 2, in: [:])
+        #expect(names == ["2": "Nav"])
+        names = LayerNames.setting("   ", forLayer: 2, in: names)
+        #expect(names.isEmpty)
+    }
+}

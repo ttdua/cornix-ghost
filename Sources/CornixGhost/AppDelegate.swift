@@ -27,6 +27,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if paused { self.hotkey.unregisterAll() } else { self.hotkey.register(self.settings.shortcuts) }
         },
         failed: { [weak self] in self?.hotkey.failed ?? [] })
+    private lazy var layerNamesWindow = LayerNamesWindowController(
+        settings: settings, layerCount: { [weak self] in self?.model.layout?.layerCount ?? 10 })
     private var bag = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -77,6 +79,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let modes = DisplayMode.allCases
             let next = modes[((modes.firstIndex(of: settings.displayMode) ?? 0) + 1) % modes.count]
             settings.displayMode = next
+        case .nextLayer: model.step(by: 1)
+        case .previousLayer: model.step(by: -1)
+        case .baseLayer: model.resetLayer()
         }
     }
 
@@ -120,6 +125,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(show)
         menu.addItem(item((model.isEditing ? "Lock Position" : "Edit Position…") + shortcutLabel(.editPosition),
                           #selector(toggleEditing)))
+        menu.addItem(item("Next Layer" + shortcutLabel(.nextLayer), #selector(nextLayer)))
+        menu.addItem(item("Previous Layer" + shortcutLabel(.previousLayer), #selector(previousLayer)))
+        menu.addItem(item("Base Layer" + shortcutLabel(.baseLayer), #selector(baseLayer)))
+        menu.addItem(item("Layer Names…", #selector(openLayerNames)))
         menu.addItem(item("Move to Pointer" + shortcutLabel(.snapToPointer), #selector(snapToPointer)))
         menu.addItem(displayMenu())
         menu.addItem(appearanceMenu())
@@ -248,6 +257,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    @objc private func nextLayer() { model.step(by: 1) }
+    @objc private func previousLayer() { model.step(by: -1) }
+    @objc private func baseLayer() { model.resetLayer() }
+    @objc private func openLayerNames() { layerNamesWindow.show() }
     @objc private func openShortcuts() { shortcutsWindow.show() }
 
     /// From the menu the pointer is up in the menu bar, so this puts the ghost at the top of that screen.
