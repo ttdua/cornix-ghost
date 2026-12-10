@@ -2,8 +2,8 @@
 
 Blocked by: none
 
-- [ ] 1.1 `VialProtocol`: encode `FE 00/01/02`, `11`, `12`; parse keyboard ID/UID, definition size, block reassembly
-- [ ] 1.2 LZMA decode via `Compression`; add `spike/fixtures/cornix-vial-definition.xz` (probe dump or `xz` stand-in); tests against it and the keymap fixture
+- [x] 1.1 `VialProtocol`: encode `FE 00/01/02`, `11`, `12`; parse keyboard ID/UID, definition size, block reassembly
+- [x] 1.2 LZMA decode via `Compression`; add `spike/fixtures/cornix-vial-definition.xz` (probe dump or `xz` stand-in); tests against it and the keymap fixture
 
 ## 2. Transport and client
 
