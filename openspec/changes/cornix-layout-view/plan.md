@@ -184,16 +184,16 @@
 - Import seeds the cache → `LayoutCacheTests.importSeeds`
 - Import failure → `LayoutCacheTests.importFails`
 - Release build → Task 3 step 4: `swift build -c release`, then run the binary with `--import-fixture /nonexistent`; it starts normally (manual)
-- Basic and modified keys → `KeycodeLegendsTests.basicAndModified`
-- Layer keys carry a target → `KeycodeLegendsTests.layerKey`
-- Custom keycode → `KeycodeLegendsTests.customKeycode`
-- Multi-line short name → `KeycodeLegendsTests.multiLine`
-- Transparent and none → `KeycodeLegendsTests.transNo`
-- Custom keycode out of range → `KeycodeLegendsTests.customOutOfRange`
-- Tap and hold keys → `KeycodeLegendsTests.tapHold`
-- Unknown keycode → `KeycodeLegendsTests.unknown`
-- Layer 0 positions → `KeycodeLegendsTests.fixtureLayer0`
-- Custom key on layer 3 → `KeycodeLegendsTests.fixtureLayer3`
+- Basic and modified keys → `KeycodeLegendsTests.basicAndModifiedKeysShowLegends`
+- Layer keys carry a target → `KeycodeLegendsTests.layerKeysCarryTargetLayer`
+- Custom keycode → `KeycodeLegendsTests.customKeycodeShowsShortName`
+- Multi-line short name → `KeycodeLegendsTests.multiLineShortNameKeepsBothLines`
+- Transparent and none → `KeycodeLegendsTests.transparentAndNoneKeys`
+- Custom keycode out of range → `KeycodeLegendsTests.customKeycodeOutOfRangeFallsBackToHex`
+- Tap and hold keys → `KeycodeLegendsTests.tapHoldKeysShowTapKey`
+- Unknown keycode → `KeycodeLegendsTests.unknownKeycodeFallsBackToHex`
+- Layer 0 positions → `KeycodeLegendsTests.fixtureLayer0Legends`
+- Custom key on layer 3 → `KeycodeLegendsTests.fixtureLayer3CustomKey`
 - Fixture imported → Task 7 step 3 (manual) plus `GhostMetricsTests`
 - No cache → `GhostMetricsTests.placeholder`, `GhostModelTests.noLayout`
 - Falls through → `LayerResolverTests.fallsThrough`
