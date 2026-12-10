@@ -30,6 +30,7 @@ final class Settings: ObservableObject {
         static let hudPlacement = "hudPlacement"
         static let screenID = "screenID"
         static let screenName = "screenName"
+        static let layerNames = "layerNames"
     }
 
     private let defaults: UserDefaults
@@ -40,6 +41,13 @@ final class Settings: ObservableObject {
     @Published var displayMode: DisplayMode { didSet { defaults.set(displayMode.rawValue, forKey: Key.displayMode) } }
     /// Global shortcuts; an action without an entry has none.
     @Published var shortcuts: [HotkeyAction: Shortcut] { didSet { saveShortcuts() } }
+
+    /// User names for layers, keyed by layer number as a string; a layer without an entry is "Layer n".
+    @Published var layerNames: [String: String] {
+        didSet {
+            if let data = try? JSONEncoder().encode(layerNames) { defaults.set(data, forKey: Key.layerNames) }
+        }
+    }
 
     static var defaultShortcuts: [HotkeyAction: Shortcut] {
         HotkeyAction.allCases.reduce(into: [:]) { $0[$1] = $1.defaultShortcut }
@@ -123,5 +131,7 @@ final class Settings: ObservableObject {
         displayMode = mode
         defaults.set(mode.rawValue, forKey: Key.displayMode)
         shortcuts = Self.loadShortcuts(defaults)
+        layerNames = defaults.data(forKey: Key.layerNames)
+            .flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
     }
 }

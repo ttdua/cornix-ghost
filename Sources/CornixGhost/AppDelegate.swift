@@ -15,7 +15,7 @@ enum AppInfo {
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let settings = Settings.shared
-    private lazy var model = GhostModel()
+    private lazy var model = GhostModel(settings: settings)
     private var overlay: OverlayController!
     private var statusItem: NSStatusItem!
     private let hotkey = HotkeyManager()
@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.setActivationPolicy(.accessory)
 
         overlay = OverlayController(model: model, settings: settings)
+        loadCachedLayout()
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let menu = NSMenu()
@@ -45,6 +46,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settings.$shortcuts
             .sink { [weak self] shortcuts in self?.hotkey.register(shortcuts) }
             .store(in: &bag)
+    }
+
+    /// Reads the last used layout off the main thread, then hands it to the model.
+    private func loadCachedLayout() {
+        Task.detached { [model] in
+            let layout = LayoutCache.standard.lastUsed()
+            await MainActor.run { model.layout = layout }
+        }
     }
 
     // MARK: Shortcuts
