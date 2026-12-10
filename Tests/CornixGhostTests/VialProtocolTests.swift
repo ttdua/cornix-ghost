@@ -9,8 +9,8 @@ import Testing
         #expect(VialProtocol.definitionBlockCommand(258) == [0xFE, 0x02, 0x02, 0x01, 0x00, 0x00] + zeros(26))
     }
 
-    @Test func keymapReadEncoding() {
-        #expect(VialProtocol.keymapReadCommand(offset: 56, length: 28) == [0x12, 0x00, 0x38, 0x1C] + zeros(28))
+    @Test func keymapReadEncoding() throws {
+        #expect(try VialProtocol.keymapReadCommand(offset: 56, length: 28) == [0x12, 0x00, 0x38, 0x1C] + zeros(28))
     }
 
     @Test func simpleCommands() {
@@ -70,6 +70,22 @@ import Testing
         let actual = try JSONSerialization.jsonObject(with: decoded) as? NSDictionary
         let expected = try JSONSerialization.jsonObject(with: Fixtures.definition()) as? NSDictionary
         #expect(actual != nil && actual == expected)
+    }
+
+    /// 1,100,000 zero bytes compressed with xz: decodes past the 1 MiB cap.
+    private static let oversizedXZ = "/Td6WFoAAATm1rRGBMDpAeCRQyEBFgAAAAAAAE9kN7jwyN8A4V0AAG/9//+jt/9HPkgVcjlhUbiSKOajhgf57uQegtMvxTo8AUuxfsmKik0vow3Zf6bjjCMRU+BZGMV1iuJ3+LaUfwxqwN50SWTi6VxTsgTY90QMq18NbUbp5cN2iLeWV6y2TeFpHW/7S4gQbELLiD9cAI/QTq8mKJRxHz2PJOFwnqcjX+woy4XRlZiKfiqR8id19xnABphNmP3Yr9WQD8QlU/j1kTYxBaWw7m/BcE1HDNGREaqtYB26zrEnGFxZhulmUli+6XasWeTlWwUI+cfarfz7Uit0zR5bIEL5wSRhIgAAAAAAAJG31XynjEbAAAGFAuCRQwDvjRIGscRn+wIAAAAABFla"
+
+    @Test func oversizedOutputThrows() throws {
+        let compressed = [UInt8](try #require(Data(base64Encoded: Self.oversizedXZ)))
+        #expect(throws: VialProtocol.Failure.self) { try VialProtocol.decompress(compressed) }
+    }
+
+    @Test func keymapReadBoundsThrow() {
+        #expect(throws: VialProtocol.Failure.self) { try VialProtocol.keymapReadCommand(offset: -1, length: 28) }
+        #expect(throws: VialProtocol.Failure.self) { try VialProtocol.keymapReadCommand(offset: 0x10000, length: 28) }
+        #expect(throws: VialProtocol.Failure.self) { try VialProtocol.keymapReadCommand(offset: 0, length: 0) }
+        #expect(throws: VialProtocol.Failure.self) { try VialProtocol.keymapReadCommand(offset: 0, length: 29) }
+        #expect((try? VialProtocol.keymapReadCommand(offset: 0xFFFF, length: 1)) != nil)
     }
 
     @Test func garbageThrows() {

@@ -7,6 +7,7 @@ enum VialProtocol {
         case shortReply
         case badDefinition
         case decompressFailed
+        case outOfRange
     }
 
     static let reportSize = 32
@@ -24,8 +25,9 @@ enum VialProtocol {
         padded([0xFE, 0x02] + withUnsafeBytes(of: n.littleEndian, Array.init))
     }
 
-    static func keymapReadCommand(offset: Int, length: Int) -> [UInt8] {
-        padded([0x12, UInt8(truncatingIfNeeded: offset >> 8), UInt8(truncatingIfNeeded: offset), UInt8(truncatingIfNeeded: length)])
+    static func keymapReadCommand(offset: Int, length: Int) throws -> [UInt8] {
+        guard (0...0xFFFF).contains(offset), (1...keymapChunk).contains(length) else { throw Failure.outOfRange }
+        return padded([0x12, UInt8(truncatingIfNeeded: offset >> 8), UInt8(truncatingIfNeeded: offset), UInt8(truncatingIfNeeded: length)])
     }
 
     // MARK: Replies
@@ -72,7 +74,8 @@ enum VialProtocol {
         let out = UnsafeMutablePointer<UInt8>.allocate(capacity: maxDecompressed)
         defer { out.deallocate() }
         let n = compression_decode_buffer(out, maxDecompressed, input, input.count, nil, COMPRESSION_LZMA)
-        guard n > 0 else { throw Failure.decompressFailed }
+        // n == cap means the output may have been truncated.
+        guard n > 0, n < maxDecompressed else { throw Failure.decompressFailed }
         return Data(bytes: out, count: n)
     }
 
