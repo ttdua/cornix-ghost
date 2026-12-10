@@ -30,12 +30,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var layerNamesWindow = LayerNamesWindowController(
         settings: settings, layerCount: { [weak self] in self?.model.layout?.layerCount ?? 10 })
     private var bag = Set<AnyCancellable>()
+    private let transport = VialTransport()
+    private var session: KeyboardSession?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
 
         overlay = OverlayController(model: model, settings: settings)
-        loadCachedLayout()
+        startSession()
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let menu = NSMenu()
@@ -50,12 +52,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             .store(in: &bag)
     }
 
-    /// Reads the last used layout off the main thread, then hands it to the model.
-    private func loadCachedLayout() {
-        Task.detached { [model] in
-            let layout = LayoutCache.standard.lastUsed()
-            await MainActor.run { model.layout = layout }
+    /// The session shows the last used layout first, then follows the keyboard. All HID work stays off the main thread.
+    private func startSession() {
+        let session = KeyboardSession(devices: transport, cache: .standard, entropy: WorkspaceEntropyWatcher()) { [model] update in
+            switch update {
+            case .state(let state): model.connection = state
+            case .layout(let layout): model.layout = layout
+            }
         }
+        self.session = session
+        session.start()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        session?.stop()
     }
 
     // MARK: Shortcuts
@@ -118,6 +128,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+
+        // Keyboard
+        menu.addItem(info(GhostVisibility.statusText(model.connection)))
+        if let uid = model.layout?.uid, let date = LayoutCache.standard.date(uid: uid) {
+            menu.addItem(info(LayoutDateFormatter.text(for: date)))
+        }
+        let reload = item("Reload Layout", #selector(reloadLayout))
+        reload.isEnabled = GhostVisibility.reloadEnabled(model.connection)
+        menu.addItem(reload)
+        menu.addItem(item("Hide When Unplugged", #selector(toggleHideWhenUnplugged), on: settings.hideWhenUnplugged))
+        menu.addItem(.separator())
 
         // Ghost
         let show = item("Show Ghost", #selector(toggleVisible), on: settings.ghostVisible)
@@ -238,6 +259,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Actions
 
     @objc private func toggleVisible() { settings.ghostVisible.toggle() }
+    @objc private func reloadLayout() { session?.reload() }
+    @objc private func toggleHideWhenUnplugged() { settings.hideWhenUnplugged.toggle() }
     @objc private func toggleEditing() { model.isEditing.toggle() }
     @objc private func resetPosition() { overlay.resetPosition() }
     @objc private func setScreen(_ sender: NSMenuItem) { overlay.setScreen(id: sender.representedObject as? String) }

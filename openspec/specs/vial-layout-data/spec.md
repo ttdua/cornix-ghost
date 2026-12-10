@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The cached Vial layout the ghost draws: the `VialLayout` model, keyboard geometry built from the definition's KLE JSON, the on-disk layout cache, and a debug-only fixture import. It has no keyboard communication.
+The cached Vial layout the ghost draws: the `VialLayout` model, keyboard geometry built from the definition's KLE JSON, the on-disk layout cache, and a debug-only fixture import. It does not talk to the keyboard itself; `vial-protocol` and `keyboard-session` fill and refresh the cache.
 
 ## Requirements
 
@@ -69,3 +69,14 @@ A debug build SHALL accept `--import-fixture <dir>`, which reads `cornix-vial-de
 #### Scenario: Release build
 - **WHEN** a release build runs with `--import-fixture <dir>`
 - **THEN** the flag is ignored and the app starts normally
+
+### Requirement: Layout date
+`LayoutCache` SHALL report the date of a stored layout as the modification time of its `layouts/<uid>.json` file, and nothing in the cache format or `VialLayout` SHALL carry it. The date therefore means when the layout was last saved; the session saves only a changed layout (see `keyboard-session`).
+
+#### Scenario: Date of stored layout
+- **WHEN** a layout is saved
+- **THEN** the cache reports a date within a second of the save
+
+#### Scenario: No file
+- **WHEN** no layout is stored for the UID
+- **THEN** the date is nil

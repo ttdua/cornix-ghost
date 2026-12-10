@@ -24,6 +24,7 @@ final class Settings: ObservableObject {
         static let opacity = "opacity"
         static let scale = "scale"
         static let ghostVisible = "ghostVisible"
+        static let hideWhenUnplugged = "hideWhenUnplugged"
         static let displayMode = "displayMode"
         static let shortcuts = "shortcuts"
         static let placement = "placement"
@@ -38,6 +39,8 @@ final class Settings: ObservableObject {
     @Published var opacity: Double { didSet { defaults.set(opacity, forKey: Key.opacity) } }
     @Published var scale: Double { didSet { defaults.set(scale, forKey: Key.scale) } }
     @Published var ghostVisible: Bool { didSet { defaults.set(ghostVisible, forKey: Key.ghostVisible) } }
+    /// Hides the ghost while the keyboard is not connected; it returns on connect if `ghostVisible` is on.
+    @Published var hideWhenUnplugged: Bool { didSet { defaults.set(hideWhenUnplugged, forKey: Key.hideWhenUnplugged) } }
     @Published var displayMode: DisplayMode { didSet { defaults.set(displayMode.rawValue, forKey: Key.displayMode) } }
     /// Global shortcuts; an action without an entry has none.
     @Published var shortcuts: [HotkeyAction: Shortcut] { didSet { saveShortcuts() } }
@@ -121,11 +124,13 @@ final class Settings: ObservableObject {
             Key.opacity: 0.85,
             Key.scale: 1.0,
             Key.ghostVisible: true,
+            Key.hideWhenUnplugged: false,
             Key.displayMode: DisplayMode.panel.rawValue,
         ])
         opacity = defaults.double(forKey: Key.opacity)
         scale = defaults.double(forKey: Key.scale)
         ghostVisible = defaults.bool(forKey: Key.ghostVisible)
+        hideWhenUnplugged = defaults.bool(forKey: Key.hideWhenUnplugged)
         // A stored mode that is no longer offered (the old list had five) falls back to the panel and is saved back.
         let mode = DisplayMode(rawValue: defaults.string(forKey: Key.displayMode) ?? "") ?? .panel
         displayMode = mode

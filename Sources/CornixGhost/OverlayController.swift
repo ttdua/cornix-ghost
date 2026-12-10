@@ -164,7 +164,7 @@ final class OverlayController: NSObject {
 
         showsHUD = GhostView.showsHUD(model: model, settings: settings)
         applySize()
-        applyVisible(settings.ghostVisible)
+        applyVisible(effectiveVisible)
 
         settings.$scale.dropFirst().removeDuplicates()
             .sink { [weak self] _ in
@@ -176,7 +176,10 @@ final class OverlayController: NSObject {
                 DispatchQueue.main.async { self?.applySize() }
             }
             .store(in: &bag)
-        settings.$ghostVisible.dropFirst().removeDuplicates()
+        Publishers.CombineLatest3(settings.$ghostVisible, settings.$hideWhenUnplugged, model.$connection)
+            .dropFirst()
+            .map { GhostVisibility.effective(ghostVisible: $0, hideWhenUnplugged: $1, connection: $2) }
+            .removeDuplicates()
             .sink { [weak self] in self?.applyVisible($0) }
             .store(in: &bag)
         model.$isEditing.dropFirst().removeDuplicates()
@@ -186,7 +189,7 @@ final class OverlayController: NSObject {
             .sink { [weak self] peeking in
                 guard let self else { return }
                 DispatchQueue.main.async { self.updatePresentation() }
-                if peeking { self.panel.orderFrontRegardless() } else { self.applyVisible(self.settings.ghostVisible) }
+                if peeking { self.panel.orderFrontRegardless() } else { self.applyVisible(self.effectiveVisible) }
             }
             .store(in: &bag)
         settings.$displayMode.dropFirst().removeDuplicates()
@@ -322,8 +325,13 @@ final class OverlayController: NSObject {
         } else {
             resizeStart = nil
             place() // a ghost left close to the middle of the screen snaps to it
-            if !settings.ghostVisible { panel.orderOut(nil) }
+            if !effectiveVisible { panel.orderOut(nil) }
         }
+    }
+
+    private var effectiveVisible: Bool {
+        GhostVisibility.effective(ghostVisible: settings.ghostVisible,
+                                  hideWhenUnplugged: settings.hideWhenUnplugged, connection: model.connection)
     }
 
     private func applyVisible(_ visible: Bool) {
@@ -352,7 +360,7 @@ final class OverlayController: NSObject {
         adoptFrame()
         Log.debug("Ghost snapped to pointer at \(origin) on \(screen.localizedName)")
         if !settings.ghostVisible { settings.ghostVisible = true }
-        applyVisible(settings.ghostVisible)
+        applyVisible(effectiveVisible)
     }
 
     private func applySize() {

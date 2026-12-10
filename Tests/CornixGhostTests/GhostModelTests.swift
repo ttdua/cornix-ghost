@@ -76,4 +76,58 @@ import Testing
         model.layout = nil
         #expect(model.layerIndex == 0 && model.keys.isEmpty)
     }
+
+    // MARK: Connection-driven visibility and status
+
+    private func visible(_ shown: Bool = true, hide: Bool, _ connection: ConnectionState) -> Bool {
+        GhostVisibility.effective(ghostVisible: shown, hideWhenUnplugged: hide, connection: connection)
+    }
+
+    @Test func connectionDefaultsToNotConnected() {
+        #expect(GhostModel(settings: makeSettings()).connection == .notConnected)
+    }
+
+    @Test func effectiveVisibilityHiddenWhenUnplugged() {
+        #expect(!visible(hide: true, .notConnected))
+        #expect(visible(hide: true, .usb))
+        #expect(visible(hide: true, .bluetooth))
+    }
+
+    @Test func effectiveVisibilityPausedStaysVisible() {
+        #expect(visible(hide: true, .pausedForEntropy))
+    }
+
+    @Test func effectiveVisibilityToggleOff() {
+        #expect(visible(hide: false, .notConnected))
+    }
+
+    @Test func effectiveVisibilityManualHide() {
+        for state: ConnectionState in [.notConnected, .usb, .bluetooth, .pausedForEntropy] {
+            #expect(!visible(false, hide: true, state))
+            #expect(!visible(false, hide: false, state))
+        }
+    }
+
+    @Test func reloadDisabledWhenNotConnected() {
+        #expect(!GhostVisibility.reloadEnabled(.notConnected))
+        #expect(GhostVisibility.reloadEnabled(.usb))
+        #expect(GhostVisibility.reloadEnabled(.bluetooth))
+    }
+
+    @Test func reloadDisabledWhenPaused() {
+        #expect(!GhostVisibility.reloadEnabled(.pausedForEntropy))
+    }
+
+    @Test func placeholderTextNoKeyboard() {
+        let model = GhostModel(settings: makeSettings())
+        #expect(GhostVisibility.showsPlaceholder(layout: model.layout, connection: model.connection))
+        #expect(GhostVisibility.showsPlaceholder(layout: nil, connection: .pausedForEntropy))
+        #expect(model.layerName == "Layer 0")
+    }
+
+    @Test func placeholderTextHiddenWhenConnected() {
+        #expect(!GhostVisibility.showsPlaceholder(layout: nil, connection: .usb))
+        #expect(!GhostVisibility.showsPlaceholder(layout: nil, connection: .bluetooth))
+        #expect(!GhostVisibility.showsPlaceholder(layout: layout(layers: 1), connection: .notConnected))
+    }
 }
