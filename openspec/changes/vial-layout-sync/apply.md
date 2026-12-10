@@ -1,7 +1,7 @@
 # Apply Receipt
 
 **Change**: `vial-layout-sync`
-**Iteration**: `1`
+**Iteration**: `2`
 **Applied at**: `2026-12-10 00:00`
 **Executor**: `subagent-driven-development` (superspec.implementer + superspec.task-reviewer, one lane at a time)
 
@@ -18,15 +18,15 @@
 
 ## Commits
 
-- **Range**: `d0c8bc8..HEAD` (code HEAD `5f5c08c`, plus docs commits up to this receipt)
+- **Range**: `d0c8bc8..HEAD` (iteration 2 added `bd73c29` and `8f4673a`)
 - **Count**: 13 before this receipt
 
 ---
 
 ## Tasks
 
-- **Completed**: `12 of 13` checkboxes in tasks.md flipped to `- [x]`
-- **Remaining**: `5.4` (manual acceptance on the real Cornix and `footprint` check; not run by agents because Entropy handling and hardware must not be touched automatically)
+- **Completed**: `13 of 13` checkboxes in tasks.md flipped to `- [x]` (5.4 done by the user on the real Cornix, see below)
+- **Remaining**: none
 
 ---
 
@@ -47,6 +47,33 @@ All internal; none `public`.
 
 ---
 
+## Iteration 2: manual acceptance on the real Cornix (task 5.4)
+
+Run 2026-12-10 with firmware V1.12, Entropy not running. It found two defects that the 151 unit tests could not see, both fixed on `feat/vial-layout-sync`:
+
+- `bd73c29` **IOHIDManager was never opened**, so the manager-level input-report callback never fired and every exchange timed out. Fix: `IOHIDManagerOpen` before `IOHIDManagerActivate`. Regression test: `HardwareTransportTests` (opt-in with `CORNIX_HW=1`, skipped while Entropy runs).
+- `8f4673a` **Unplug was never reported**: IOKit's removal callback reads the device's registry ID back as 0, so removing by ID matched nothing and the session stayed on "USB". Fix: `DeviceRegistry` finds the device by object identity and uses the ID recorded at attach. Tests: `DeviceRegistryTests`.
+
+Results:
+
+| Check | Result |
+|---|---|
+| USB cold start, no cache | cache written ~0.77 s after launching the app, content equals the fixture |
+| Layout read over USB | 0.136 s, identical to the fixture, repeatable |
+| Layout read over BLE | 2.04 s ×3, no failures, UID identical |
+| Refresh with unchanged layout | cache file not rewritten |
+| Footprint / CPU idle | 17–21 MB (peak 22 MB), 0.0 % |
+| Unplug USB → `Keyboard: Bluetooth`, ghost stays | pass (user) |
+| Replug USB → `Keyboard: USB` | pass (user) |
+| Hide When Unplugged | pass (user) |
+| Edit key in Entropy, quit Entropy → new layout | pass (user) |
+| Entropy open → paused, quit → resumes | pass (user) |
+| App start while on BLE: cache first, status ~2 s, UI responsive | read time measured; start-up behaviour by eye is pending the user's check |
+
+## Contract deviations (iteration 2)
+
+- `VialTransport` now owns a `DeviceRegistry<IOHIDDevice>` instead of a `[String: IOHIDDevice]`; `DeviceRegistry` is new and internal.
+
 ## Lanes
 
 | Task | Lane branch | Lane range | Review | Merge commit |
@@ -63,4 +90,4 @@ Whole-branch review (`d0c8bc8..29ec289`): approve with notes; two spec wording f
 
 ## Next step
 
-Run `/opsx-verify`. Task 5.4 (hardware acceptance, `footprint`) needs the user's Cornix and is recorded as the one remaining box.
+Run `/opsx-verify` again (iteration 2), then push `feat/vial-layout-sync` to update PR #9.

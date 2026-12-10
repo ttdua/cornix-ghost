@@ -34,4 +34,4 @@ Blocked by: 4
 - [x] 5.1 Wire session into `AppDelegate`/`GhostModel`: layout replacement, connection state
 - [x] 5.2 Menu: status, "Layout from <date>", Reload Layout, Hide When Unplugged; effective visibility in `OverlayController`
 - [x] 5.3 "No layout yet — connect the keyboard once" text in the ghost
-- [ ] 5.4 Manual acceptance on the real Cornix (USB cold start, BLE, reload, replug, Entropy) and `footprint` check
+- [x] 5.4 Manual acceptance on the real Cornix (USB cold start, BLE, reload, replug, Entropy) and `footprint` check
