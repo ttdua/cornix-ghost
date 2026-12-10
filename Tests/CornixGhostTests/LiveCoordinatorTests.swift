@@ -105,6 +105,41 @@ import Testing
         #expect(gate.received.first == .live)
     }
 
+    // MARK: Overlapping teardowns
+
+    private final class Collected: @unchecked Sendable {
+        private let lock = NSLock()
+        private var events: [LiveEvent] = []
+        var all: [LiveEvent] { lock.withLock { events } }
+        func append(_ event: LiveEvent) { lock.withLock { events.append(event) } }
+    }
+
+    @Test func unplugAndReplugDuringSizeChangeTeardownKeepOrder() async throws {
+        let collected = Collected()
+        let coordinator = LiveCoordinator(timing: timing) { collected.append($0) }
+        // Old connection: live, with a slow `02 03` in flight, so stopping it drains for up to 200 ms.
+        let old = try FakeVialDevice.cornix()
+        old.setLive(.init(status: padded([1, 0]), matrices: [padded([0x02, 0x03])], replyDelay: .milliseconds(200)))
+        let oldClient = VialClient(device: old, timeout: .seconds(2))
+        await coordinator.connected(client: oldClient, rows: 8, cols: 7, transport: .bluetooth)
+        #expect(await settled { old.sent.contains(VialProtocol.matrixCommand()) })
+        // Matrix size change: the old `LiveKeys` is still draining while the device goes away and comes back.
+        let resize = Task { await coordinator.connected(client: oldClient, rows: 7, cols: 7, transport: .bluetooth) }
+        try await Task.sleep(for: .milliseconds(20))
+        await coordinator.disconnected()
+        let (_, _, newClient) = try make(status: padded([1, 0]))
+        await coordinator.connected(client: newClient, rows: 8, cols: 7, transport: .bluetooth)
+        await resize.value
+        #expect(await settled { collected.all.filter { $0 == .live }.count == 2 })
+        try await Task.sleep(for: .milliseconds(100))
+        let events = collected.all.filter { $0 != .keys(pressed: []) }
+        #expect(events == [.live, .cached, .live])
+        // The next unplug still reports `.cached`.
+        await coordinator.disconnected()
+        #expect(await settled { collected.all.filter { $0 != .keys(pressed: []) }.last == .cached })
+        #expect(collected.all.filter { $0 != .keys(pressed: []) } == [.live, .cached, .live, .cached])
+    }
+
     @Test func connectedAfterQuitStartsNothing() async throws {
         let coordinator = LiveCoordinator(timing: timing) { _ in }
         _ = await coordinator.lockNow()

@@ -104,6 +104,7 @@ actor SessionCore {
 
     func shutdown() async {
         await closeConnection()
+        await live.shutdown()
     }
 
     /// Quit path: sends `FE 08` when one is owed, delivering nothing to the main actor first. Called directly, not through events.

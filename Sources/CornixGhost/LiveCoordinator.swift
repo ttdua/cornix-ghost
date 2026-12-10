@@ -37,8 +37,14 @@ actor LiveCoordinator {
     private let mutedFlag = MutedFlag()
     private var forwarder: Task<Void, Never>?
     /// What the main actor will show once the queue is delivered: true after `.unlocking`/`.live`, false after `.cached`.
+    /// Only one consumer runs at a time (teardowns are serialized), so the queue order matches this flag.
     private var queuedShowing = false
+    /// The teardown that runs last; each new teardown waits for it, so drains and their `.cached` never interleave.
+    private var teardownTask: Task<Void, Never>?
     private var token = 0
+    /// Token of the connection whose `enterIfUnlocked` is in flight: the board may be about to go live, so a lock is owed.
+    private var entering: Int?
+    private var isShutDown = false
     private var mode = Mode.cached
     /// Set on unlock success or silent live entry; cleared only by a status that says locked or a successful `FE 08`.
     private(set) var mayBeUnlocked = false
@@ -73,13 +79,13 @@ actor LiveCoordinator {
     /// Starts live handling for the connected keyboard (replacing an earlier `LiveKeys`, e.g. after a matrix
     /// size change) and goes live without a prompt when the keyboard is already unlocked.
     func connected(client: VialClient, rows: Int, cols: Int, transport: ConnectionKind) async {
-        // Quitting: no new live entry.
-        guard !muted else { return }
+        // Quitting or shut down: no new live entry.
+        guard !muted, !isShutDown else { return }
         startForwarder()
         token += 1
         let id = token
         await teardown()
-        guard token == id else { return }
+        guard token == id, !muted, !isShutDown else { return }
         let keys = LiveKeys(client: client, rows: rows, cols: cols, transport: transport, statusInterval: timing.statusInterval)
         self.keys = keys
         self.client = client
@@ -92,14 +98,13 @@ actor LiveCoordinator {
                 queue.yield(event)
             }
         }
+        // Owed from here: a yield or quit during the entry status read must lock (its `lock()` makes the entry stale).
+        entering = id
         if !reasons.isEmpty { await keys.suspend() }
         let entered = await keys.enterIfUnlocked()
-        guard token == id else { return }
-        if entered {
-            // Set from the result, not from the `.live` event: a quit may run before the event is observed.
-            mayBeUnlocked = true
-            if muted { await lockIfOwed() } // the quit passed this connection by while its status read was in flight
-        }
+        if entering == id { entering = nil }
+        // Set from the result, not from the `.live` event: a quit may run before the event is observed.
+        if entered, token == id { mayBeUnlocked = true }
     }
 
     private func startForwarder() {
@@ -117,6 +122,13 @@ actor LiveCoordinator {
         await teardown()
         mayBeUnlocked = false
         mode = .cached
+    }
+
+    /// Session end: like `disconnected()`, then the forwarder delivers what is queued and ends.
+    func shutdown() async {
+        isShutDown = true
+        await disconnected()
+        queue.finish()
     }
 
     // MARK: Commands
@@ -162,7 +174,7 @@ actor LiveCoordinator {
     /// sends, so this can take longer than one request; the semaphore in `KeyboardSession.stopAndLock` is what bounds quit latency.
     @discardableResult
     private func lockIfOwed() async -> Bool {
-        guard let keys, mayBeUnlocked || mode == .unlocking else { return true }
+        guard let keys, mayBeUnlocked || mode == .unlocking || entering == token else { return true }
         locking = true
         let locked = await keys.lock()
         if locked { mayBeUnlocked = false } else { Log.debug("lock failed, keyboard may stay unlocked") }
@@ -183,6 +195,8 @@ actor LiveCoordinator {
         case .unlocking:
             mode = .unlocking
         case .live:
+            // A `.live` queued before a successful lock must not make the lock owed again.
+            guard !locking else { return }
             mode = .live
             mayBeUnlocked = true
             recoveries = 0
@@ -218,7 +232,10 @@ actor LiveCoordinator {
             guard let status = try? await client.unlockStatus() else { continue }
             guard id == token, !locking else { return }
             if status.unlocked {
-                if await keys.enterIfUnlocked(), id == token { mayBeUnlocked = true }
+                entering = id
+                let entered = await keys.enterIfUnlocked()
+                if entering == id { entering = nil }
+                if entered, id == token { mayBeUnlocked = true }
             } else {
                 mayBeUnlocked = false
             }
@@ -230,17 +247,29 @@ actor LiveCoordinator {
 
     /// Ends the current `LiveKeys` without locking and lets its consumer drain, so every event is queued in order;
     /// then queues `.cached` when the last queued event leaves live mode showing. Waits for observation only, never delivery.
+    /// Chained after the previous teardown, so a caller that finds nothing to stop still waits for an earlier drain
+    /// (e.g. a size change still stopping the old `LiveKeys`) before a new consumer can start.
     private func teardown() async {
-        guard let keys else { return }
+        let previous = teardownTask
+        let keys = self.keys
         let drained = consumer
         self.keys = nil
         client = nil
         consumer = nil
-        await keys.stop()
-        await drained?.value
-        if queuedShowing {
-            queuedShowing = false
-            queue.yield(.cached)
+        let task = Task {
+            await previous?.value
+            guard let keys else { return }
+            await keys.stop()
+            await drained?.value
+            self.queueCachedIfShowing()
         }
+        teardownTask = task
+        await task.value
+    }
+
+    private func queueCachedIfShowing() {
+        guard queuedShowing else { return }
+        queuedShowing = false
+        queue.yield(.cached)
     }
 }
