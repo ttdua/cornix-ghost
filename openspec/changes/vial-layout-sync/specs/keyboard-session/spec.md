@@ -36,7 +36,7 @@ On every connect and reconnect the session SHALL identify the keyboard, show the
 
 #### Scenario: Read fails without cache
 - **WHEN** the background read throws and no cache exists
-- **THEN** the ghost shows the "No layout yet" placeholder with the status still "USB" or "Bluetooth", and Reload Layout stays enabled
+- **THEN** the ghost shows the placeholder badge without the "No layout yet" hint (a keyboard is connected), the status stays "USB" or "Bluetooth", and Reload Layout stays enabled
 
 #### Scenario: Cold start without cache
 - **WHEN** a keyboard connects and no cache exists
@@ -58,11 +58,11 @@ The menu SHALL have **Reload Layout**, which forces a read even if connected and
 - **THEN** Reload Layout is disabled
 
 ### Requirement: Connection status
-The menu SHALL show the connection state: "USB", "Bluetooth", "Not connected" or "Paused — Entropy is open", and "Layout from <date>" (the cache file's date) when a layout is cached. Unplug and replug MUST update the status.
+The menu SHALL show the connection state as a status line "Keyboard: USB", "Keyboard: Bluetooth", "Keyboard: Not connected" or "Paused — Entropy is open", and "Layout from <date>" (the cache file's date) when a layout is cached. Unplug and replug MUST update the status.
 
 #### Scenario: Status follows plug events
 - **WHEN** the keyboard is unplugged and plugged back
-- **THEN** the status goes to "Not connected" and back to "USB"
+- **THEN** the status goes to "Keyboard: Not connected" and back to "Keyboard: USB"
 
 #### Scenario: Layout date
 - **WHEN** a layout is cached
