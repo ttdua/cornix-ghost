@@ -18,4 +18,4 @@ Blocked by: 1
 
 Blocked by: 2
 
-- [ ] 3.1 Update `docs/design.md` and README mentions of the Entropy gate only where they contradict the new menu item or badge; run `swift build` and `swift test`
+- [x] 3.1 Update `docs/design.md` and README mentions of the Entropy gate only where they contradict the new menu item or badge; run `swift build` and `swift test`
