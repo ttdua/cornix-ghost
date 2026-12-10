@@ -8,7 +8,7 @@ final class GhostModel: ObservableObject {
     /// The keyboard layout; setting it recomputes `keys` and keeps `layerIndex` in range.
     @Published var layout: VialLayout? {
         didSet {
-            keys = layout.flatMap { try? KLEGeometry.keys(fromKLE: $0.kle) } ?? []
+            keys = layout.map(Self.geometry(of:)) ?? []
             keyBounds = keys.isEmpty ? nil : KeyBounds(keys: keys)
             updateCentreGap()
             layerIndex = min(layerIndex, max((layout?.layerCount ?? 1) - 1, 0))
@@ -28,6 +28,16 @@ final class GhostModel: ObservableObject {
     /// The free span between the left and right halves, in key units.
     private(set) var centreGapMinX = 0.0
     private(set) var centreGap = 0.0
+
+    /// Key geometry for a layout; an unreadable KLE gives no keys (the placeholder shows) and is logged.
+    private static func geometry(of layout: VialLayout) -> [KLEKey] {
+        do {
+            return try KLEGeometry.keys(fromKLE: layout.kle)
+        } catch {
+            Log.debug("KLE geometry failed: \(error)")
+            return []
+        }
+    }
 
     private func updateCentreGap() {
         let left = keys.filter(\.isLeft), right = keys.filter { !$0.isLeft }
