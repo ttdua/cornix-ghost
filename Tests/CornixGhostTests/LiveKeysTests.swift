@@ -16,6 +16,9 @@ final class EventLog: @unchecked Sendable {
 
     var all: [LiveEvent] { lock.withLock { items } }
 
+    /// Returns once the stream has finished and every event it carried is in `all`; call after `stop()`.
+    func drain() async { await task?.value }
+
     func wait(timeout: Duration = .seconds(3), until condition: ([LiveEvent]) -> Bool) async -> Bool {
         let deadline = ContinuousClock.now + timeout
         while ContinuousClock.now < deadline {
@@ -203,6 +206,7 @@ final class StampingDevice: VialDevice, @unchecked Sendable {
         let matrixCommand = VialProtocol.matrixCommand()
         for _ in 0..<500 where device.sent.filter({ $0 == matrixCommand }).count < 4 { try await Task.sleep(for: .milliseconds(2)) }
         await keys.stop()
+        await log.drain()
         #expect(device.sent.filter { $0 == matrixCommand }.count >= 3)
         #expect(log.all.filter { if case .keys = $0 { return true } else { return false } } == [.keys(pressed: [Self.keyA, Self.keyS]), .keys(pressed: [])])
         #expect(log.all.first == .live)
@@ -334,7 +338,7 @@ final class StampingDevice: VialDevice, @unchecked Sendable {
         let entering = Task { await keys.enterIfUnlocked() }
         await waitForSent(VialProtocol.unlockStatusCommand(), count: 1, in: device)
         await keys.stop()
-        await entering.value
+        _ = await entering.value
         await settle()
         #expect(count(VialProtocol.matrixCommand(), in: device) == 0)
         await keys.enterIfUnlocked()
@@ -367,7 +371,7 @@ final class StampingDevice: VialDevice, @unchecked Sendable {
         let entering = Task { await keys.enterIfUnlocked() }
         await waitForSent(VialProtocol.unlockStatusCommand(), count: 1, in: device)
         await keys.lock()
-        await entering.value
+        _ = await entering.value
         await settle()
         #expect(device.sent.last == VialProtocol.lockCommand())
         #expect(count(VialProtocol.matrixCommand(), in: device) == 0)
@@ -398,7 +402,7 @@ final class StampingDevice: VialDevice, @unchecked Sendable {
         let entering = Task { await keys.enterIfUnlocked() }
         await waitForSent(VialProtocol.unlockStatusCommand(), count: 1, in: device)
         await keys.suspend()
-        await entering.value
+        _ = await entering.value
         await settle()
         #expect(count(VialProtocol.matrixCommand(), in: device) == 0)
         await keys.stop()
@@ -528,7 +532,7 @@ final class StampingDevice: VialDevice, @unchecked Sendable {
         let entering = Task { await keys.enterIfUnlocked() }
         await waitForSent(VialProtocol.unlockStatusCommand(), count: 1, in: device)
         await keys.beginUnlock()
-        await entering.value
+        _ = await entering.value
         #expect(await log.wait(for: .unlocking(keys: Self.holdKeys, remaining: 6)))
         #expect(!log.all.contains(.cached))
         #expect(await keys.lastEnd == nil)
