@@ -3,10 +3,13 @@ enum KeycodeTables {
     /// Legend for a basic keycode, or nil when it has no entry (`KC_NO` and `KC_TRNS` are handled by the caller).
     static func basic(_ code: UInt16) -> String? { basicKeys[code] }
 
-    /// Modifier symbols for the 5-bit mod field (`0x01` ctrl, `0x02` shift, `0x04` alt, `0x08` gui; `0x10` = right hand).
-    static func modifiers(_ mods: UInt16) -> String {
+    /// Modifier symbols for the 5-bit mod field (`0x01` ctrl, `0x02` shift, `0x04` alt, `0x08` gui).
+    /// `0x10` (right hand) prefixes one `R` to the whole group. Nil when no modifier bit is set.
+    static func modifiers(_ mods: UInt16) -> String? {
         let pairs: [(UInt16, String)] = [(0x01, "⌃"), (0x04, "⌥"), (0x02, "⇧"), (0x08, "⌘")]
-        return pairs.filter { mods & $0.0 != 0 }.map(\.1).joined()
+        let symbols = pairs.filter { mods & $0.0 != 0 }.map(\.1).joined()
+        guard !symbols.isEmpty else { return nil }
+        return (mods & 0x10 != 0 ? "R" : "") + symbols
     }
 
     private static let basicKeys: [UInt16: String] = {

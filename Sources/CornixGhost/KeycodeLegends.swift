@@ -18,6 +18,18 @@ enum KeycodeLegends {
         static let kb: ClosedRange<UInt16> = 0x7E00...0x7E3F
     }
 
+    /// Bit layout inside a 16-bit keycode.
+    private enum Bits {
+        static let byteMask: UInt16 = 0xFF
+        static let modMask: UInt16 = 0x1F
+        static let layerTapLayerMask: UInt16 = 0x0F
+        static let layerKeyStride: UInt16 = 0x20
+    }
+
+    /// Layer-key families in `Range.layerKeys`, indexed by `(code - base) / layerKeyStride`.
+    private static let layerKeyNames = ["TO", "MO", "DF", "TG", "OSL", "OSM", "TT"]
+    private static let oneShotModIndex = layerKeyNames.firstIndex(of: "OSM")
+
     static func legend(for code: UInt16, custom: [CustomKeycode]) -> Legend {
         switch code {
         case 0x0000: return Legend(text: "")
@@ -25,7 +37,7 @@ enum KeycodeLegends {
         case 0x0002...0x00FF: return basic(code)
         case Range.mods: return modified(code)
         case Range.modTap: return tapKey(code, layer: nil)
-        case Range.layerTap: return tapKey(code, layer: Int((code >> 8) & 0x0F))
+        case Range.layerTap: return tapKey(code, layer: Int((code >> 8) & Bits.layerTapLayerMask))
         case Range.layerKeys: return layerKey(code)
         case Range.macro: return Legend(text: "M\(code - Range.macro.lowerBound)")
         case Range.kb: return customKey(code, custom: custom)
@@ -43,24 +55,28 @@ enum KeycodeLegends {
 
     /// `LGUI(x)` style wrappers: modifier symbols followed by the basic key.
     private static func modified(_ code: UInt16) -> Legend {
-        let mods = KeycodeTables.modifiers((code >> 8) & 0x1F)
-        guard let key = KeycodeTables.basic(code & 0xFF) else { return hex(code) }
+        guard
+            let mods = KeycodeTables.modifiers((code >> 8) & Bits.modMask),
+            let key = KeycodeTables.basic(code & Bits.byteMask)
+        else { return hex(code) }
         return Legend(text: mods + key)
     }
 
     /// Mod-tap and layer-tap show the tap key; layer-tap also carries its layer.
     private static func tapKey(_ code: UInt16, layer: Int?) -> Legend {
-        guard let key = KeycodeTables.basic(code & 0xFF) else { return hex(code) }
+        guard let key = KeycodeTables.basic(code & Bits.byteMask) else { return hex(code) }
         return Legend(text: key, targetLayer: layer)
     }
 
     private static func layerKey(_ code: UInt16) -> Legend {
-        let operand = Int(code & 0x1F)
-        let names = ["TO", "MO", "DF", "TG", "OSL", "OSM", "TT"]
-        let index = Int((code - 0x5200) >> 5)
-        if index == 5 { return Legend(text: KeycodeTables.modifiers(UInt16(operand))) }
-        guard index < names.count else { return hex(code) }
-        return Legend(text: "\(names[index])(\(operand))", targetLayer: operand)
+        let operand = code & Bits.modMask
+        let index = Int((code - Range.layerKeys.lowerBound) / Bits.layerKeyStride)
+        guard index < layerKeyNames.count else { return hex(code) }
+        if index == oneShotModIndex {
+            guard let mods = KeycodeTables.modifiers(operand) else { return hex(code) }
+            return Legend(text: mods)
+        }
+        return Legend(text: "\(layerKeyNames[index])(\(operand))", targetLayer: Int(operand))
     }
 
     private static func customKey(_ code: UInt16, custom: [CustomKeycode]) -> Legend {
