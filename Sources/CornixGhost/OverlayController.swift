@@ -171,6 +171,11 @@ final class OverlayController: NSObject {
                 DispatchQueue.main.async { self?.applySize() }
             }
             .store(in: &bag)
+        model.$layout.dropFirst()
+            .sink { [weak self] _ in
+                DispatchQueue.main.async { self?.applySize() }
+            }
+            .store(in: &bag)
         settings.$ghostVisible.dropFirst().removeDuplicates()
             .sink { [weak self] in self?.applyVisible($0) }
             .store(in: &bag)

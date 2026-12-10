@@ -9,12 +9,38 @@ final class GhostModel: ObservableObject {
     @Published var layout: VialLayout? {
         didSet {
             keys = layout.flatMap { try? KLEGeometry.keys(fromKLE: $0.kle) } ?? []
+            keyBounds = keys.isEmpty ? nil : KeyBounds(keys: keys)
+            updateCentreGap()
             layerIndex = min(layerIndex, max((layout?.layerCount ?? 1) - 1, 0))
+            refreshResolved()
         }
     }
-    @Published private(set) var layerIndex = 0
+    @Published private(set) var layerIndex = 0 {
+        didSet { if layerIndex != oldValue { refreshResolved() } }
+    }
     /// Key geometry for `layout`, computed once per layout.
     private(set) var keys: [KLEKey] = []
+    /// Bounds of `keys`; nil without keys.
+    private(set) var keyBounds: KeyBounds?
+    /// What each of `keys` shows on the current layer, computed once per layout or layer change.
+    private(set) var resolvedKeys: [ResolvedKey] = []
+
+    /// The free span between the left and right halves, in key units.
+    private(set) var centreGapMinX = 0.0
+    private(set) var centreGap = 0.0
+
+    private func updateCentreGap() {
+        let left = keys.filter(\.isLeft), right = keys.filter { !$0.isLeft }
+        guard !left.isEmpty, !right.isEmpty else { centreGapMinX = 0; centreGap = 0; return }
+        let (l, r) = (KeyBounds(keys: left).maxX, KeyBounds(keys: right).minX)
+        centreGapMinX = l
+        centreGap = max(r - l, 1)
+    }
+
+    private func refreshResolved() {
+        guard let layout else { resolvedKeys = []; return }
+        resolvedKeys = keys.map { LayerResolver.resolve(layout: layout, layer: layerIndex, row: $0.row, col: $0.col) }
+    }
 
     private let settings: Settings
     private var bag = Set<AnyCancellable>()

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Size of the ghost panel: a fixed placeholder canvas until keyboard geometry returns.
+/// Size of the ghost panel: the keyboard's geometry, or a fixed placeholder canvas without a layout.
 struct GhostMetrics {
     /// Placeholder canvas in key units.
     static let canvasWidth: CGFloat = 14
@@ -8,13 +8,19 @@ struct GhostMetrics {
 
     let unit: CGFloat
 
-    init(scale: Double) {
+    private let bounds: KeyBounds?
+
+    init(scale: Double, layout: [KLEKey]?) {
         unit = (34 * CGFloat(scale)).rounded()
+        bounds = layout.flatMap { $0.isEmpty ? nil : KeyBounds(keys: $0) }
     }
 
     var padding: CGFloat { max(6, (unit * 0.3).rounded()) }
     var boardSize: CGSize {
-        CGSize(width: Self.canvasWidth * unit, height: Self.canvasHeight * unit)
+        guard let bounds else {
+            return CGSize(width: Self.canvasWidth * unit, height: Self.canvasHeight * unit)
+        }
+        return CGSize(width: bounds.width * unit, height: bounds.height * unit)
     }
     var contentSize: CGSize {
         CGSize(width: boardSize.width + padding * 2, height: boardSize.height + padding * 2)
@@ -36,7 +42,7 @@ struct GhostView: View {
         if showsHUD(model: model, settings: settings) {
             return HUDMetrics(scale: settings.scale).contentSize
         }
-        return GhostMetrics(scale: settings.scale).contentSize
+        return GhostMetrics(scale: settings.scale, layout: model.keys).contentSize
     }
 
     /// Editing and peeking show the ghost at full strength.
@@ -54,9 +60,9 @@ struct GhostView: View {
     }
 
     private var panel: some View {
-        let m = GhostMetrics(scale: settings.scale)
+        let m = GhostMetrics(scale: settings.scale, layout: model.keys)
         let radius = m.unit * 0.4
-        return LayerBadge(model: model, unit: m.unit)
+        return panelContent(unit: m.unit)
             .frame(width: m.boardSize.width, height: m.boardSize.height)
             .background(GlassPanel(radius: radius))
             .padding(m.padding)
@@ -66,25 +72,45 @@ struct GhostView: View {
     }
 }
 
+/// The cached keys with the badge in the gap between the halves, or the badge alone without a layout.
+private extension GhostView {
+    @ViewBuilder
+    func panelContent(unit: CGFloat) -> some View {
+        if let bounds = model.keyBounds {
+            ZStack(alignment: .topLeading) {
+                KeyBoardView(keys: model.keys, resolved: model.resolvedKeys, bounds: bounds, unit: unit)
+                LayerBadge(model: model, unit: unit, compact: true)
+                    .frame(width: model.centreGap * unit, height: unit * 2)
+                    .offset(x: (model.centreGapMinX - bounds.minX) * unit, y: 0)
+            }
+        } else {
+            LayerBadge(model: model, unit: unit, compact: false)
+        }
+    }
+}
+
 /// The layer name, centred on the panel; while editing, the drag and resize hints.
 struct LayerBadge: View {
     @ObservedObject var model: GhostModel
     let unit: CGFloat
+    /// Small label in the gap between the halves, instead of the large centred name.
+    let compact: Bool
 
     var body: some View {
         if model.isEditing {
-            Text("Drag to move\nCorner or scroll to resize\nDouble-click to lock")
-                .font(.system(size: unit * 0.22, weight: .medium, design: .rounded))
+            Text(compact ? "Drag · resize\nDouble-click\nto lock" : "Drag to move\nCorner or scroll to resize\nDouble-click to lock")
+                .font(.system(size: unit * (compact ? 0.2 : 0.22), weight: .medium, design: .rounded))
+                .minimumScaleFactor(0.4)
                 .multilineTextAlignment(.center)
                 .foregroundColor(.white.opacity(0.9))
         } else {
             Text(model.layerName)
-                .font(.system(size: unit * 0.36, weight: .bold, design: .rounded))
+                .font(.system(size: unit * (compact ? 0.26 : 0.36), weight: .bold, design: .rounded))
                 .foregroundColor(.white)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
-                .minimumScaleFactor(0.5)
-                .padding(unit * 0.2)
+                .minimumScaleFactor(0.4)
+                .padding(unit * (compact ? 0.05 : 0.2))
         }
     }
 }
