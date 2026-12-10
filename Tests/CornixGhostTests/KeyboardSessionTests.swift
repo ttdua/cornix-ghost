@@ -9,6 +9,17 @@ private final class Recorder {
     var layouts: [VialLayout] { updates.compactMap { if case .layout(let l) = $0 { l } else { nil } } }
 }
 
+/// Records what the yield hook saw: the close count at call time and the device it got. Called off the main actor.
+private final class HookProbe: @unchecked Sendable {
+    private let lock = NSLock()
+    private var calls: [(closesBefore: Int, device: ObjectIdentifier)] = []
+    var count: Int { lock.withLock { calls.count } }
+    var all: [(closesBefore: Int, device: ObjectIdentifier)] { lock.withLock { calls } }
+    func record(closesBefore: Int, device: VialDevice) {
+        lock.withLock { calls.append((closesBefore, ObjectIdentifier(device as AnyObject))) }
+    }
+}
+
 @MainActor
 @Suite struct KeyboardSessionTests {
     private let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -28,9 +39,10 @@ private final class Recorder {
                           keymap: keymap, customKeycodes: layout.customKeycodes, kle: layout.kle)
     }
 
-    private func makeSession() -> KeyboardSession {
+    private func makeSession(beforeYield: @escaping @Sendable (VialDevice) async -> Void = { _ in }) -> KeyboardSession {
         let recorder = recorder
-        return KeyboardSession(devices: source, cache: cache, entropy: entropy) { recorder.updates.append($0) }
+        return KeyboardSession(devices: source, cache: cache, entropy: entropy,
+                               deliver: { recorder.updates.append($0) }, beforeYield: beforeYield)
     }
 
     @Test func cacheThenNoRewrite() async throws {
@@ -333,5 +345,179 @@ private final class Recorder {
         await session.settle()
         #expect(source.openCount == 2)
         #expect(recorder.states.last == .usb)
+    }
+
+    // MARK: Manual pause
+
+    @Test func manualPauseWhileConnected() async {
+        let session = makeSession()
+        session.start()
+        source.plug()
+        await session.settle()
+        let sent = source.sentCount
+        session.setPaused(true)
+        await session.settle()
+        #expect(source.closeCount == 1)
+        #expect(recorder.states.last == .pausedManually)
+        #expect(source.sentCount == sent)
+    }
+
+    @Test func manualPauseBeforeAttach() async {
+        let session = makeSession()
+        session.start()
+        session.setPaused(true)
+        await session.settle()
+        source.plug()
+        await session.settle()
+        #expect(source.openCount == 0)
+        #expect(recorder.states.last == .pausedManually)
+    }
+
+    @Test func resumeReconnects() async throws {
+        let session = makeSession()
+        session.start()
+        source.plug()
+        await session.settle()
+        session.setPaused(true)
+        await session.settle()
+        let sent = source.sentCount
+        session.setPaused(false)
+        await session.settle()
+        #expect(source.openCount == 2)
+        #expect(source.sentCount > sent)
+        #expect(recorder.states.last == .usb)
+        #expect(recorder.layouts.last == (try fixtureLayout()))
+    }
+
+    @Test func entropyWinsOverManual() async {
+        let session = makeSession()
+        session.start()
+        source.plug()
+        await session.settle()
+        session.setPaused(true)
+        entropy.set(true)
+        await session.settle()
+        #expect(recorder.states.last == .pausedForEntropy)
+    }
+
+    @Test func resumeWhileEntropyRuns() async {
+        entropy.isRunning = true
+        let session = makeSession()
+        session.start()
+        source.plug()
+        await session.settle()
+        session.setPaused(true)
+        session.setPaused(false)
+        await session.settle()
+        #expect(recorder.states.last == .pausedForEntropy)
+        #expect(source.openCount == 0)
+    }
+
+    @Test func entropyQuitWhileManualPaused() async {
+        entropy.isRunning = true
+        source.plug()
+        let session = makeSession()
+        session.start()
+        await session.settle()
+        session.setPaused(true)
+        await session.settle()
+        entropy.set(false)
+        await session.settle()
+        #expect(recorder.states.last == .pausedManually)
+        #expect(source.openCount == 0)
+    }
+
+    @Test func reloadIgnoredWhenManuallyPaused() async {
+        let session = makeSession()
+        session.start()
+        source.plug()
+        await session.settle()
+        session.setPaused(true)
+        await session.settle()
+        let sent = source.sentCount
+        session.reload()
+        await session.settle()
+        #expect(source.sentCount == sent)
+        #expect(source.openCount == 1)
+    }
+
+    @Test func startsUnpaused() async {
+        let first = makeSession()
+        first.start()
+        source.plug()
+        await first.settle()
+        first.setPaused(true)
+        await first.settle()
+        first.stop()
+        let second = makeSession()
+        second.start()
+        await second.settle()
+        #expect(source.openCount == 2)
+        #expect(recorder.states.last == .usb)
+    }
+
+    // MARK: Yield hook
+
+    @Test func hookCalledBeforeClose() async {
+        let source = source
+        let probe = HookProbe()
+        let session = makeSession { device in
+            probe.record(closesBefore: source.closeCount, device: device)
+        }
+        session.start()
+        source.plug()
+        await session.settle()
+        session.setPaused(true)
+        await session.settle()
+        #expect(probe.all.count == 1)
+        #expect(probe.all.first?.closesBefore == 0)
+        #expect(probe.all.first?.device == ObjectIdentifier(source.opened[0]))
+        #expect(source.closeCount == 1)
+    }
+
+    @Test func hookNotCalledWhenNoDevice() async {
+        let probe = HookProbe()
+        let session = makeSession { probe.record(closesBefore: 0, device: $0) }
+        session.start()
+        session.setPaused(true)
+        await session.settle()
+        #expect(probe.count == 0)
+    }
+
+    @Test func hookNotCalledOnUnplug() async {
+        let probe = HookProbe()
+        let session = makeSession { probe.record(closesBefore: 0, device: $0) }
+        session.start()
+        source.plug()
+        await session.settle()
+        source.unplug()
+        await session.settle()
+        #expect(probe.count == 0)
+        #expect(source.closeCount == 1)
+    }
+
+    @Test func hookNotCalledOnDeviceSwitch() async {
+        let probe = HookProbe()
+        let session = makeSession { probe.record(closesBefore: 0, device: $0) }
+        session.start()
+        source.plug(id: "1", product: "Some Keeb")
+        await session.settle()
+        source.plug(id: "2", product: "Cornix LP")
+        await session.settle()
+        #expect(source.openCount == 2)
+        #expect(source.closeCount == 1)
+        #expect(probe.count == 0)
+    }
+
+    @Test func hookNotCalledOnShutdown() async {
+        let probe = HookProbe()
+        let session = makeSession { probe.record(closesBefore: 0, device: $0) }
+        session.start()
+        source.plug()
+        await session.settle()
+        session.stop()
+        await source.waitForClose(count: 1)
+        #expect(source.closeCount == 1)
+        #expect(probe.count == 0)
     }
 }

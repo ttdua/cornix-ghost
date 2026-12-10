@@ -81,11 +81,13 @@ private extension GhostView {
                 KeyBoardView(keys: model.keys, resolved: model.resolvedKeys, bounds: bounds, unit: unit)
                 LayerBadge(model: model, unit: unit, compact: true)
                     .frame(width: model.centreGap * unit, height: unit * 2)
+                    .overlay(alignment: .bottom) { pausedPill(unit: unit) }
                     .offset(x: (model.centreGapMinX - bounds.minX) * unit, y: 0)
             }
         } else {
             VStack(spacing: unit * 0.15) {
                 LayerBadge(model: model, unit: unit, compact: false)
+                pausedBadge(unit: unit, size: 0.3)
                 if GhostVisibility.showsPlaceholder(layout: model.layout, connection: model.connection) {
                     Text(GhostVisibility.placeholderText)
                         .font(.system(size: max(unit * 0.3, 10), weight: .medium, design: .rounded))
@@ -96,6 +98,36 @@ private extension GhostView {
                         .padding(.horizontal, unit * 0.3)
                 }
             }
+        }
+    }
+}
+
+/// The paused badge. Empty unless the connection is paused.
+private extension GhostView {
+    /// Keys branch: one line on a dark capsule, not fitted to the gap, so it may overflow onto neighbouring keys.
+    @ViewBuilder
+    func pausedPill(unit: CGFloat) -> some View {
+        if let badge = GhostVisibility.pausedBadgeText(model.connection) {
+            Text(badge)
+                .font(.system(size: max(unit * 0.2, 9), weight: .medium, design: .rounded))
+                .foregroundColor(.white.opacity(0.9))
+                .fixedSize()
+                .padding(.horizontal, unit * 0.1)
+                .padding(.vertical, unit * 0.03)
+                .background(Capsule().fill(Color.black.opacity(0.6)))
+        }
+    }
+
+    /// Placeholder branch: wraps within the canvas width.
+    @ViewBuilder
+    func pausedBadge(unit: CGFloat, size: CGFloat) -> some View {
+        if let badge = GhostVisibility.pausedBadgeText(model.connection) {
+            Text(badge)
+                .font(.system(size: max(unit * size, 9), weight: .medium, design: .rounded))
+                .foregroundColor(.white.opacity(0.8))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.5)
+                .lineLimit(2)
         }
     }
 }

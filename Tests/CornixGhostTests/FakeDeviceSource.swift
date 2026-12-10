@@ -10,6 +10,7 @@ final class FakeDeviceSource: VialDeviceSource, @unchecked Sendable {
     private var handler: ((VialTransportEvent) -> Void)?
     private var opens = 0
     private var closes = 0
+    private var closeWaiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
 
     init(makeDevice: @escaping () throws -> FakeVialDevice = { try FakeVialDevice.cornix() }) {
         self.makeDevice = makeDevice
@@ -43,7 +44,27 @@ final class FakeDeviceSource: VialDeviceSource, @unchecked Sendable {
         return device
     }
 
-    func close() { lock.withLock { closes += 1 } }
+    func close() {
+        let ready = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
+            closes += 1
+            let due = closeWaiters.filter { $0.count <= closes }.map(\.continuation)
+            closeWaiters.removeAll { $0.count <= closes }
+            return due
+        }
+        for continuation in ready { continuation.resume() }
+    }
+
+    /// Returns once `close()` has been called at least `count` times.
+    func waitForClose(count: Int) async {
+        await withCheckedContinuation { continuation in
+            let ready = lock.withLock { () -> Bool in
+                if closes >= count { return true }
+                closeWaiters.append((count, continuation))
+                return false
+            }
+            if ready { continuation.resume() }
+        }
+    }
 
     func plug(id: String = "1", product: String = "Cornix LP", transport: ConnectionKind = .usb) {
         let descriptor = VialDescriptor(id: id, product: product, transport: transport, uid: nil)

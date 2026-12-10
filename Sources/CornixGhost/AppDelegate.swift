@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var bag = Set<AnyCancellable>()
     private let transport = VialTransport()
     private var session: KeyboardSession?
+    private var isManuallyPaused = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -137,6 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let reload = item("Reload Layout", #selector(reloadLayout))
         reload.isEnabled = GhostVisibility.reloadEnabled(model.connection)
         menu.addItem(reload)
+        menu.addItem(item(isManuallyPaused ? "Resume" : "Pause", #selector(togglePause)))
         menu.addItem(item("Hide When Unplugged", #selector(toggleHideWhenUnplugged), on: settings.hideWhenUnplugged))
         menu.addItem(.separator())
 
@@ -260,6 +262,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleVisible() { settings.ghostVisible.toggle() }
     @objc private func reloadLayout() { session?.reload() }
+    @objc private func togglePause() {
+        isManuallyPaused.toggle()
+        session?.setPaused(isManuallyPaused)
+    }
     @objc private func toggleHideWhenUnplugged() { settings.hideWhenUnplugged.toggle() }
     @objc private func toggleEditing() { model.isEditing.toggle() }
     @objc private func resetPosition() { overlay.resetPosition() }

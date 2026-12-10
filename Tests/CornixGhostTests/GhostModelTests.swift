@@ -97,12 +97,28 @@ import Testing
         #expect(visible(hide: true, .pausedForEntropy))
     }
 
+    @Test func effectiveVisibilityManualPauseStaysVisible() {
+        #expect(visible(hide: true, .pausedManually))
+    }
+
+    @Test func statusTextManualPause() {
+        #expect(GhostVisibility.statusText(.pausedManually) == "Paused")
+    }
+
+    @Test func pausedBadgeText() {
+        #expect(GhostVisibility.pausedBadgeText(.pausedForEntropy) == "Paused — Entropy is open")
+        #expect(GhostVisibility.pausedBadgeText(.pausedManually) == "Paused")
+        #expect(GhostVisibility.pausedBadgeText(.usb) == nil)
+        #expect(GhostVisibility.pausedBadgeText(.bluetooth) == nil)
+        #expect(GhostVisibility.pausedBadgeText(.notConnected) == nil)
+    }
+
     @Test func effectiveVisibilityToggleOff() {
         #expect(visible(hide: false, .notConnected))
     }
 
     @Test func effectiveVisibilityManualHide() {
-        for state: ConnectionState in [.notConnected, .usb, .bluetooth, .pausedForEntropy] {
+        for state: ConnectionState in [.notConnected, .usb, .bluetooth, .pausedForEntropy, .pausedManually] {
             #expect(!visible(false, hide: true, state))
             #expect(!visible(false, hide: false, state))
         }
@@ -116,6 +132,10 @@ import Testing
 
     @Test func reloadDisabledWhenPaused() {
         #expect(!GhostVisibility.reloadEnabled(.pausedForEntropy))
+    }
+
+    @Test func reloadDisabledWhenManuallyPaused() {
+        #expect(!GhostVisibility.reloadEnabled(.pausedManually))
     }
 
     @Test func placeholderTextNoKeyboard() {
