@@ -23,9 +23,9 @@ Blocked by: none
 
 Blocked by: 2, 3
 
-- [ ] 4.1 Pure device choice function and tests
-- [ ] 4.2 `EntropyWatcher` protocol with `NSWorkspace` implementation
-- [ ] 4.3 `KeyboardSession` state machine: connect, cache-then-refresh, reload, Entropy gate, status; fake-based tests
+- [x] 4.1 Pure device choice function and tests
+- [x] 4.2 `EntropyWatcher` protocol with `NSWorkspace` implementation
+- [x] 4.3 `KeyboardSession` state machine: connect, cache-then-refresh, reload, Entropy gate, status; fake-based tests
 
 ## 5. App integration
 
