@@ -71,6 +71,7 @@ while compressed.count < defSize {
     compressed += r.prefix(min(32, defSize - compressed.count))
     block += 1
 }
+try? Data(compressed).write(to: URL(fileURLWithPath: "/tmp/cornix-vial-definition.xz"))
 print("definition: \(defSize) bytes compressed in \(String(format: "%.2f", Date().timeIntervalSince(t0)))s")
 
 func xzDecode(_ input: [UInt8]) -> Data? {
