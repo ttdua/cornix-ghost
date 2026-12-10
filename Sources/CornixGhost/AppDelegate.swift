@@ -141,7 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let sub = NSMenu()
         sub.addItem(numberMenu("Opacity", [("30%", 0.3), ("50%", 0.5), ("70%", 0.7), ("85%", 0.85), ("100%", 1.0)],
                                current: settings.opacity, action: #selector(setOpacity(_:))))
-        // The same sizes as the Linux and Windows version.
+        // Preset sizes.
         let sizes: [(String, Double)] = [
             ("Small (75%)", 0.75), ("Medium (100%)", 1.0), ("Large (130%)", 1.3), ("Extra Large (160%)", 1.6),
             ("Huge (200%)", 2.0), ("Giant (250%)", 2.5), ("Maximum (300%)", 3.0),

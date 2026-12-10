@@ -2,8 +2,6 @@ import CoreGraphics
 import Foundation
 
 /// One of nine places on a screen: its corners, the middle of its edges, and its centre.
-/// The same nine, with the same ids, as the Linux and Windows version (`Anchor` in
-/// cross/crates/core/src/config.rs).
 enum ScreenAnchor: String, CaseIterable {
     case topLeft = "top-left", top, topRight = "top-right"
     case left, center, right
@@ -50,8 +48,7 @@ enum ScreenAnchor: String, CaseIterable {
 /// Where the ghost sits: an anchor and the distance from the edges it hangs from. It names no
 /// screen and no coordinates, so the same placement works on whatever screen the ghost is shown on.
 ///
-/// Areas and results are in top-left coordinates (y grows downwards), like the Linux and Windows
-/// version; `shared/placement.json` pins the arithmetic down for both.
+/// Areas and results are in top-left coordinates (y grows downwards).
 struct Placement: Equatable {
     var anchor: ScreenAnchor
     /// Distance from the anchored edges, in points. Ignored on a centred axis.
