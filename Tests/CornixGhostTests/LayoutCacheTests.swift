@@ -3,9 +3,9 @@ import Testing
 @testable import CornixGhost
 
 @Suite struct LayoutCacheTests {
-    private func withTempDirectory<T>(_ body: (URL) throws -> T) rethrows -> T {
+    private func withTempDirectory<T>(_ body: (URL) throws -> T) throws -> T {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         return try body(dir)
     }
@@ -34,6 +34,17 @@ import Testing
             let layout = try fixtureLayout()
             try cache.save(layout)
             #expect(cache.load(uid: layout.uid) == layout)
+        }
+    }
+
+    @Test func saveRejectsInvalidUID() throws {
+        try withTempDirectory { root in
+            let dir = root.appendingPathComponent("cache", isDirectory: true)
+            let cache = LayoutCache(directory: dir)
+            let escaping = copy(try fixtureLayout(), uid: "../../x")
+            #expect(throws: (any Error).self) { try cache.save(escaping) }
+            #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("x.json").path))
+            #expect(!FileManager.default.fileExists(atPath: dir.path))
         }
     }
 
@@ -68,15 +79,27 @@ import Testing
         #expect(LayoutCache(directory: missingDir).lastUsed() == nil)
     }
 
-    @Test func importSeeds() {
-        withTempDirectory { dir in
+#if DEBUG
+    /// Creates `dir/fixture` holding the definition and, when given, the keymap bytes.
+    private func writeFixture(in dir: URL, keymap: Data?) throws -> URL {
+        let fixture = dir.appendingPathComponent("fixture", isDirectory: true)
+        try FileManager.default.createDirectory(at: fixture, withIntermediateDirectories: true)
+        try Fixtures.definition().write(to: fixture.appendingPathComponent(FixtureImport.definitionName))
+        if let keymap {
+            try keymap.write(to: fixture.appendingPathComponent(FixtureImport.keymapName))
+        }
+        return fixture
+    }
+
+    @Test func importSeeds() throws {
+        try withTempDirectory { dir in
             let cache = LayoutCache(directory: dir)
             let result = FixtureImport.run(dir: Fixtures.directory, cache: cache)
             guard case .success = result else {
                 Issue.record("expected import success, got \(result)")
                 return
             }
-            let file = dir.appendingPathComponent("layouts/ea4c379db209bcb9.json")
+            let file = dir.appendingPathComponent("layouts/\(FixtureImport.fixtureUID).json")
             #expect(FileManager.default.fileExists(atPath: file.path))
             #expect(cache.lastUsed()?.uid == Fixtures.uid)
         }
@@ -98,4 +121,35 @@ import Testing
             #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent("layouts").path))
         }
     }
+
+    @Test func importRejectsTruncatedKeymap() throws {
+        try withTempDirectory { dir in
+            let cache = LayoutCache(directory: dir)
+            let keymap = Data(try Fixtures.keymap().dropLast(2))
+            let fixture = try writeFixture(in: dir, keymap: keymap)
+
+            let result = FixtureImport.run(dir: fixture, cache: cache)
+            guard case .failure(.invalidLayout) = result else {
+                Issue.record("expected invalidLayout, got \(result)")
+                return
+            }
+            #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent("layouts").path))
+        }
+    }
+
+    @Test func importFailsOnMissingKeymap() throws {
+        try withTempDirectory { dir in
+            let cache = LayoutCache(directory: dir)
+            let fixture = try writeFixture(in: dir, keymap: nil)
+
+            let result = FixtureImport.run(dir: fixture, cache: cache)
+            guard case .failure(.unreadableFile(let name)) = result else {
+                Issue.record("expected unreadableFile, got \(result)")
+                return
+            }
+            #expect(name == FixtureImport.keymapName)
+            #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent("layouts").path))
+        }
+    }
+#endif
 }

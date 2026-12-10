@@ -1,5 +1,6 @@
 import Foundation
 
+#if DEBUG
 enum FixtureImportError: Error, Equatable {
     /// A fixture file is missing or unreadable; the payload is its file name.
     case unreadableFile(String)
@@ -21,6 +22,8 @@ enum FixtureImportError: Error, Equatable {
 enum FixtureImport {
     static let definitionName = "cornix-vial-definition.json"
     static let keymapName = "cornix-keymap.bin"
+    /// The definition carries no UID; this is the UID of the keyboard the fixtures were read from.
+    static let fixtureUID = "ea4c379db209bcb9"
 
     static func run(dir: URL, cache: LayoutCache) -> Result<Void, FixtureImportError> {
         let definition: Data
@@ -48,7 +51,5 @@ enum FixtureImport {
         }
         return .success(())
     }
-
-    /// The definition carries no UID; this is the UID of the keyboard the fixtures were read from.
-    static let fixtureUID = "ea4c379db209bcb9"
 }
+#endif

@@ -1,6 +1,11 @@
 import Foundation
 
 /// Stores Vial layouts as `layouts/<uid>.json` plus a `last-used` file holding the UID of the layout to show at launch.
+enum LayoutCacheError: Error, Equatable {
+    /// The UID is not hex, so it cannot name a file inside `layouts/`.
+    case invalidUID(String)
+}
+
 struct LayoutCache {
     /// Root folder; `layouts/` and `last-used` live directly inside it.
     let directory: URL
@@ -20,6 +25,7 @@ struct LayoutCache {
 
     /// Writes the layout and marks it as last used. Writes are atomic, so a crash never leaves a half-written file.
     func save(_ layout: VialLayout) throws {
+        guard Self.isValidUID(layout.uid) else { throw LayoutCacheError.invalidUID(layout.uid) }
         try FileManager.default.createDirectory(at: layoutsDirectory, withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
