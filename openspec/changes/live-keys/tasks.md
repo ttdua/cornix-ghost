@@ -11,10 +11,10 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 Pure helpers: pressed-set diff and per-transport pacing interval, with tests
-- [ ] 2.2 `LiveKeys` actor: unlock flow (status, start, poll, cancel, bounce, failures) reporting through a callback
-- [ ] 2.3 Poll loop with one request in flight, USB cap, BLE reply pacing, periodic `FE 05` lock check, failure handling
-- [ ] 2.4 `suspend()` / `resume()` (re-check status, empty baseline) and `lock()` that waits for the loop to end
+- [x] 2.1 Pure helpers: pressed-set diff and per-transport pacing interval, with tests
+- [x] 2.2 `LiveKeys` actor: unlock flow (status, start, poll, cancel, bounce, failures) reporting through a callback
+- [x] 2.3 Poll loop with one request in flight, USB cap, BLE reply pacing, periodic `FE 05` lock check, failure handling
+- [x] 2.4 `suspend()` / `resume()` (re-check status, empty baseline) and `lock()` that waits for the loop to end
 
 ## 3. Session integration
 
