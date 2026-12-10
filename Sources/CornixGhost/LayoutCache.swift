@@ -1,0 +1,54 @@
+import Foundation
+
+/// Stores Vial layouts as `layouts/<uid>.json` plus a `last-used` file holding the UID of the layout to show at launch.
+struct LayoutCache {
+    /// Root folder; `layouts/` and `last-used` live directly inside it.
+    let directory: URL
+
+    init(directory: URL) {
+        self.directory = directory
+    }
+
+    static var standard: LayoutCache {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
+        return LayoutCache(directory: support.appendingPathComponent(AppInfo.supportDirectoryName, isDirectory: true))
+    }
+
+    private var layoutsDirectory: URL { directory.appendingPathComponent("layouts", isDirectory: true) }
+    private var lastUsedFile: URL { directory.appendingPathComponent("last-used") }
+
+    /// Writes the layout and marks it as last used. Writes are atomic, so a crash never leaves a half-written file.
+    func save(_ layout: VialLayout) throws {
+        try FileManager.default.createDirectory(at: layoutsDirectory, withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(layout)
+        try data.write(to: layoutURL(uid: layout.uid), options: .atomic)
+        try Data(layout.uid.utf8).write(to: lastUsedFile, options: .atomic)
+    }
+
+    /// Returns nil for an invalid UID, a missing file, or a file that does not decode to that UID.
+    func load(uid: String) -> VialLayout? {
+        guard Self.isValidUID(uid),
+              let data = try? Data(contentsOf: layoutURL(uid: uid)),
+              let layout = try? JSONDecoder().decode(VialLayout.self, from: data),
+              layout.uid == uid
+        else { return nil }
+        return layout
+    }
+
+    func lastUsed() -> VialLayout? {
+        guard let text = try? String(contentsOf: lastUsedFile, encoding: .utf8) else { return nil }
+        return load(uid: text.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    private func layoutURL(uid: String) -> URL {
+        layoutsDirectory.appendingPathComponent("\(uid).json")
+    }
+
+    /// UIDs are hex strings; rejecting anything else keeps a corrupt `last-used` from escaping the cache folder.
+    private static func isValidUID(_ uid: String) -> Bool {
+        !uid.isEmpty && uid.allSatisfy(\.isHexDigit)
+    }
+}
