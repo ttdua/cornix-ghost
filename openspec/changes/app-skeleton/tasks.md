@@ -17,9 +17,9 @@ Blocked by: 1
 
 Blocked by: 2
 
-- [ ] 3.1 Trim `Settings` (drop Oryx, Navigator, trackball, update, Keymapp keys) and `main.swift` (drop `--keymapp`, `--render-docs`, `--render-dmg-background`)
-- [ ] 3.2 Trim `AppDelegate` menus and status button (drop Keymapp, Navigator, layout link, update, releases, device status, Show Hold Actions, Show LED Colors, dim-when-idle) and remove hide-when-unplugged (`unplugTimer`, `isUnplugged`, its setting and menu item) from `OverlayController` and clean `ShortcutsWindow`/`Hotkey` text of ZSA wording
-- [ ] 3.3 Add the single Voyager Ghost credit comment in `Sources/`
+- [x] 3.1 Trim `Settings` (drop Oryx, Navigator, trackball, update, Keymapp keys) and `main.swift` (drop `--keymapp`, `--render-docs`, `--render-dmg-background`)
+- [x] 3.2 Trim `AppDelegate` menus and status button (drop Keymapp, Navigator, layout link, update, releases, device status, Show Hold Actions, Show LED Colors, dim-when-idle) and remove hide-when-unplugged (`unplugTimer`, `isUnplugged`, its setting and menu item) from `OverlayController` and clean `ShortcutsWindow`/`Hotkey` text of ZSA wording
+- [x] 3.3 Add the single Voyager Ghost credit comment in `Sources/`
 
 ## 4. Icon
 
