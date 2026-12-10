@@ -11,7 +11,7 @@
 - **Branch**: `feat/cornix-layout-view`
 - **Base branch**: `main`
 - **Final state**: `pr-updated`
-- **PR URL**: `N/A` (none yet; a PR may be opened from this branch)
+- **PR URL**: `https://github.com/ttdua/cornix-ghost/pull/8`
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## PR comment
 
-- **PR comment status**: `skipped (no PR)`
+- **PR comment status**: `posted`
 
 ---
 
@@ -44,4 +44,4 @@
 
 ## Next step
 
-Wait for PR code-review once a PR is open. After approval, run `/opsx-archive` on this feature branch, push the archive commits, then merge the PR (`gh pr merge --squash --delete-branch` or the GitHub UI): that single merge lands implementation and archive into main.
+Wait for PR code-review on PR #8. After approval, run `/opsx-archive` on this feature branch, push the archive commits, then merge the PR (`gh pr merge --squash --delete-branch` or the GitHub UI): that single merge lands implementation and archive into main.
