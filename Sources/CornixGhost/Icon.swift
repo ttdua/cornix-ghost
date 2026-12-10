@@ -82,7 +82,7 @@ private struct SplitKeyboardPattern: View {
             let half = CGFloat(cols) * step - gap
             let split: CGFloat = 120
             let originX = (size.width - (half * 2 + split)) / 2
-            let originY: CGFloat = 320
+            let originY: CGFloat = 270
             let stagger: [CGFloat] = [12, 0, 18]
             var n = 0
 
@@ -115,10 +115,10 @@ private struct SplitKeyboardPattern: View {
                 let outward: CGFloat = side == 0 ? -1 : 1
                 let innerCenterX = side == 0 ? x0 + CGFloat(cols - 1) * step + key / 2 : x0 + key / 2
                 let pivotY = originY + CGFloat(rows) * step + 14 + key / 2
-                let angle = outward * 0.35
+                let angle = outward * 0.28
                 for k in 0..<3 {
                     let d = CGFloat(k) * step
-                    let center = CGPoint(x: innerCenterX + outward * d * cos(0.35), y: pivotY + d * sin(0.35))
+                    let center = CGPoint(x: innerCenterX + outward * d * cos(0.28), y: pivotY + d * sin(0.28))
                     let transform = CGAffineTransform(translationX: center.x, y: center.y).rotated(by: angle)
                     draw(CGRect(x: -key / 2, y: -key / 2, width: key, height: key), transform)
                 }

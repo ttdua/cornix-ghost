@@ -25,7 +25,7 @@ Blocked by: 2
 
 Blocked by: 3
 
-- [ ] 4.1 Redraw the ghost marks in `Icon.swift` for Cornix (no SF Symbols in the app icon) and regenerate `Resources/AppIcon.icns`, `AppIcon.png`, `MenuBarIcon.png`
+- [x] 4.1 Redraw the ghost marks in `Icon.swift` for Cornix (no SF Symbols in the app icon) and regenerate `Resources/AppIcon.icns`, `AppIcon.png`, `MenuBarIcon.png`
 
 ## 5. Tests
 
