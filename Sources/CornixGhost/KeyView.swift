@@ -39,6 +39,11 @@ struct KeyView: View, Equatable {
     /// Top-left of the board in key units; keys are placed relative to it.
     var origin: CGPoint = .zero
 
+    /// Explicit lines are kept; a single token never wraps, so it scales down instead.
+    static func lineLimit(for legend: String) -> Int {
+        min(max(legend.split(separator: "\n", omittingEmptySubsequences: false).count, 1), 3)
+    }
+
     var body: some View {
         let tint = resolved.tintLayer.map(LayerPalette.color(for:))
         let radius = unit * 0.12
@@ -49,10 +54,11 @@ struct KeyView: View, Equatable {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .strokeBorder((tint ?? .white).opacity(tint == nil ? 0.25 : 0.8), lineWidth: 1)
             Text(resolved.legend)
-                .font(.system(size: unit * 0.3, weight: .medium, design: .rounded))
+                .font(.system(size: unit * 0.26, weight: .medium, design: .rounded))
                 .foregroundColor(.white)
                 .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.3)
+                .lineLimit(Self.lineLimit(for: resolved.legend))
+                .minimumScaleFactor(0.5)
                 .opacity(resolved.dimmed ? 0.4 : 1)
                 .padding(unit * 0.05)
         }
@@ -60,7 +66,9 @@ struct KeyView: View, Equatable {
         .frame(width: key.w * unit, height: key.h * unit)
         .rotationEffect(
             .degrees(key.angle),
-            anchor: UnitPoint(x: (key.originX - key.x) / key.w, y: (key.originY - key.y) / key.h))
+            anchor: UnitPoint(
+                x: key.w == 0 ? 0.5 : (key.originX - key.x) / key.w,
+                y: key.h == 0 ? 0.5 : (key.originY - key.y) / key.h))
         .offset(x: (key.x - origin.x) * unit, y: (key.y - origin.y) * unit)
     }
 }

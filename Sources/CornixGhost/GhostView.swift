@@ -10,9 +10,9 @@ struct GhostMetrics {
 
     private let bounds: KeyBounds?
 
-    init(scale: Double, layout: [KLEKey]?) {
+    init(scale: Double, bounds: KeyBounds?) {
         unit = (34 * CGFloat(scale)).rounded()
-        bounds = layout.flatMap { $0.isEmpty ? nil : KeyBounds(keys: $0) }
+        self.bounds = bounds
     }
 
     var padding: CGFloat { max(6, (unit * 0.3).rounded()) }
@@ -42,7 +42,7 @@ struct GhostView: View {
         if showsHUD(model: model, settings: settings) {
             return HUDMetrics(scale: settings.scale).contentSize
         }
-        return GhostMetrics(scale: settings.scale, layout: model.keys).contentSize
+        return GhostMetrics(scale: settings.scale, bounds: model.keyBounds).contentSize
     }
 
     /// Editing and peeking show the ghost at full strength.
@@ -60,7 +60,7 @@ struct GhostView: View {
     }
 
     private var panel: some View {
-        let m = GhostMetrics(scale: settings.scale, layout: model.keys)
+        let m = GhostMetrics(scale: settings.scale, bounds: model.keyBounds)
         let radius = m.unit * 0.4
         return panelContent(unit: m.unit)
             .frame(width: m.boardSize.width, height: m.boardSize.height)

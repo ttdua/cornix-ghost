@@ -24,20 +24,41 @@ struct LayerNamesView: View {
                 ForEach(0..<layerCount, id: \.self) { index in
                     GridRow {
                         Text("Layer \(index)").foregroundStyle(.secondary)
-                        TextField("Layer \(index)", text: binding(index))
-                            .textFieldStyle(.roundedBorder)
-                            .frame(width: 220)
+                        LayerNameField(settings: settings, index: index)
                     }
                 }
             }
         }
         .padding(20)
     }
+}
 
-    private func binding(_ index: Int) -> Binding<String> {
-        Binding(
-            get: { settings.layerNames[String(index)] ?? "" },
-            set: { settings.layerNames = LayerNames.setting($0, forLayer: index, in: settings.layerNames) })
+/// One name field. Keeps the raw text while editing (so a trailing space can be typed) and
+/// commits the trimmed value on submit, focus loss or when the window goes away.
+private struct LayerNameField: View {
+    @ObservedObject var settings: Settings
+    let index: Int
+    @State private var draft: String
+    @FocusState private var focused: Bool
+
+    init(settings: Settings, index: Int) {
+        self.settings = settings
+        self.index = index
+        _draft = State(initialValue: settings.layerNames[String(index)] ?? "")
+    }
+
+    var body: some View {
+        TextField("Layer \(index)", text: $draft)
+            .textFieldStyle(.roundedBorder)
+            .frame(width: 220)
+            .focused($focused)
+            .onSubmit(commit)
+            .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
+            .onDisappear(perform: commit)
+    }
+
+    private func commit() {
+        settings.layerNames = LayerNames.setting(draft, forLayer: index, in: settings.layerNames)
     }
 }
 
