@@ -196,17 +196,17 @@
 - Layer 0 positions → `KeycodeLegendsTests.fixtureLayer0Legends`
 - Custom key on layer 3 → `KeycodeLegendsTests.fixtureLayer3CustomKey`
 - Fixture imported → Task 7 step 3 (manual) plus `GhostMetricsTests`
-- No cache → `GhostMetricsTests.placeholder`, `GhostModelTests.noLayout`
-- Falls through → `LayerResolverTests.fallsThrough`
-- Multiple transparent layers → `LayerResolverTests.multipleTransparent`
-- Layer key tint → `LayerResolverTests.layerKeyTint`
-- Custom name → `GhostModelTests.customName`
-- Step through all layers → `GhostModelTests.stepAll`
-- Previous wraps → `GhostModelTests.previousWraps`
-- Base layer → `GhostModelTests.base`
-- No layout (stepping) → `GhostModelTests.noLayout`
+- No cache → `GhostMetricsTests.placeholder`, `GhostModelTests.noLayoutIsNoOp`
+- Falls through → `LayerResolverTests.transparentFallsToLowerLayer`
+- Multiple transparent layers → `LayerResolverTests.twoTransparentLayersFallToZero`
+- Layer key tint → `LayerResolverTests.layerKeyTints`
+- Custom name → `GhostModelTests.customNameOnlyForNamedLayer`
+- Step through all layers → `GhostModelTests.stepsThroughTenLayersAndWraps`
+- Previous wraps → `GhostModelTests.layoutChangeClampsLayerAndCachesKeys` (and `stepsThroughTenLayersAndWraps`)
+- Base layer → `GhostModelTests.resetGoesToZero`
+- No layout (stepping) → `GhostModelTests.noLayoutIsNoOp`
 - Idle budget → Task 7 steps 4 (manual `footprint`, grep)
 - First launch / Click-through / Menu-bar icon → existing behaviour, Task 7 step 3 manual
-- Layer actions in the menu and Shortcuts → `ShortcutTests.layerActions` plus Task 7 step 3
+- Layer actions in the menu and Shortcuts → `ShortcutTests.layerActionsAreAppendedAfterTheExistingOnes` plus Task 7 step 3
 - Anchor placement, Dragged frame, Size preset, HUD mode, Hotkey, Shortcuts window → unchanged; existing `PlacementTests`, `ShortcutTests`
 - No timers or animation when idle / Idle footprint → Task 7 step 4
