@@ -39,6 +39,6 @@ Blocked by: 3
 
 Blocked by: 4
 
-- [ ] 5.1 `swift build` with zero warnings and `swift test` green
-- [ ] 5.2 Update README/docs mention of live keys if any section describes the deferred state
+- [x] 5.1 `swift build` with zero warnings and `swift test` green
+- [x] 5.2 Update README/docs mention of live keys if any section describes the deferred state
 - [ ] 5.3 Hand-check on the Cornix over USB and BLE per the issue (Unlock…, A+S, Q/W/E/Space, quit → locked, sleep/wake) and measure footprint and CPU; record in the verify report
