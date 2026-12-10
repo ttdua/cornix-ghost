@@ -18,7 +18,7 @@ final class VialTransport: VialDeviceSource, @unchecked Sendable {
 
     private let queue: DispatchQueue
     private let manager: IOHIDManager
-    private var devices: [String: IOHIDDevice] = [:]
+    private var devices = DeviceRegistry<IOHIDDevice>()
     private var opened: OpenDevice?
     private var handler: ((VialTransportEvent) -> Void)?
 
@@ -67,7 +67,7 @@ final class VialTransport: VialDeviceSource, @unchecked Sendable {
         set {
             queue.async { [self] in
                 handler = newValue
-                for (id, device) in devices { handler?(.attached(Self.descriptor(id: id, device: device))) }
+                for (id, device) in devices.all { handler?(.attached(Self.descriptor(id: id, device: device))) }
             }
         }
     }
@@ -76,7 +76,7 @@ final class VialTransport: VialDeviceSource, @unchecked Sendable {
         dispatchPrecondition(condition: .notOnQueue(queue))
         return try queue.sync {
             closeOpened()
-            guard let device = devices[id] else { throw VialTransportError.unplugged }
+            guard let device = devices.device(id: id) else { throw VialTransportError.unplugged }
             let handle = try OpenDevice(id: id, device: device, queue: queue)
             opened = handle
             return handle
@@ -102,14 +102,13 @@ final class VialTransport: VialDeviceSource, @unchecked Sendable {
 
     private func attached(_ device: IOHIDDevice) {
         let id = Self.registryID(device)
-        guard devices[id] == nil else { return }
-        devices[id] = device
+        guard devices.insert(id: id, device: device) else { return }
         handler?(.attached(Self.descriptor(id: id, device: device)))
     }
 
     private func removed(_ device: IOHIDDevice) {
-        let id = Self.registryID(device)
-        guard devices.removeValue(forKey: id) != nil else { return }
+        // The registry ID of a device that was just unplugged reads back as 0: match by object, use the recorded ID.
+        guard let id = devices.remove(device: device) else { return }
         if opened?.id == id { closeOpened() }
         handler?(.detached(id: id))
     }
