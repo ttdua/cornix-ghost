@@ -1,5 +1,7 @@
 import AppKit
 
+// Based on Voyager Ghost by Tomas Bulva (MIT).
+
 // Command-line helper (used for debugging):
 //   CornixGhost --render-icon <output-dir>
 if let i = CommandLine.arguments.firstIndex(of: "--render-icon") {

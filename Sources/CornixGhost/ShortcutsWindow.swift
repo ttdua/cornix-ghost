@@ -67,7 +67,7 @@ struct ShortcutsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Click a shortcut, then press the keys you want. Esc cancels, ⌫ clears it. Shortcuts on Hyper (⇧⌃⌥⌘) or Meh (⇧⌃⌥) don't clash with other apps; Oryx has HYPR and MEH keys for them.")
+            Text("Click a shortcut, then press the keys you want. Esc cancels, ⌫ clears it. Shortcuts on Hyper (⇧⌃⌥⌘) or Meh (⇧⌃⌥) don't clash with other apps.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

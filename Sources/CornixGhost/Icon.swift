@@ -3,7 +3,7 @@ import ImageIO
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The Voyager Ghost mark: a little ghost whose eyes are two key caps.
+/// The ghost mark: a little ghost whose eyes are two key caps.
 /// One definition is used for the app icon, the menu-bar glyph and the PNGs in Resources/.
 struct GhostShape: Shape {
     func path(in r: CGRect) -> Path {

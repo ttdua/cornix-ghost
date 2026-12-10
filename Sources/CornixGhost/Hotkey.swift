@@ -67,8 +67,7 @@ struct Shortcut: Codable, Equatable {
     }()
 }
 
-/// ZSA's Hyper and Meh modifiers: keys made of all modifiers at once, so shortcuts on them
-/// don't clash with other apps. Oryx has HYPR and MEH keycodes for them.
+/// Hyper and Meh: chords of all modifiers at once, so shortcuts on them don't clash with other apps.
 enum Hyper {
     static let hyper = UInt32(shiftKey | controlKey | optionKey | cmdKey)
     static let meh = UInt32(shiftKey | controlKey | optionKey)
@@ -98,7 +97,7 @@ enum HotkeyAction: String, CaseIterable, Codable {
         case .snapToPointer: return "Centres the ghost on the mouse pointer"
         case .opacityUp, .opacityDown: return "In steps of 10%"
         case .sizeUp, .sizeDown: return "In steps of 10%"
-        case .nextDisplayMode: return "Full layout, off-base layers, light shows, HUD"
+        case .nextDisplayMode: return "Panel or HUD"
         }
     }
 
