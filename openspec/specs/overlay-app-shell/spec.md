@@ -25,10 +25,10 @@ The app SHALL run as a menu-bar app: it MUST show a menu-bar icon and MUST NOT s
 - **THEN** a menu-bar icon appears and no Dock icon is shown
 
 ### Requirement: Empty ghost with layer badge
-The ghost overlay SHALL be a see-through, click-through, always-on-top panel that shows only a layer badge on a fixed-size placeholder canvas, and MUST NOT draw keys, legends, LED colors, combos or trackball widgets.
+The ghost overlay SHALL be a see-through, click-through, always-on-top panel. When no layout is cached it SHALL show only a layer badge on a fixed-size placeholder canvas; when a layout is cached it SHALL draw that layout's keys and legends as the `layout-view` capability specifies. It MUST NOT draw LED colors, combos or trackball widgets.
 
 #### Scenario: First launch
-- **WHEN** the app starts with default settings
+- **WHEN** the app starts with default settings and no cached layout
 - **THEN** the ghost is visible with a layer badge reading "Layer 0" and no keys
 
 #### Scenario: Click-through
@@ -40,7 +40,7 @@ The ghost overlay SHALL be a see-through, click-through, always-on-top panel tha
 - **THEN** the app icon and menu-bar icon are drawn marks of the ghost, not SF Symbols
 
 ### Requirement: Overlay controls
-The app SHALL provide edit mode, nine-anchor placement, per-screen choice with fallback, size presets, HUD mode (layer name only) and configurable global hotkeys, where the ghost can be dragged and resized in edit mode, nine anchors with stored margins are offered, a screen can be pinned with fallback to the main screen, and every action can be bound to a global hotkey.
+The app SHALL provide edit mode, nine-anchor placement, per-screen choice with fallback, size presets, HUD mode (layer name only), layer stepping (next, previous, base layer) and configurable global hotkeys, where the ghost can be dragged and resized in edit mode, nine anchors with stored margins are offered, a screen can be pinned with fallback to the main screen, and every action can be bound to a global hotkey.
 
 #### Scenario: Anchor placement
 - **WHEN** the user picks an anchor from the menu
@@ -65,6 +65,10 @@ The app SHALL provide edit mode, nine-anchor placement, per-screen choice with f
 #### Scenario: Shortcuts window
 - **WHEN** the user opens Shortcuts from the menu and records a shortcut
 - **THEN** the shortcut is stored and the window title and help text name only Cornix Ghost (no Oryx wording)
+
+#### Scenario: Layer actions in the menu and Shortcuts
+- **WHEN** the menu and the Shortcuts window are opened
+- **THEN** next layer, previous layer and base layer appear in both
 
 ### Requirement: No ZSA-specific code
 `Sources/` SHALL contain no Oryx, Keymapp, Voyager, ZSA, Navigator or trackball code or text, except one comment crediting Voyager Ghost. The app MUST NOT link sqlite, check for updates, or communicate with any keyboard.
@@ -107,7 +111,7 @@ Hide-when-unplugged, idle dimming (it needs key activity), hold-action and LED-c
 - **THEN** it has no keyboard connection, unlock, layout-reload, hide-when-unplugged, idle-dimming, hold-action or LED-color items
 
 ### Requirement: Idle performance budget
-With the empty ghost idle, the app SHALL use under 30 MiB physical footprint and about 0 % CPU, and MUST run no timer, polling or animation while nothing changes.
+With the ghost idle, with or without a cached layout shown, the app SHALL use under 30 MiB physical footprint and about 0 % CPU, and MUST run no timer, polling or animation while nothing changes.
 
 #### Scenario: No timers or animation when idle
 - **WHEN** the ghost is idle and nothing changes
