@@ -19,7 +19,11 @@ struct LiveTiming: Sendable {
 
 /// Owns the live lifecycle for the session: the `LiveKeys` of the connected keyboard, whether the keyboard
 /// may still be unlocked (so a lock is owed), and the reasons polling is suspended. `SessionCore` only
-/// reports connection changes and yields; events go to `forward` in order.
+/// reports connection changes and yields.
+///
+/// Two stages keep the state independent of delivery: a consumer per `LiveKeys` observes every event at once
+/// (never waiting on the main actor) and queues it on one ordered stream; a single forwarder delivers that
+/// stream to `forward`. A slow or blocked delivery therefore never hides a state change from `lockNow`.
 actor LiveCoordinator {
     private enum Mode { case cached, unlocking, live }
 
@@ -29,6 +33,11 @@ actor LiveCoordinator {
     private var keys: LiveKeys?
     private var client: VialClient?
     private var consumer: Task<Void, Never>?
+    private let queue: AsyncStream<LiveEvent>.Continuation
+    private let mutedFlag = MutedFlag()
+    private var forwarder: Task<Void, Never>?
+    /// What the main actor will show once the queue is delivered: true after `.unlocking`/`.live`, false after `.cached`.
+    private var queuedShowing = false
     private var token = 0
     private var mode = Mode.cached
     /// Set on unlock success or silent live entry; cleared only by a status that says locked or a successful `FE 08`.
@@ -37,11 +46,26 @@ actor LiveCoordinator {
     private var recoveries = 0
     /// Once a lock was requested the keyboard is going away: no recovery, and (for quit) no more forwarding.
     private var locking = false
-    private var muted = false
+    private var muted: Bool {
+        get { mutedFlag.value }
+        set { mutedFlag.value = newValue }
+    }
+    private let delivery: AsyncStream<LiveEvent>
 
     init(timing: LiveTiming = LiveTiming(), forward: @escaping @Sendable (LiveEvent) async -> Void) {
         self.timing = timing
         self.forward = forward
+        (delivery, queue) = AsyncStream.makeStream()
+    }
+
+    /// Thread-safe flag: the forwarder reads it without hopping onto the actor.
+    private final class MutedFlag: @unchecked Sendable {
+        private let lock = NSLock()
+        private var flag = false
+        var value: Bool {
+            get { lock.withLock { flag } }
+            set { lock.withLock { flag = newValue } }
+        }
     }
 
     // MARK: Connection
@@ -49,6 +73,9 @@ actor LiveCoordinator {
     /// Starts live handling for the connected keyboard (replacing an earlier `LiveKeys`, e.g. after a matrix
     /// size change) and goes live without a prompt when the keyboard is already unlocked.
     func connected(client: VialClient, rows: Int, cols: Int, transport: ConnectionKind) async {
+        // Quitting: no new live entry.
+        guard !muted else { return }
+        startForwarder()
         token += 1
         let id = token
         await teardown()
@@ -59,13 +86,29 @@ actor LiveCoordinator {
         mode = .cached
         recoveries = 0
         locking = false
-        consumer = Task { [forward] in
+        consumer = Task { [queue] in
             for await event in keys.events {
-                if await self.observe(event, id: id, keys: keys) { await forward(event) }
+                await self.observe(event, id: id, keys: keys)
+                queue.yield(event)
             }
         }
         if !reasons.isEmpty { await keys.suspend() }
-        await keys.enterIfUnlocked()
+        let entered = await keys.enterIfUnlocked()
+        guard token == id else { return }
+        if entered {
+            // Set from the result, not from the `.live` event: a quit may run before the event is observed.
+            mayBeUnlocked = true
+            if muted { await lockIfOwed() } // the quit passed this connection by while its status read was in flight
+        }
+    }
+
+    private func startForwarder() {
+        guard forwarder == nil else { return }
+        let muted = mutedFlag
+        let events = delivery
+        forwarder = Task { [forward] in
+            for await event in events where !muted.value { await forward(event) }
+        }
     }
 
     /// The device is gone or closed without a lock (unplug, switch, shutdown): stop and forget.
@@ -83,7 +126,9 @@ actor LiveCoordinator {
         guard let keys, mode == .cached, !mayBeUnlocked, !locking else { return }
         // Mark it now: a quit right after this must still lock, before the first `.unlocking` event is seen.
         mode = .unlocking
-        await keys.beginUnlock()
+        let started = await keys.beginUnlock()
+        // `LiveKeys` ignored it (not cached): do not stay in `.unlocking`.
+        if !started, mode == .unlocking { mode = .cached }
     }
 
     func cancelUnlock() async {
@@ -113,6 +158,9 @@ actor LiveCoordinator {
         return await lockIfOwed()
     }
 
+    /// Sends `FE 08` when owed. `LiveKeys.lock` first awaits any request in flight (up to `requestTimeout`) before it
+    /// sends, so this can take longer than one request; the semaphore in `KeyboardSession.stopAndLock` is what bounds quit latency.
+    @discardableResult
     private func lockIfOwed() async -> Bool {
         guard let keys, mayBeUnlocked || mode == .unlocking else { return true }
         locking = true
@@ -123,10 +171,14 @@ actor LiveCoordinator {
 
     // MARK: Event handling
 
-    /// Updates the state from one event, in stream order. Returns whether the event is to be forwarded.
-    private func observe(_ event: LiveEvent, id: Int, keys: LiveKeys) async -> Bool {
-        let forwarded = !muted
-        guard id == token else { return forwarded }
+    /// Updates the state from one event, in stream order. Never waits for delivery.
+    private func observe(_ event: LiveEvent, id: Int, keys: LiveKeys) async {
+        switch event {
+        case .unlocking, .live: queuedShowing = true
+        case .cached: queuedShowing = false
+        case .keys: break
+        }
+        guard id == token else { return }
         switch event {
         case .unlocking:
             mode = .unlocking
@@ -139,14 +191,14 @@ actor LiveCoordinator {
         case .cached:
             mode = .cached
             let end = await keys.lastEnd
-            guard id == token else { return forwarded }
+            guard id == token else { return }
             switch end {
             case nil, .locked?: mayBeUnlocked = false
-            case .failed?: startRecovery(id: id, keys: keys)
+            // Retry only when a lock may be pending; a failed status read at connect owes nothing.
+            case .failed?: if mayBeUnlocked { startRecovery(id: id, keys: keys) }
             case .stopped?: break
             }
         }
-        return forwarded
     }
 
     // MARK: Recovery after a failed poll
@@ -166,7 +218,7 @@ actor LiveCoordinator {
             guard let status = try? await client.unlockStatus() else { continue }
             guard id == token, !locking else { return }
             if status.unlocked {
-                await keys.enterIfUnlocked()
+                if await keys.enterIfUnlocked(), id == token { mayBeUnlocked = true }
             } else {
                 mayBeUnlocked = false
             }
@@ -176,17 +228,19 @@ actor LiveCoordinator {
 
     // MARK: Teardown
 
-    /// Ends the current `LiveKeys` without locking and lets its consumer drain, so queued events are
-    /// forwarded in order; reports `.cached` when live mode was showing.
+    /// Ends the current `LiveKeys` without locking and lets its consumer drain, so every event is queued in order;
+    /// then queues `.cached` when the last queued event leaves live mode showing. Waits for observation only, never delivery.
     private func teardown() async {
         guard let keys else { return }
         let drained = consumer
-        let wasShowing = mode != .cached
         self.keys = nil
         client = nil
         consumer = nil
         await keys.stop()
         await drained?.value
-        if wasShowing, !muted { await forward(.cached) }
+        if queuedShowing {
+            queuedShowing = false
+            queue.yield(.cached)
+        }
     }
 }

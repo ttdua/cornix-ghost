@@ -205,6 +205,11 @@ private final class HookProbe: @unchecked Sendable {
         session.start()
         source.plug()
         await session.settle()
+        // The connect-time live status result is delivered by the coordinator's own forwarder, after `settle`.
+        for _ in 0..<600 where !recorder.updates.contains(where: { if case .live = $0 { true } else { false } }) {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        try? await Task.sleep(for: .milliseconds(50))
         let sent = source.sentCount
         let updates = recorder.updates.count
         await session.settle()
@@ -516,7 +521,7 @@ private final class HookProbe: @unchecked Sendable {
         source.plug()
         await session.settle()
         session.stop()
-        await source.waitForClose(count: 1)
+        #expect(await source.waitForClose(count: 1))
         #expect(source.closeCount == 1)
         #expect(probe.count == 0)
     }
@@ -637,7 +642,10 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         session.start()
         source.plug()
         #expect(await waitFor(.cached))
+        await quiet()
         #expect(count(fe06) == 0)
+        // Nothing is owed after a failed status read at connect, so no recovery re-reads `FE 05`.
+        #expect(count(fe05) == 1)
         session.stop()
     }
 
@@ -653,7 +661,10 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
     @Test func noCacheStartsAfterFirstRead() async {
         let session = await connect(unlockedScript)
         #expect(await waitFor(.live))
-        #expect(device.sent.firstIndex(of: fe05) ?? 0 > 1)
+        let sent = device.sent
+        let lastRead = sent.lastIndex { $0[0] == 0x12 || ($0[0] == 0xFE && $0[1] <= 0x02) }
+        let status = sent.firstIndex(of: fe05)
+        #expect(lastRead != nil && status != nil && status! > lastRead!)
         session.stop()
     }
 
@@ -727,7 +738,7 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         let session = await connect(unlockedScript)
         #expect(await waitFor(.live))
         entropy.set(true)
-        await source.waitForClose(count: 1)
+        #expect(await source.waitForClose(count: 1))
         await session.settle()
         #expect(hook.all.count == 1)
         #expect(hook.all[0].contains(fe08))
@@ -741,7 +752,7 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         let session = await connect(unlockedScript)
         #expect(await waitFor(.live))
         session.setPaused(true)
-        await source.waitForClose(count: 1)
+        #expect(await source.waitForClose(count: 1))
         await session.settle()
         #expect(hook.all.count == 1)
         #expect(hook.all[0].contains(fe08))
@@ -752,7 +763,7 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
     @Test func pauseInCachedModeSendsNoLock() async {
         let session = await connect(lockedScript)
         session.setPaused(true)
-        await source.waitForClose(count: 1)
+        #expect(await source.waitForClose(count: 1))
         await session.settle()
         #expect(count(fe08) == 0)
         #expect(hook.all.count == 1)
@@ -761,11 +772,6 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
 
     @Test func failedLockDoesNotBlockHookOrClose() async {
         let script = unlockedScript
-        source.setDevice {
-            let device = try FakeVialDevice.cornix()
-            device.setLive(script)
-            return device
-        }
         let session = makeSession(script)
         source.setDevice {
             let device = try FakeVialDevice.cornix()
@@ -777,7 +783,7 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         source.plug()
         #expect(await waitFor(.live))
         entropy.set(true)
-        await source.waitForClose(count: 1)
+        #expect(await source.waitForClose(count: 1))
         await session.settle()
         #expect(hook.all.count == 1)
         #expect(count(fe08) == 1)
@@ -790,7 +796,7 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         #expect(await waitFor(.live))
         source.unplug()
         await session.settle()
-        await source.waitForClose(count: 1)
+        #expect(await source.waitForClose(count: 1))
         #expect(count(fe08) == 0)
         #expect(hook.all.isEmpty)
         session.stop()
@@ -807,6 +813,10 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         await session.settle()
         #expect(source.openCount == 2)
         #expect(count(fe08) == 0)
+        // The old device is closed and no longer polled.
+        let polled = source.opened[0].sent.count
+        await quiet()
+        #expect(source.opened[0].sent.count == polled)
         session.stop()
     }
 
@@ -916,11 +926,13 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
     @Test func failedPollWithStatusStillFailingKeepsLockPending() async {
         let session = await connect(unlockedScript)
         #expect(await waitFor(.live))
-        device.setSilent([matrix, fe05].map { Array($0.prefix(2)) })
+        // `02 03` and `FE 05` stay silent through the quit; `FE 08` still gets through.
+        device.setSilent([[0x02, 0x03], [0xFE, 0x05]])
         #expect(await waitFor(.cached, after: 1))
-        await quiet()
-        device.setSilent([])
+        await quiet() // all recovery re-reads have failed by now
+        #expect(liveEvents.filter { $0 == .live }.count == 1)
         session.stopAndLock(timeout: .seconds(2))
+        #expect(liveEvents.filter { $0 == .live }.count == 1)
         #expect(count(fe08) == 1)
     }
 
@@ -949,5 +961,28 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         await quiet()
         session.stopAndLock(timeout: .seconds(2))
         #expect(count(fe08) == 0)
+    }
+
+    // MARK: Bounded quit
+
+    @Test func stopAndLockIsBoundedWhenLockNeverAnswers() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        device.setSilent([[0xFE, 0x08]])
+        let start = ContinuousClock.now
+        session.stopAndLock(timeout: .milliseconds(300)) // on the main actor
+        #expect(ContinuousClock.now - start < .milliseconds(600))
+    }
+
+    @Test func stopAndLockIsBoundedOffTheMainActor() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        device.setSilent([[0xFE, 0x08]])
+        let elapsed = await Task.detached { () -> Duration in
+            let start = ContinuousClock.now
+            session.stopAndLock(timeout: .milliseconds(300))
+            return ContinuousClock.now - start
+        }.value
+        #expect(elapsed < .milliseconds(600))
     }
 }

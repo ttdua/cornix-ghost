@@ -155,6 +155,8 @@ actor SessionCore {
         job = nil
         guard let closed = connection else { return }
         connection = nil
+        // Order: the device closes first; a late result of the old `LiveKeys` is discarded by the coordinator's token,
+        // which `disconnected()` bumps, so nothing can be sent to a closed device or go live after this.
         devices.close()
         await live.disconnected()
         if !closed.cacheable, let remembered = cache.lastUsed() { await show(remembered) }

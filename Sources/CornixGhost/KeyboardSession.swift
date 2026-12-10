@@ -11,7 +11,7 @@ enum SessionUpdate: Equatable, Sendable {
 }
 
 /// Keeps the shown layout in step with the keyboard: identify, show the cache, read in the background, replace if changed.
-/// Only `.state` and `.layout` reach the main actor; all HID work and decoding run on the session's actor and detached tasks.
+/// `.state`, `.layout` and `.live` reach the main actor; all HID work and decoding run on the session's actor and detached tasks.
 /// No timers: the session reacts to device events, Entropy changes and `reload()` only.
 /// `start()`, `stop()` and `reload()` may be called from any thread, `start()` once.
 final class KeyboardSession: @unchecked Sendable {
@@ -60,6 +60,7 @@ final class KeyboardSession: @unchecked Sendable {
 
     /// Quit: locks the keyboard when live mode may have left it unlocked, then stops. Blocks the caller for at most
     /// `timeout`; `lockNow` delivers nothing to the main actor first, so a main-thread caller cannot deadlock.
+    /// The lock first awaits any request in flight (up to the live request timeout), so this semaphore, not the lock, bounds the latency.
     func stopAndLock(timeout: Duration) {
         let done = DispatchSemaphore(value: 0)
         Task.detached { [core] in

@@ -63,24 +63,32 @@ actor LiveKeys {
     private var active: Bool { !finished && !closing }
 
     /// Goes live without a prompt when the keyboard is already unlocked; otherwise (or on failure) stays cached.
-    func enterIfUnlocked() async {
-        guard active, mode == .cached else { return }
+    /// Returns whether it went live, so the caller knows a lock is owed without waiting for the `.live` event.
+    @discardableResult
+    func enterIfUnlocked() async -> Bool {
+        guard active, mode == .cached else { return false }
         let started = epoch
         do {
             let unlocked = try await client.unlockStatus().unlocked
-            guard epoch == started, mode == .cached else { return }
-            if unlocked { goLive() } else { continuation.yield(.cached) }
+            guard epoch == started, mode == .cached else { return false }
+            if unlocked {
+                goLive()
+                return true
+            }
+            continuation.yield(.cached)
         } catch {
             Log.debug("live status failed: \(error)")
-            guard epoch == started, mode == .cached else { return }
+            guard epoch == started, mode == .cached else { return false }
             lastEnd = .failed
             continuation.yield(.cached)
         }
+        return false
     }
 
-    /// Starts the unlock flow and returns at once; ignored unless cached.
-    func beginUnlock() {
-        guard active, mode == .cached else { return }
+    /// Starts the unlock flow and returns at once; ignored unless cached. Returns whether it started.
+    @discardableResult
+    func beginUnlock() -> Bool {
+        guard active, mode == .cached else { return false }
         mode = .unlocking
         generation += 1
         let id = generation
@@ -92,6 +100,7 @@ actor LiveKeys {
             let end = await flow.run()
             self.flowEnded(id, end)
         }
+        return true
     }
 
     func cancelUnlock() async {
