@@ -29,11 +29,11 @@ Blocked by: 2
 
 Blocked by: 3
 
-- [ ] 4.1 `GhostModel`: live mode, unlock prompt state and per-position `KeyPressState` rebuilt with the layout; clear on live stop
-- [ ] 4.2 `KeyView` highlight through a per-key observer without invalidating other keys; no animation
-- [ ] 4.3 Menu item ("Live keys: off — Unlock…" / "Live keys: on" / disabled) and `HotkeyAction.unlockLive` with no default shortcut
-- [ ] 4.4 `UnlockPromptController` panel ("Hold A + S", countdown, Cancel) with legend lookup and "row,col" fallback
-- [ ] 4.5 Wire `AppDelegate`: unlock action, suspension notifications (`NSWorkspace` sleep/wake, screen lock/unlock, ghost hidden), quit → `stopAndLock`
+- [x] 4.1 `GhostModel`: live mode, unlock prompt state and per-position `KeyPressState` rebuilt with the layout; clear on live stop
+- [x] 4.2 `KeyView` highlight through a per-key observer without invalidating other keys; no animation
+- [x] 4.3 Menu item ("Live keys: off — Unlock…" / "Live keys: on" / disabled) and `HotkeyAction.unlockLive` with no default shortcut
+- [x] 4.4 `UnlockPromptController` panel ("Hold A + S", countdown, Cancel) with legend lookup and "row,col" fallback
+- [x] 4.5 Wire `AppDelegate`: unlock action, suspension notifications (`NSWorkspace` sleep/wake, screen lock/unlock, ghost hidden), quit → `stopAndLock`
 
 ## 5. Verification
 
