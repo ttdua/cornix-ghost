@@ -23,9 +23,9 @@ import Testing
         #expect(ids == Array(1...UInt32(HotkeyAction.allCases.count)))
     }
 
-    @Test func everyActionHasADefaultAndNoTwoShareOne() {
+    @Test func everyActionButUnlockHasADefaultAndNoTwoShareOne() {
         let defaults = HotkeyAction.allCases.compactMap(\.defaultShortcut)
-        #expect(defaults.count == HotkeyAction.allCases.count)
+        #expect(defaults.count == HotkeyAction.allCases.count - 1)
         let pressed = Set(defaults.map { "\($0.keyCode)/\($0.modifiers)" })
         #expect(pressed.count == defaults.count)
         for action in HotkeyAction.allCases {
@@ -44,7 +44,7 @@ import Testing
 @Suite struct LayerShortcutTests {
     @Test func layerActionsAreAppendedAfterTheExistingOnes() {
         let all = HotkeyAction.allCases
-        #expect(Array(all.suffix(3)) == [.nextLayer, .previousLayer, .baseLayer])
+        #expect(Array(all.dropLast().suffix(3)) == [.nextLayer, .previousLayer, .baseLayer])
         #expect(HotkeyAction.nextDisplayMode.hotkeyID == 8)
     }
 
@@ -53,6 +53,15 @@ import Testing
         #expect(HotkeyAction.previousLayer.defaultShortcut == .hyper(kVK_ANSI_K, "K"))
         #expect(HotkeyAction.baseLayer.defaultShortcut == .hyper(kVK_ANSI_0, "0"))
         #expect(HotkeyAction.baseLayer.title == "Base layer (layer 0)")
+    }
+}
+
+@Suite struct UnlockShortcutTests {
+    @Test func unlockIsLastWithNoDefault() {
+        #expect(HotkeyAction.allCases.last == .unlockLive)
+        #expect(HotkeyAction.unlockLive.defaultShortcut == nil)
+        #expect(HotkeyAction.baseLayer.hotkeyID == 11)
+        #expect(HotkeyAction.unlockLive.title == "Unlock…")
     }
 }
 

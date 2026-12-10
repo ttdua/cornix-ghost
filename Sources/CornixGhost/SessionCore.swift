@@ -54,7 +54,8 @@ actor SessionCore {
          deliver: @escaping @MainActor (SessionUpdate) -> Void,
          beforeYield: @escaping @Sendable (VialDevice) async -> Void, liveTiming: LiveTiming = LiveTiming()) {
         self.liveTiming = liveTiming
-        live = LiveCoordinator(timing: liveTiming) { event in await deliver(.live(event)) }
+        live = LiveCoordinator(timing: liveTiming, forward: { event in await deliver(.live(event)) },
+                               lockPending: { pending in await deliver(.lockPending(pending)) })
         self.devices = devices
         self.cache = cache
         self.entropy = entropy

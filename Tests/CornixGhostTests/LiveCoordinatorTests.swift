@@ -147,4 +147,55 @@ import Testing
         await coordinator.connected(client: client, rows: 8, cols: 7, transport: .bluetooth)
         #expect(device.sent.isEmpty)
     }
+    // MARK: Lock pending signal
+
+    private final class Pending: @unchecked Sendable {
+        private let lock = NSLock()
+        private var values: [Bool] = []
+        var all: [Bool] { lock.withLock { values } }
+        func append(_ value: Bool) { lock.withLock { values.append(value) } }
+    }
+
+    private func signalled(status: [UInt8]) throws -> (LiveCoordinator, Pending, FakeVialDevice, VialClient) {
+        let pending = Pending()
+        let (_, device, client) = try make(status: status)
+        let coordinator = LiveCoordinator(timing: timing, forward: { _ in }, lockPending: { pending.append($0) })
+        return (coordinator, pending, device, client)
+    }
+
+    @Test func lockPendingFollowsSilentEntryAndLock() async throws {
+        let (coordinator, pending, _, client) = try signalled(status: padded([1, 0]))
+        await coordinator.connected(client: client, rows: 8, cols: 7, transport: .bluetooth)
+        #expect(await settled { pending.all.last == true })
+        await coordinator.lockForYield()
+        #expect(await settled { pending.all.last == false })
+        #expect(pending.all == [true, false])
+    }
+
+    @Test func lockedAtConnectSignalsNoPendingLock() async throws {
+        let (coordinator, pending, _, client) = try signalled(status: padded([0, 0, 1, 1], fill: 0xFF))
+        await coordinator.connected(client: client, rows: 8, cols: 7, transport: .bluetooth)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(!pending.all.contains(true))
+    }
+
+    @Test func failedPollKeepsLockPendingSignalled() async throws {
+        let (coordinator, pending, device, client) = try signalled(status: padded([1, 0]))
+        await coordinator.connected(client: client, rows: 8, cols: 7, transport: .bluetooth)
+        #expect(await settled { pending.all.last == true })
+        device.setSilent([[0x02, 0x03], [0xFE, 0x05]])
+        // Recovery gives up after its re-reads time out; the lock stays owed and nothing says otherwise.
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(await coordinator.mayBeUnlocked)
+        #expect(pending.all == [true])
+    }
+
+    @Test func unplugClearsLockPending() async throws {
+        let (coordinator, pending, _, client) = try signalled(status: padded([1, 0]))
+        await coordinator.connected(client: client, rows: 8, cols: 7, transport: .bluetooth)
+        #expect(await settled { pending.all.last == true })
+        await coordinator.disconnected()
+        #expect(await settled { pending.all.last == false })
+    }
 }
+

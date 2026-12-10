@@ -78,7 +78,8 @@ private extension GhostView {
     func panelContent(unit: CGFloat) -> some View {
         if let bounds = model.keyBounds {
             ZStack(alignment: .topLeading) {
-                KeyBoardView(keys: model.keys, resolved: model.resolvedKeys, bounds: bounds, unit: unit)
+                KeyBoardView(keys: model.keys, resolved: model.resolvedKeys, pressStates: model.keyPressStates,
+                             bounds: bounds, unit: unit)
                 LayerBadge(model: model, unit: unit, compact: true)
                     .frame(width: model.centreGap * unit, height: unit * 2)
                     .overlay(alignment: .bottom) { pausedPill(unit: unit) }

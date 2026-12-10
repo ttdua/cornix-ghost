@@ -31,13 +31,22 @@ struct KeyBounds: Equatable {
 }
 
 /// One key: legend on a rounded cap, placed by rotating about the key's origin, then offsetting.
-/// Equatable so a layer step only redraws keys whose resolved legend changed.
+/// Equatable so a layer step only redraws keys whose resolved legend changed; a press redraws only the
+/// `PressHighlight` that observes this key's state.
 struct KeyView: View, Equatable {
     let key: KLEKey
     let resolved: ResolvedKey
     let unit: CGFloat
     /// Top-left of the board in key units; keys are placed relative to it.
     var origin: CGPoint = .zero
+    /// The live press state of this key's matrix position; nil draws no highlight.
+    var pressState: KeyPressState?
+
+    /// Written by hand: the press state is compared by identity, its value is observed by `PressHighlight`.
+    static func == (lhs: KeyView, rhs: KeyView) -> Bool {
+        lhs.key == rhs.key && lhs.resolved == rhs.resolved && lhs.unit == rhs.unit && lhs.origin == rhs.origin
+            && lhs.pressState === rhs.pressState
+    }
 
     /// Explicit lines are kept; a single token never wraps, so it scales down instead.
     static func lineLimit(for legend: String) -> Int {
@@ -53,6 +62,9 @@ struct KeyView: View, Equatable {
                 .fill((tint ?? .white).opacity(tint == nil ? 0.12 : 0.35))
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .strokeBorder((tint ?? .white).opacity(tint == nil ? 0.25 : 0.8), lineWidth: 1)
+            if let pressState {
+                PressHighlight(state: pressState, radius: radius)
+            }
             Text(resolved.legend)
                 .font(.system(size: unit * 0.26, weight: .medium, design: .rounded))
                 .foregroundColor(.white)
@@ -73,10 +85,28 @@ struct KeyView: View, Equatable {
     }
 }
 
+/// The held-key highlight: a brighter fill and border, drawn only while pressed. The only view that observes
+/// a `KeyPressState`, so a press re-evaluates this view alone. Changes are not animated.
+private struct PressHighlight: View {
+    @ObservedObject var state: KeyPressState
+    let radius: CGFloat
+
+    var body: some View {
+        if state.pressed {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(Color.white.opacity(0.45))
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .strokeBorder(Color.white, lineWidth: 2)
+        }
+    }
+}
+
 /// All keys of the shown layer; each key view is skipped when its inputs are unchanged.
 struct KeyBoardView: View {
     let keys: [KLEKey]
     let resolved: [ResolvedKey]
+    /// One per key, in the order of `keys`; empty draws no highlights.
+    let pressStates: [KeyPressState]
     let bounds: KeyBounds
     let unit: CGFloat
 
@@ -84,7 +114,8 @@ struct KeyBoardView: View {
         ZStack(alignment: .topLeading) {
             ForEach(keys.indices, id: \.self) { i in
                 KeyView(key: keys[i], resolved: resolved[i], unit: unit,
-                        origin: CGPoint(x: bounds.minX, y: bounds.minY))
+                        origin: CGPoint(x: bounds.minX, y: bounds.minY),
+                        pressState: pressStates.indices.contains(i) ? pressStates[i] : nil)
                     .equatable()
             }
         }

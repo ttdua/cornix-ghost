@@ -1,0 +1,40 @@
+import Combine
+
+/// What the unlock prompt shows. Kept apart from `GhostModel`, so the countdown never re-evaluates the ghost.
+final class UnlockPromptState: ObservableObject {
+    @Published private(set) var isUnlocking = false
+    @Published private(set) var keys: [MatrixPosition] = []
+    @Published private(set) var remaining: Int?
+
+    /// `.unlocking` opens or updates the prompt, `.live` and `.cached` close it; key diffs are ignored.
+    func apply(_ event: LiveEvent) {
+        switch event {
+        case .unlocking(let keys, let remaining):
+            if self.keys != keys { self.keys = keys }
+            if self.remaining != remaining { self.remaining = remaining }
+            if !isUnlocking { isUnlocking = true }
+        case .live, .cached:
+            guard isUnlocking else { return }
+            isUnlocking = false
+            keys = []
+            remaining = nil
+        case .keys:
+            break
+        }
+    }
+}
+
+enum UnlockPrompt {
+    /// "Hold A + S" from the cached layer 0; a key without a legend reads "row,col".
+    static func text(keys: [MatrixPosition], layout: VialLayout?) -> String {
+        "Hold " + keys.map { legend(at: $0, layout: layout) }.joined(separator: " + ")
+    }
+
+    private static func legend(at position: MatrixPosition, layout: VialLayout?) -> String {
+        let fallback = "\(position.row),\(position.col)"
+        guard let layout else { return fallback }
+        let legend = LayerResolver.resolve(layout: layout, layer: 0, row: position.row, col: position.col).legend
+            .split(whereSeparator: \.isNewline).joined(separator: " ")
+        return legend.isEmpty ? fallback : legend
+    }
+}

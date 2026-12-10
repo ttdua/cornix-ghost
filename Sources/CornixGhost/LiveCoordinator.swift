@@ -28,12 +28,15 @@ actor LiveCoordinator {
     private enum Mode { case cached, unlocking, live }
 
     private let forward: @Sendable (LiveEvent) async -> Void
+    private let forwardLockPending: @Sendable (Bool) async -> Void
     private let timing: LiveTiming
 
     private var keys: LiveKeys?
     private var client: VialClient?
     private var consumer: Task<Void, Never>?
-    private let queue: AsyncStream<LiveEvent>.Continuation
+    /// What the forwarder delivers: live events and changes of `mayBeUnlocked`, in the order they happened.
+    private enum Delivery: Sendable { case event(LiveEvent), lockPending(Bool) }
+    private let queue: AsyncStream<Delivery>.Continuation
     private let mutedFlag = MutedFlag()
     private var forwarder: Task<Void, Never>?
     /// What the main actor will show once the queue is delivered: true after `.unlocking`/`.live`, false after `.cached`.
@@ -47,7 +50,9 @@ actor LiveCoordinator {
     private var isShutDown = false
     private var mode = Mode.cached
     /// Set on unlock success or silent live entry; cleared only by a status that says locked or a successful `FE 08`.
-    private(set) var mayBeUnlocked = false
+    private(set) var mayBeUnlocked = false {
+        didSet { if mayBeUnlocked != oldValue { queue.yield(.lockPending(mayBeUnlocked)) } }
+    }
     private var reasons: Set<SuspendReason> = []
     private var recoveries = 0
     /// Once a lock was requested the keyboard is going away: no recovery, and (for quit) no more forwarding.
@@ -56,11 +61,15 @@ actor LiveCoordinator {
         get { mutedFlag.value }
         set { mutedFlag.value = newValue }
     }
-    private let delivery: AsyncStream<LiveEvent>
+    private let delivery: AsyncStream<Delivery>
 
-    init(timing: LiveTiming = LiveTiming(), forward: @escaping @Sendable (LiveEvent) async -> Void) {
+    /// `lockPending` receives every change of `mayBeUnlocked`, in order with the events, so the menu can offer
+    /// Unlock… only when the keyboard is known locked.
+    init(timing: LiveTiming = LiveTiming(), forward: @escaping @Sendable (LiveEvent) async -> Void,
+         lockPending: @escaping @Sendable (Bool) async -> Void = { _ in }) {
         self.timing = timing
         self.forward = forward
+        forwardLockPending = lockPending
         (delivery, queue) = AsyncStream.makeStream()
     }
 
@@ -95,7 +104,7 @@ actor LiveCoordinator {
         consumer = Task { [queue] in
             for await event in keys.events {
                 await self.observe(event, id: id, keys: keys)
-                queue.yield(event)
+                queue.yield(.event(event))
             }
         }
         // Owed from here: a yield or quit during the entry status read must lock (its `lock()` makes the entry stale).
@@ -111,8 +120,13 @@ actor LiveCoordinator {
         guard forwarder == nil else { return }
         let muted = mutedFlag
         let events = delivery
-        forwarder = Task { [forward] in
-            for await event in events where !muted.value { await forward(event) }
+        forwarder = Task { [forward, forwardLockPending] in
+            for await item in events where !muted.value {
+                switch item {
+                case .event(let event): await forward(event)
+                case .lockPending(let pending): await forwardLockPending(pending)
+                }
+            }
         }
     }
 
@@ -270,6 +284,6 @@ actor LiveCoordinator {
     private func queueCachedIfShowing() {
         guard queuedShowing else { return }
         queuedShowing = false
-        queue.yield(.cached)
+        queue.yield(.event(.cached))
     }
 }

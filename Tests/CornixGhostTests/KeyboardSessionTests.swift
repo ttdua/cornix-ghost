@@ -1047,4 +1047,33 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         }.value
         #expect(elapsed < .milliseconds(400))
     }
+    // MARK: Lock pending reaches the main actor
+
+    private var lockPendingUpdates: [Bool] {
+        recorder.updates.compactMap { if case .lockPending(let p) = $0 { p } else { nil } }
+    }
+
+    @Test func failedPollDeliversLockPendingWhileCached() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        #expect(await wait { lockPendingUpdates.last == true })
+        device.setSilent([[0x02, 0x03], [0xFE, 0x05]])
+        #expect(await waitFor(.cached, after: 1))
+        await quiet()
+        #expect(lockPendingUpdates.last == true)
+        // The session ignores Unlock… while a lock is owed.
+        session.beginUnlock()
+        await session.flush()
+        await quiet()
+        #expect(count(fe06) == 0)
+        session.stop()
+    }
+
+    @Test func lockedAtConnectDeliversNoPendingLock() async {
+        let session = await connect(lockedScript)
+        await quiet()
+        #expect(!lockPendingUpdates.contains(true))
+        session.stop()
+    }
 }
+

@@ -1,5 +1,12 @@
 import Combine
 
+/// Live mode as the menu sees it. The countdown also lives in `UnlockPromptState`, which is what the prompt observes.
+enum LiveMode: Equatable {
+    case cached
+    case unlocking(keys: [MatrixPosition], remaining: Int?)
+    case live
+}
+
 /// Overlay state the ghost and its menu bind to. Visibility lives in `Settings.ghostVisible`.
 final class GhostModel: ObservableObject {
     @Published var isEditing = false
@@ -15,6 +22,7 @@ final class GhostModel: ObservableObject {
             updateCentreGap()
             layerIndex = min(layerIndex, max((layout?.layerCount ?? 1) - 1, 0))
             refreshResolved()
+            rebuildPressStates()
         }
     }
     @Published private(set) var layerIndex = 0 {
@@ -26,6 +34,18 @@ final class GhostModel: ObservableObject {
     private(set) var keyBounds: KeyBounds?
     /// What each of `keys` shows on the current layer, computed once per layout or layer change.
     private(set) var resolvedKeys: [ResolvedKey] = []
+
+    /// Live mode, read when the menu opens. Not published: nothing in the ghost depends on it, so a countdown
+    /// tick must not re-evaluate the ghost.
+    private(set) var liveMode = LiveMode.cached
+    /// A lock is owed (e.g. after a failed poll), so Unlock… is unavailable. Read when the menu opens.
+    var lockPending = false
+    /// One press state per matrix position of `keys`, rebuilt with the layout.
+    private(set) var pressStates: [MatrixPosition: KeyPressState] = [:]
+    /// `pressStates` in the order of `keys`.
+    private(set) var keyPressStates: [KeyPressState] = []
+    /// What the last `.keys` event reported, so the next one only touches the positions that changed.
+    private var pressed: Set<MatrixPosition> = []
 
     /// The free span between the left and right halves, in key units.
     private(set) var centreGapMinX = 0.0
@@ -52,6 +72,40 @@ final class GhostModel: ObservableObject {
     private func refreshResolved() {
         guard let layout else { resolvedKeys = []; return }
         resolvedKeys = keys.map { LayerResolver.resolve(layout: layout, layer: layerIndex, row: $0.row, col: $0.col) }
+    }
+
+    /// New states for the new layout: highlights never carry over, and the next diff starts empty.
+    private func rebuildPressStates() {
+        var states: [MatrixPosition: KeyPressState] = [:]
+        keyPressStates = keys.map { key in
+            let position = MatrixPosition(row: key.row, col: key.col)
+            if let shared = states[position] { return shared }
+            let state = KeyPressState()
+            states[position] = state
+            return state
+        }
+        pressStates = states
+        pressed = []
+    }
+
+    /// Applies a live event: the mode, and press states only where the pressed set changed.
+    /// Positions without a key in the layout are ignored. Nothing here notifies the model's own observers.
+    func apply(_ event: LiveEvent) {
+        switch event {
+        case .unlocking(let keys, let remaining): liveMode = .unlocking(keys: keys, remaining: remaining)
+        case .live: liveMode = .live
+        case .cached:
+            liveMode = .cached
+            setPressed([])
+        case .keys(let pressed): setPressed(pressed)
+        }
+    }
+
+    private func setPressed(_ new: Set<MatrixPosition>) {
+        let changes = PressedDiff.changes(old: pressed, new: new)
+        pressed = new
+        for position in changes.pressed { pressStates[position]?.pressed = true }
+        for position in changes.released { pressStates[position]?.pressed = false }
     }
 
     private let settings: Settings

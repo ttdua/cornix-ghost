@@ -8,6 +8,8 @@ enum SessionUpdate: Equatable, Sendable {
     case state(ConnectionState)
     case layout(VialLayout)
     case live(LiveEvent)
+    /// Whether a lock is owed (the keyboard may be unlocked); Unlock… is offered only when false.
+    case lockPending(Bool)
 }
 
 /// Keeps the shown layout in step with the keyboard: identify, show the cache, read in the background, replace if changed.
