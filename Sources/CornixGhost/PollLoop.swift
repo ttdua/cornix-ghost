@@ -52,8 +52,19 @@ struct PollLoop: Sendable {
     func run() async -> LiveEnd {
         var published = Set<MatrixPosition>()
         var nextStatus = clock.now() + statusInterval
-        while !stop.isStopped {
-            let start = clock.now()
+        // The loop always follows a status read (entry, resume or unlock), so that read counts as the previous start.
+        var lastStart: Duration? = clock.now()
+        /// Sleeps until `interval` has passed since the previous request start; false once stopped.
+        func pace() async -> Bool {
+            if let last = lastStart {
+                let wait = interval - (clock.now() - last)
+                if wait > .zero { await stop.sleep(on: clock, for: wait) }
+            }
+            guard !stop.isStopped else { return false }
+            lastStart = clock.now()
+            return true
+        }
+        while await pace() {
             do {
                 let pressed = try await client.matrixState(rows: rows, cols: cols)
                 let changes = PressedDiff.changes(old: published, new: pressed)
@@ -62,6 +73,8 @@ struct PollLoop: Sendable {
                     publish(pressed)
                 }
                 if clock.now() >= nextStatus {
+                    // The status read counts against the same cap as the matrix reads.
+                    guard await pace() else { return .stopped }
                     guard try await client.unlockStatus().unlocked else { return .locked }
                     nextStatus = clock.now() + statusInterval
                 }
@@ -69,8 +82,6 @@ struct PollLoop: Sendable {
                 Log.debug("live poll failed: \(error)")
                 return .failed
             }
-            let wait = interval - (clock.now() - start)
-            if wait > .zero { await stop.sleep(on: clock, for: wait) }
         }
         return .stopped
     }

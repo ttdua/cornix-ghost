@@ -68,6 +68,7 @@ final class StampingDevice: VialDevice, @unchecked Sendable {
     }
 
     func starts(of command: [UInt8]) -> [Duration] { lock.withLock { stamps.filter { $0.report == command }.map(\.at) } }
+    var allStarts: [Duration] { lock.withLock { stamps.map(\.at) } }
 
     func exchange(_ report: [UInt8], timeout: Duration) async throws -> [UInt8] {
         lock.withLock { stamps.append((report, clock.now.offset)) }
@@ -211,11 +212,12 @@ final class StampingDevice: VialDevice, @unchecked Sendable {
         let clock = VirtualClock()
         let fakeDevice = try fake(.init(status: unlockedStatus, matrices: [idleMatrix]))
         let device = StampingDevice(fakeDevice, clock: clock)
-        let (keys, log) = make(device, transport: .usb, clock: clock)
+        let (keys, log) = make(device, transport: .usb, statusInterval: .milliseconds(50), clock: clock)
         await keys.enterIfUnlocked()
         _ = await log.wait(until: { _ in clock.sleeps.count >= 20 })
         await keys.stop()
-        let starts = device.starts(of: VialProtocol.matrixCommand())
+        let starts = device.allStarts
+        #expect(device.starts(of: VialProtocol.unlockStatusCommand()).count >= 3)
         #expect(starts.count >= 20)
         let gaps = zip(starts, starts.dropFirst()).map { $1 - $0 }
         #expect(gaps.min()! >= .seconds(1) / 60)
@@ -315,5 +317,173 @@ final class StampingDevice: VialDevice, @unchecked Sendable {
         #expect(await log.wait(for: .cached))
         #expect(device.sent == [VialProtocol.lockCommand()])
         await keys.stop()
+    }
+
+    // MARK: Reentrancy
+
+    /// Waits until `count` requests of `command` have been sent.
+    private func waitForSent(_ command: [UInt8], count wanted: Int, in device: FakeVialDevice) async {
+        for _ in 0..<1000 where self.count(command, in: device) < wanted { try? await Task.sleep(for: .milliseconds(2)) }
+    }
+
+    private func settle() async { try? await Task.sleep(for: .milliseconds(300)) }
+
+    @Test func stopDuringPendingStatusLeavesNoLoop() async throws {
+        let device = try fake(.init(status: unlockedStatus, matrices: [idleMatrix], replyDelay: .milliseconds(80)))
+        let (keys, _) = make(device)
+        let entering = Task { await keys.enterIfUnlocked() }
+        await waitForSent(VialProtocol.unlockStatusCommand(), count: 1, in: device)
+        await keys.stop()
+        await entering.value
+        await settle()
+        #expect(count(VialProtocol.matrixCommand(), in: device) == 0)
+        await keys.enterIfUnlocked()
+        await keys.beginUnlock()
+        await keys.resume()
+        await settle()
+        #expect(device.sent == [VialProtocol.unlockStatusCommand()])
+    }
+
+    @Test func lockDuringPendingResumeStatusStartsNoLoop() async throws {
+        let device = try fake(.init(status: unlockedStatus, matrices: [idleMatrix]))
+        let (keys, log) = make(device)
+        await keys.enterIfUnlocked()
+        await keys.suspend()
+        device.setLive(.init(status: unlockedStatus, matrices: [idleMatrix], replyDelay: .milliseconds(80)))
+        let resuming = Task { await keys.resume() }
+        await waitForSent(VialProtocol.unlockStatusCommand(), count: 2, in: device)
+        let locked = await keys.lock()
+        await resuming.value
+        await settle()
+        #expect(locked)
+        #expect(device.sent.last == VialProtocol.lockCommand())
+        #expect(await log.wait { $0.last == .cached })
+        await keys.stop()
+    }
+
+    @Test func lockDuringPendingEntryStatusStartsNoLoop() async throws {
+        let device = try fake(.init(status: unlockedStatus, matrices: [idleMatrix], replyDelay: .milliseconds(80)))
+        let (keys, _) = make(device)
+        let entering = Task { await keys.enterIfUnlocked() }
+        await waitForSent(VialProtocol.unlockStatusCommand(), count: 1, in: device)
+        await keys.lock()
+        await entering.value
+        await settle()
+        #expect(device.sent.last == VialProtocol.lockCommand())
+        #expect(count(VialProtocol.matrixCommand(), in: device) == 0)
+        await keys.stop()
+    }
+
+    @Test func suspendDuringUnlockDefersPolling() async throws {
+        let device = try fake(.init(
+            status: lockedStatus, polls: [padded([0, 1, 6]), padded([1, 0, 0])], matrices: [idleMatrix], replyDelay: .milliseconds(40)
+        ))
+        let (keys, log) = make(device, transport: .usb)
+        await keys.beginUnlock()
+        #expect(await log.wait(for: .unlocking(keys: Self.holdKeys, remaining: 6)))
+        await keys.suspend()
+        #expect(await log.wait(for: .live))
+        await settle()
+        #expect(count(VialProtocol.matrixCommand(), in: device) == 0)
+        device.setLive(.init(status: unlockedStatus, matrices: [idleMatrix]))
+        await keys.resume()
+        await waitForSent(VialProtocol.matrixCommand(), count: 2, in: device)
+        #expect(count(VialProtocol.matrixCommand(), in: device) >= 2)
+        await keys.stop()
+    }
+
+    @Test func suspendDuringEntryStatusDefersPolling() async throws {
+        let device = try fake(.init(status: unlockedStatus, matrices: [idleMatrix], replyDelay: .milliseconds(80)))
+        let (keys, _) = make(device)
+        let entering = Task { await keys.enterIfUnlocked() }
+        await waitForSent(VialProtocol.unlockStatusCommand(), count: 1, in: device)
+        await keys.suspend()
+        await entering.value
+        await settle()
+        #expect(count(VialProtocol.matrixCommand(), in: device) == 0)
+        await keys.stop()
+    }
+
+    @Test func resumeRacingSuspendKeepsFreshKeys() async throws {
+        let device = try fake(.init(status: unlockedStatus, matrices: [heldMatrix], replyDelay: .milliseconds(40)))
+        let (keys, log) = make(device, transport: .usb)
+        await keys.enterIfUnlocked()
+        let held = LiveEvent.keys(pressed: [Self.keyA, Self.keyS])
+        #expect(await log.wait(for: held))
+        let suspending = Task { await keys.suspend() }
+        try await Task.sleep(for: .milliseconds(5))
+        await keys.resume()
+        await suspending.value
+        #expect(await log.wait { $0.filter { $0 == held }.count == 2 })
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(log.all.last == held)
+        await keys.stop()
+    }
+
+    @Test func lockReportsFailure() async throws {
+        let device = try fake(.init(status: lockedStatus), fault: .silent(at: 0))
+        let (keys, _) = make(device, timeout: .milliseconds(50))
+        #expect(await keys.lock() == false)
+        #expect(await keys.lastEnd == .failed)
+        await keys.stop()
+        let ok = try fake(.init(status: lockedStatus))
+        let (keys2, _) = make(ok)
+        #expect(await keys2.lock())
+        #expect(await keys2.lastEnd == .stopped)
+        await keys2.stop()
+    }
+
+    @Test func lockDuringUnlockSendsLockAndNoMorePolls() async throws {
+        let device = try fake(.init(status: lockedStatus, polls: [padded([0, 1, 6])]))
+        let (keys, log) = make(device)
+        await keys.beginUnlock()
+        #expect(await log.wait(for: .unlocking(keys: Self.holdKeys, remaining: 6)))
+        #expect(await keys.lock())
+        await settle()
+        #expect(device.sent.last == VialProtocol.lockCommand())
+        #expect(log.all.last == .cached)
+        await keys.stop()
+    }
+
+    @Test func failedEntryStatusDoesNotOverrideStartedUnlock() async throws {
+        let device = try fake(.init(status: lockedStatus, polls: [padded([0, 1, 6])]), fault: .silent(at: 0))
+        let (keys, log) = make(device, timeout: .milliseconds(80))
+        let entering = Task { await keys.enterIfUnlocked() }
+        await waitForSent(VialProtocol.unlockStatusCommand(), count: 1, in: device)
+        await keys.beginUnlock()
+        await entering.value
+        #expect(await log.wait(for: .unlocking(keys: Self.holdKeys, remaining: 6)))
+        #expect(!log.all.contains(.cached))
+        #expect(await keys.lastEnd == nil)
+        await keys.cancelUnlock()
+        await keys.stop()
+    }
+
+    @Test func periodicStatusFailureEndsFailed() async throws {
+        let inner = try fake(.init(status: unlockedStatus, matrices: [idleMatrix]))
+        let device = FlakyStatusDevice(inner)
+        let (keys, log) = make(device, transport: .usb, statusInterval: .milliseconds(30))
+        await keys.enterIfUnlocked()
+        #expect(await log.wait(for: .cached))
+        #expect(log.all == [.live, .keys(pressed: []), .cached])
+        #expect(await keys.lastEnd == .failed)
+        await keys.stop()
+    }
+}
+
+/// Answers the first `FE 05` and fails every later one.
+final class FlakyStatusDevice: VialDevice, @unchecked Sendable {
+    let inner: VialDevice
+    private let lock = NSLock()
+    private var statusReads = 0
+
+    init(_ inner: VialDevice) { self.inner = inner }
+
+    func exchange(_ report: [UInt8], timeout: Duration) async throws -> [UInt8] {
+        if report == VialProtocol.unlockStatusCommand() {
+            let n = lock.withLock { () -> Int in statusReads += 1; return statusReads }
+            if n > 1 { throw VialTransportError.timeout }
+        }
+        return try await inner.exchange(report, timeout: timeout)
     }
 }

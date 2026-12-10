@@ -9,6 +9,11 @@ enum LiveEvent: Equatable, Sendable {
 
 /// Unlock flow and live key polling for one connected keyboard. Events come out of `events` in order,
 /// so `.keys` can never overtake `.cached`. All HID work runs off the main thread.
+///
+/// Every method that awaits can interleave with others (actor reentrancy). `epoch` changes in `lock()` and
+/// `stop()` before their first await, so a status read that returns afterwards knows it is stale and does nothing.
+/// `suspended` is independent of the mode: the flow or entry check that finishes while suspended parks in
+/// `.suspended` instead of polling.
 actor LiveKeys {
     private enum Mode { case cached, unlocking, live, suspended }
 
@@ -25,6 +30,10 @@ actor LiveKeys {
     private let continuation: AsyncStream<LiveEvent>.Continuation
 
     private var mode = Mode.cached
+    private var suspended = false
+    private var finished = false
+    private var closing = false
+    private var epoch = 0
     private var flowTask: Task<Void, Never>?
     private var flowStop: StopSignal?
     private var loopTask: Task<Void, Never>?
@@ -50,15 +59,19 @@ actor LiveKeys {
         (events, continuation) = AsyncStream.makeStream()
     }
 
+    private var active: Bool { !finished && !closing }
+
     /// Goes live without a prompt when the keyboard is already unlocked; otherwise (or on failure) stays cached.
     func enterIfUnlocked() async {
-        guard mode == .cached else { return }
+        guard active, mode == .cached else { return }
+        let started = epoch
         do {
             let unlocked = try await client.unlockStatus().unlocked
-            guard mode == .cached else { return }
+            guard epoch == started, mode == .cached else { return }
             if unlocked { goLive() } else { continuation.yield(.cached) }
         } catch {
             Log.debug("live status failed: \(error)")
+            guard epoch == started, mode == .cached else { return }
             lastEnd = .failed
             continuation.yield(.cached)
         }
@@ -66,7 +79,7 @@ actor LiveKeys {
 
     /// Starts the unlock flow and returns at once; ignored unless cached.
     func beginUnlock() {
-        guard mode == .cached else { return }
+        guard active, mode == .cached else { return }
         mode = .unlocking
         generation += 1
         let id = generation
@@ -86,69 +99,91 @@ actor LiveKeys {
         await task.value
     }
 
-    /// Stops polling and clears the highlights; the device stays unlocked.
+    /// Stops polling and clears the highlights; the device stays unlocked. Also holds back a flow or entry
+    /// check that is still running, which then parks instead of polling.
     func suspend() async {
+        guard active else { return }
+        suspended = true
         guard mode == .live else { return }
         mode = .suspended
-        await stopLoop()
-        continuation.yield(.keys(pressed: []))
+        await retireLoop()
     }
 
     /// Re-reads `FE 05`: still unlocked → polling resumes with an empty baseline, else cached.
     func resume() async {
+        guard active else { return }
+        suspended = false
         guard mode == .suspended else { return }
+        let started = epoch
+        // A suspend may still be stopping the loop; its clear must land before new keys can.
+        await retireLoop()
+        guard epoch == started, mode == .suspended, !suspended else { return }
+        let unlocked: Bool
         do {
-            let unlocked = try await client.unlockStatus().unlocked
-            guard mode == .suspended else { return }
-            if unlocked {
-                mode = .live
-                startLoop()
-            } else {
-                lastEnd = .locked
-                becomeCached()
-            }
+            unlocked = try await client.unlockStatus().unlocked
         } catch {
             Log.debug("live resume failed: \(error)")
+            guard epoch == started, mode == .suspended, !suspended else { return }
             lastEnd = .failed
+            becomeCached()
+            return
+        }
+        guard epoch == started, mode == .suspended, !suspended else { return }
+        if unlocked {
+            mode = .live
+            startLoop()
+        } else {
+            lastEnd = .locked
             becomeCached()
         }
     }
 
     /// Stops everything, waits for the request in flight, then sends `FE 08` (bounded by the client timeout).
-    func lock() async {
+    /// Returns false when `FE 08` failed, so the caller can keep the lock pending.
+    @discardableResult
+    func lock() async -> Bool {
+        guard !finished else { return false }
+        closing = true
+        epoch += 1
         await cancelUnlock()
-        let wasPolling = loopTask != nil
-        await stopLoop()
-        if wasPolling { continuation.yield(.keys(pressed: [])) }
+        await retireLoop()
+        var succeeded = true
         do {
             try await client.lock()
         } catch {
             Log.debug("lock failed: \(error)")
+            succeeded = false
         }
-        lastEnd = .stopped
+        lastEnd = succeeded ? .stopped : .failed
+        closing = false
         becomeCached()
+        return succeeded
     }
 
-    /// Ends live mode without locking and finishes `events`.
+    /// Ends live mode without locking and finishes `events`; every later call does nothing.
     func stop() async {
+        guard !finished else { return }
+        finished = true
+        epoch += 1
         await cancelUnlock()
-        let wasPolling = loopTask != nil
-        await stopLoop()
-        if wasPolling { continuation.yield(.keys(pressed: [])) }
-        if mode != .cached {
-            lastEnd = .stopped
-            becomeCached()
-        }
+        await retireLoop()
+        if mode != .cached { lastEnd = .stopped }
+        mode = .cached
         continuation.finish()
     }
 
     // MARK: Internals
 
+    /// Live mode begins: polls unless suspended, in which case it parks until `resume()`.
     private func goLive() {
-        mode = .live
         lastEnd = nil
         continuation.yield(.live)
-        startLoop()
+        if suspended {
+            mode = .suspended
+        } else {
+            mode = .live
+            startLoop()
+        }
     }
 
     private func becomeCached() {
@@ -161,6 +196,11 @@ actor LiveKeys {
         currentFlow = nil
         flowTask = nil
         flowStop = nil
+        // `lock()` and `stop()` report their own final state; a flow that races them must not go live.
+        guard active else {
+            mode = .cached
+            return
+        }
         switch end {
         case .unlocked: goLive()
         case .declined, .cancelled:
@@ -188,13 +228,17 @@ actor LiveKeys {
         }
     }
 
-    private func stopLoop() async {
+    /// Stops the poll loop, waits for its request in flight, then clears the highlights. Callers that overlap
+    /// all wait for the loop; the first one to resume emits the single clear.
+    private func retireLoop() async {
         guard let task = loopTask else { return }
-        loopTask = nil
         currentLoop = nil
         loopStop?.stop()
-        loopStop = nil
         await task.value
+        guard loopTask == task else { return }
+        loopTask = nil
+        loopStop = nil
+        continuation.yield(.keys(pressed: []))
     }
 
     private func loopEnded(_ id: Int, _ end: LiveEnd) {
