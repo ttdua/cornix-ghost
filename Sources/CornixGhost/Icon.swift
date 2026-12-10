@@ -50,10 +50,10 @@ struct AppIconView: View {
     var body: some View {
         ZStack {
             squircle
-                .fill(LinearGradient(colors: [Color(red: 0.17, green: 0.18, blue: 0.43), Color(red: 0.04, green: 0.29, blue: 0.34)],
+                .fill(LinearGradient(colors: [Color(red: 0.19, green: 0.18, blue: 0.17), Color(red: 0.02, green: 0.25, blue: 0.26)],
                                      startPoint: .topLeading, endPoint: .bottomTrailing))
                 .overlay(
-                    RadialGradient(colors: [Color(red: 0.62, green: 0.4, blue: 1).opacity(0.55), .clear],
+                    RadialGradient(colors: [Color(red: 1, green: 0.55, blue: 0.2).opacity(0.4), .clear],
                                    center: UnitPoint(x: 0.82, y: 0.12), startRadius: 0, endRadius: 520)
                         .clipShape(squircle)
                 )
@@ -70,46 +70,64 @@ struct AppIconView: View {
     }
 }
 
-/// Faint split-keyboard key grid the ghost floats over (and shows through).
+/// Faint Cornix-style split keyboard the ghost floats over: two columnar-staggered 3×4 halves
+/// with a 3-key thumb cluster per half, tilted below the main grid. One accent key, no other colors.
 private struct SplitKeyboardPattern: View {
-    private let glows: [Int: Color] = [
-        5: Color(red: 0.18, green: 1, blue: 0), 6: Color(red: 0.18, green: 1, blue: 0),
-        9: Color(red: 1, green: 0.85, blue: 0.1), 18: Color(red: 0.04, green: 0.67, blue: 0.88),
-        21: Color(red: 0.18, green: 1, blue: 0), 26: Color(red: 1, green: 0.25, blue: 0.3),
-    ]
+    private static let accentIndex = 4
 
     var body: some View {
         Canvas { context, size in
-            let key: CGFloat = 70, gap: CGFloat = 16, cols = 4, rows = 4
-            let half = CGFloat(cols) * (key + gap) - gap
-            let split: CGFloat = 96
+            let key: CGFloat = 76, gap: CGFloat = 14, cols = 3, rows = 4
+            let step = key + gap
+            let half = CGFloat(cols) * step - gap
+            let split: CGFloat = 120
             let originX = (size.width - (half * 2 + split)) / 2
-            let originY: CGFloat = 330
+            let originY: CGFloat = 320
+            let stagger: [CGFloat] = [12, 0, 18]
             var n = 0
+
+            func draw(_ rect: CGRect, _ transform: CGAffineTransform = .identity) {
+                let path = Path(roundedRect: rect, cornerRadius: 18, style: .continuous).applying(transform)
+                if n == Self.accentIndex {
+                    let accent = Color(red: 1, green: 0.55, blue: 0.2)
+                    context.fill(path, with: .color(accent.opacity(0.35)))
+                    context.stroke(path, with: .color(accent.opacity(0.8)), lineWidth: 3)
+                } else {
+                    context.fill(path, with: .color(.black.opacity(0.22)))
+                    context.stroke(path, with: .color(.white.opacity(0.16)), lineWidth: 2.5)
+                }
+                n += 1
+            }
+
             for side in 0..<2 {
+                let x0 = originX + CGFloat(side) * (half + split)
+                // Columns mirror across the split: the inner column sits lowest on the inside edge.
                 for row in 0..<rows {
                     for col in 0..<cols {
-                        let stagger: CGFloat = [16, 0, 8, 22][side == 0 ? col : cols - 1 - col]
-                        let x = originX + CGFloat(side) * (half + split) + CGFloat(col) * (key + gap)
-                        let y = originY + CGFloat(row) * (key + gap) + stagger
-                        let rect = CGRect(x: x, y: y, width: key, height: key)
-                        let path = Path(roundedRect: rect, cornerRadius: 16, style: .continuous)
-                        if let glow = glows[n] {
-                            context.fill(path, with: .color(glow.opacity(0.32)))
-                            context.stroke(path, with: .color(glow.opacity(0.7)), lineWidth: 3)
-                        } else {
-                            context.fill(path, with: .color(.black.opacity(0.22)))
-                            context.stroke(path, with: .color(.white.opacity(0.16)), lineWidth: 2.5)
-                        }
-                        n += 1
+                        let c = side == 0 ? col : cols - 1 - col
+                        let x = x0 + CGFloat(col) * step
+                        let y = originY + CGFloat(row) * step + stagger[c]
+                        draw(CGRect(x: x, y: y, width: key, height: key))
                     }
+                }
+
+                // Thumb cluster: a tilted row of three keys below the inner column, fanning outward.
+                let outward: CGFloat = side == 0 ? -1 : 1
+                let innerCenterX = side == 0 ? x0 + CGFloat(cols - 1) * step + key / 2 : x0 + key / 2
+                let pivotY = originY + CGFloat(rows) * step + 14 + key / 2
+                let angle = outward * 0.35
+                for k in 0..<3 {
+                    let d = CGFloat(k) * step
+                    let center = CGPoint(x: innerCenterX + outward * d * cos(0.35), y: pivotY + d * sin(0.35))
+                    let transform = CGAffineTransform(translationX: center.x, y: center.y).rotated(by: angle)
+                    draw(CGRect(x: -key / 2, y: -key / 2, width: key, height: key), transform)
                 }
             }
         }
     }
 }
 
-/// The colored ghost: translucent body, glowing key-cap eyes, a smile of LED keys.
+/// The ghost: translucent body with two dark key-cap eyes.
 struct GhostMark: View {
     var body: some View {
         GeometryReader { geo in
@@ -126,25 +144,11 @@ struct GhostMark: View {
                 ForEach(Array(GhostShape.eyeRects(in: r).enumerated()), id: \.offset) { _, eye in
                     let cap = RoundedRectangle(cornerRadius: eye.width * 0.26, style: .continuous)
                     cap.fill(Color(red: 0.08, green: 0.09, blue: 0.22))
-                        .overlay(cap.strokeBorder(Color(red: 0.36, green: 0.88, blue: 1), lineWidth: w * 0.012))
-                        .shadow(color: Color(red: 0.36, green: 0.88, blue: 1).opacity(0.9), radius: w * 0.025)
+                        .overlay(cap.strokeBorder(Color.white.opacity(0.85), lineWidth: w * 0.012))
                         .frame(width: eye.width, height: eye.height)
                         .position(x: eye.midX, y: eye.midY)
                 }
 
-                let smile: [(CGFloat, CGFloat, Color)] = [
-                    (0.405, 0.605, Color(red: 0.18, green: 1, blue: 0)),
-                    (0.468, 0.625, Color(red: 1, green: 0.9, blue: 0.1)),
-                    (0.532, 0.625, Color(red: 1, green: 0.3, blue: 0.3)),
-                    (0.595, 0.605, Color(red: 0.04, green: 0.67, blue: 0.88)),
-                ]
-                ForEach(Array(smile.enumerated()), id: \.offset) { _, key in
-                    RoundedRectangle(cornerRadius: w * 0.012, style: .continuous)
-                        .fill(key.2)
-                        .shadow(color: key.2.opacity(0.9), radius: w * 0.015)
-                        .frame(width: w * 0.052, height: w * 0.052)
-                        .position(x: key.0 * w, y: key.1 * r.height)
-                }
             }
         }
     }
