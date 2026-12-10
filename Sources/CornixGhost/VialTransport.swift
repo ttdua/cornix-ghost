@@ -42,6 +42,9 @@ final class VialTransport: VialDeviceSource, @unchecked Sendable {
             Unmanaged<VialTransport>.fromOpaque(context).takeUnretainedValue().received(bytes, from: sender)
         }, context)
         IOHIDManagerSetDispatchQueue(manager, queue)
+        // The manager-level input-report callback only fires once the manager is open (verified on a real Cornix:
+        // without this every exchange times out). Opening before activation; the keyboard itself stays shared.
+        IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
         IOHIDManagerActivate(manager)
     }
 
