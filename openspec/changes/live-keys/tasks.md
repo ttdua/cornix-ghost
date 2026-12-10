@@ -20,10 +20,10 @@ Blocked by: 1
 
 Blocked by: 2
 
-- [ ] 3.1 `SessionUpdate` cases for live mode and key diffs; session API `beginUnlock`, `cancelUnlock`, `setSuspended(reason:)`, `stopAndLock(timeout:)`
-- [ ] 3.2 `SessionCore`: connect-time status check (silent live, else cached), create/cancel `LiveKeys` with the connection
-- [ ] 3.3 Lock before `beforeYield` on Entropy and manual pause; no lock on unplug, device switch, suspension
-- [ ] 3.4 Suspension reasons (hidden, sleep, screen lock) and resume path; state-transition tests (cached ↔ live)
+- [x] 3.1 `SessionUpdate` cases for live mode and key diffs; session API `beginUnlock`, `cancelUnlock`, `setSuspended(reason:)`, `stopAndLock(timeout:)`
+- [x] 3.2 `SessionCore`: connect-time status check (silent live, else cached), create/cancel `LiveKeys` with the connection
+- [x] 3.3 Lock before `beforeYield` on Entropy and manual pause; no lock on unplug, device switch, suspension
+- [x] 3.4 Suspension reasons (hidden, sleep, screen lock) and resume path; state-transition tests (cached ↔ live)
 
 ## 4. Model, rendering and app shell
 
