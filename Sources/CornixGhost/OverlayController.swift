@@ -131,12 +131,6 @@ final class OverlayController: NSObject {
     private var isPlacing = false
     /// Scale and window size when a drag of the corner handle began.
     private var resizeStart: (scale: Double, size: CGSize)?
-    /// No keyboard for a while and Hide When Unplugged is on: keep the ghost off screen.
-    private var isUnplugged = false
-    private var unplugTimer: Timer?
-    /// Wait this long before hiding, so a replug or a firmware flash doesn't make it flicker.
-    private static let unplugDelay: TimeInterval = 2
-
     /// 3.0 is about life-size on a large desktop monitor.
     static let scaleRange: ClosedRange<Double> = 0.5...3.0
 
@@ -178,22 +172,8 @@ final class OverlayController: NSObject {
                 DispatchQueue.main.async { self?.applySize() }
             }
             .store(in: &bag)
-        model.$geometry.dropFirst().map(\.id).removeDuplicates()
-            .sink { [weak self] _ in
-                // @Published fires before the value is stored; read it on the next turn.
-                DispatchQueue.main.async { self?.applySize() }
-            }
-            .store(in: &bag)
         settings.$ghostVisible.dropFirst().removeDuplicates()
             .sink { [weak self] in self?.applyVisible($0) }
-            .store(in: &bag)
-        model.$connection.map { $0 == .searching }.removeDuplicates()
-            .sink { [weak self] searching in self?.keyboardPresenceChanged(present: !searching) }
-            .store(in: &bag)
-        settings.$hideWhenUnplugged.dropFirst().removeDuplicates()
-            .sink { [weak self] _ in
-                DispatchQueue.main.async { self?.keyboardPresenceChanged(present: self?.model.connection != .searching) }
-            }
             .store(in: &bag)
         model.$isEditing.dropFirst().removeDuplicates()
             .sink { [weak self] in self?.applyEditing($0) }
@@ -318,7 +298,7 @@ final class OverlayController: NSObject {
     /// update leaves the ghost where it was.
     private func carryOverOldPositions() {
         if settings.placement == nil, let origin = settings.windowOrigin {
-            let size = GhostMetrics(scale: settings.scale, geometry: model.geometry).contentSize
+            let size = GhostMetrics(scale: settings.scale).contentSize
             let frame = NSRect(origin: origin, size: size)
             if let screen = Self.screen(under: frame) {
                 settings.placement = Self.placement(of: frame, on: screen)
@@ -362,34 +342,15 @@ final class OverlayController: NSObject {
         } else {
             resizeStart = nil
             place() // a ghost left close to the middle of the screen snaps to it
-            if !settings.ghostVisible || isUnplugged { panel.orderOut(nil) }
+            if !settings.ghostVisible { panel.orderOut(nil) }
         }
     }
 
     private func applyVisible(_ visible: Bool) {
-        if (visible && !isUnplugged) || model.isEditing || model.isPeeking {
+        if visible || model.isEditing || model.isPeeking {
             panel.orderFrontRegardless()
         } else {
             panel.orderOut(nil)
-        }
-    }
-
-    private func keyboardPresenceChanged(present: Bool) {
-        unplugTimer?.invalidate()
-        unplugTimer = nil
-        if present || !settings.hideWhenUnplugged {
-            guard isUnplugged else { return }
-            isUnplugged = false
-            Log.debug("Keyboard back: showing the ghost")
-            applyVisible(settings.ghostVisible)
-            return
-        }
-        guard !isUnplugged else { return }
-        unplugTimer = Timer.scheduledTimer(withTimeInterval: Self.unplugDelay, repeats: false) { [weak self] _ in
-            guard let self, self.model.connection == .searching, self.settings.hideWhenUnplugged else { return }
-            self.isUnplugged = true
-            Log.debug("No keyboard: hiding the ghost")
-            self.applyVisible(self.settings.ghostVisible)
         }
     }
 

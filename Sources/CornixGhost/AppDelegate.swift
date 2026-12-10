@@ -8,9 +8,6 @@ enum AppInfo {
     /// Folder name under ~/Library/Application Support.
     static let supportDirectoryName = "CornixGhost"
     static let projectURL = URL(string: "https://gitlab.com/tbulva/voyager-ghost")!
-    static let releasesURL = URL(string: "https://gitlab.com/tbulva/voyager-ghost/-/releases")!
-    /// The update check Worker (worker/). cross/crates/core/src/update.rs has the same address.
-    static let updateCheckURL = URL(string: "https://voyager-ghost.tbulva.workers.dev/v1/latest")!
     static var version: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
     }
@@ -18,8 +15,7 @@ enum AppInfo {
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let settings = Settings.shared
-    private lazy var model = GhostModel(settings: settings)
-    private lazy var updates = UpdateChecker(settings: settings)
+    private lazy var model = GhostModel()
     private var overlay: OverlayController!
     private var statusItem: NSStatusItem!
     private let hotkey = HotkeyManager()
@@ -43,23 +39,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         menu.autoenablesItems = false
         statusItem.menu = menu
-
-        model.$currentLayer.combineLatest(model.$connection)
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] layer, connection in self?.updateStatusButton(layer: layer, connection: connection) }
-            .store(in: &bag)
+        statusItem.button?.image = IconRenderer.menuBarImage()
 
         hotkey.onAction = { [weak self] action, pressed in self?.perform(action, pressed: pressed) }
         settings.$shortcuts
             .sink { [weak self] shortcuts in self?.hotkey.register(shortcuts) }
             .store(in: &bag)
-
-        model.start()
-        updates.start()
-    }
-
-    func applicationWillTerminate(_ notification: Notification) {
-        model.handBackOnQuit()
     }
 
     // MARK: Shortcuts
@@ -83,19 +68,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let modes = DisplayMode.allCases
             let next = modes[((modes.firstIndex(of: settings.displayMode) ?? 0) + 1) % modes.count]
             settings.displayMode = next
-            model.markActive()
         }
     }
 
     private func stepOpacity(by step: Double) {
         settings.opacity = (min(max(settings.opacity + step, 0.1), 1.0) * 20).rounded() / 20
-        model.markActive() // undim, so the change is visible
     }
 
     private func stepScale(by step: Double) {
         let range = OverlayController.scaleRange
         settings.scale = (min(max(settings.scale + step, range.lowerBound), range.upperBound) * 20).rounded() / 20
-        model.markActive()
     }
 
     private func shortcutLabel(_ action: HotkeyAction) -> String {
@@ -108,7 +90,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard hotkeyDownAt == nil else { return } // ignore auto-repeat
         hotkeyDownAt = Date()
         model.isPeeking = true
-        model.markActive()
     }
 
     private func hotkeyReleased() {
@@ -119,98 +100,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Log.debug(String(format: "Hotkey held %.2fs, ghost visible: %@", held, settings.ghostVisible ? "yes" : "no"))
     }
 
-    // MARK: Status item
-
-    private func updateStatusButton(layer: Int, connection: GhostModel.Connection) {
-        guard let button = statusItem.button else { return }
-        if button.image == nil { button.image = IconRenderer.menuBarImage() }
-        button.imagePosition = .imageLeading
-        button.title = (connection == .connected && layer != 0) ? " \(layer)" : ""
-        button.appearsDisabled = connection != .connected
-    }
-
     // MARK: Menu
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
-        if let version = updates.availableVersion {
-            menu.addItem(item("Update Available: Cornix Ghost \(version)…", #selector(openUpdate)))
-            menu.addItem(.separator())
-        }
-
-        // Status
-        menu.addItem(info(connectionLine))
-        menu.addItem(info("Layout: \(model.layoutStatus)"))
-        if model.connection == .connected {
-            menu.addItem(info("Layer: \(model.currentLayerTitle) (\(model.currentLayer))"))
-        }
-        addKeymappItems(to: menu)
-
         // Ghost
-        menu.addItem(.separator())
         let show = item("Show Ghost", #selector(toggleVisible), on: settings.ghostVisible)
         if let shortcut = settings.shortcuts[.toggleGhost] { show.title = "Show Ghost  (\(shortcut.title): tap toggles, hold peeks)" }
         menu.addItem(show)
         menu.addItem(item((model.isEditing ? "Lock Position" : "Edit Position…") + shortcutLabel(.editPosition),
                           #selector(toggleEditing)))
         menu.addItem(item("Move to Pointer" + shortcutLabel(.snapToPointer), #selector(snapToPointer)))
-        menu.addItem(item("Hide When Unplugged", #selector(toggleHideWhenUnplugged), on: settings.hideWhenUnplugged))
         menu.addItem(displayMenu())
         menu.addItem(appearanceMenu())
-        menu.addItem(trackballMenu())
         menu.addItem(item("Shortcuts…", #selector(openShortcuts)))
-
-        // Keyboard & layout
-        menu.addItem(.separator())
-        menu.addItem(keyboardMenu())
-        menu.addItem(layoutMenu())
 
         // App
         menu.addItem(.separator())
         if Bundle.main.bundleURL.pathExtension == "app" {
             menu.addItem(item("Launch at Login", #selector(toggleLoginItem), on: SMAppService.mainApp.status == .enabled))
         }
-        let updateChecks = item("Check for Updates Daily", #selector(toggleUpdateChecks), on: settings.checkForUpdates)
-        updateChecks.toolTip = "Once a day, asks for the newest version. Sends only \"macOS\" and this version "
-            + "number, which are counted per day. Nothing else is sent or stored."
-        menu.addItem(updateChecks)
-        menu.addItem(item("Cornix Ghost \(AppInfo.version): Releases & Help…", #selector(openReleases)))
         menu.addItem(item("Quit Cornix Ghost", #selector(quit), key: "q"))
-    }
-
-    private var connectionLine: String {
-        switch model.connection {
-        case .connected: return "● Live: connected to \(model.geometry.name)"
-        case .busy: return "Keymapp is holding the keyboard"
-        case .searching: return "Looking for a ZSA keyboard…"
-        case .paused: return model.keymapp == .handedBack ? "Keyboard handed back to Keymapp" : "Paused: keyboard released"
-        case .failed(let message): return "Connection error: \(message)"
-        }
-    }
-
-    private func addKeymappItems(to menu: NSMenu) {
-        switch model.keymapp {
-        case .tookOver:
-            menu.addItem(info("Keymapp let go of the keyboard; it gets it back when you quit"))
-            menu.addItem(item("Hand Keyboard Back to Keymapp", #selector(handBack)))
-        case .handedBack:
-            menu.addItem(item("Take Keyboard Back from Keymapp", #selector(takeOver)))
-        case .holdsKeyboard:
-            menu.addItem(item("Take Keyboard from Keymapp", #selector(takeOver)))
-        case .error(let message):
-            menu.addItem(info("Keymapp: \(message)"))
-            if model.connection == .busy { menu.addItem(item("Quit Keymapp and Connect", #selector(quitKeymapp))) }
-        case .none:
-            if model.connection == .busy {
-                if KeymappAPI.isAvailable {
-                    menu.addItem(item("Take Keyboard from Keymapp", #selector(takeOver)))
-                } else {
-                    menu.addItem(info("Tip: enable the API in Keymapp's settings for a smooth handoff"))
-                    menu.addItem(item("Quit Keymapp and Connect", #selector(quitKeymapp)))
-                }
-            }
-        }
     }
 
     private func displayMenu() -> NSMenuItem {
@@ -221,10 +132,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             entry.representedObject = mode.rawValue
             sub.addItem(entry)
         }
-        sub.addItem(.separator())
-        sub.addItem(choiceMenu("Light Show Colors", LightShowPalette.allCases.map { ($0.title, $0.rawValue) },
-                               current: settings.lightShowPalette.rawValue, action: #selector(setPalette(_:))))
-        sub.addItem(item("Light Show Ripples", #selector(toggleRipples), on: settings.lightShowRipples))
         parent.submenu = sub
         return parent
     }
@@ -240,10 +147,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ("Huge (200%)", 2.0), ("Giant (250%)", 2.5), ("Maximum (300%)", 3.0),
         ]
         sub.addItem(numberMenu("Size", sizes, current: settings.scale, action: #selector(setScale(_:))))
-        sub.addItem(item("Dim on Base Layer When Idle", #selector(toggleDim), on: settings.dimWhenIdle))
-        sub.addItem(item("Show Hold Actions", #selector(toggleHold), on: settings.showHoldLabels))
-        sub.addItem(item("Show LED Colors", #selector(toggleLED), on: settings.showLEDColors))
-        sub.addItem(item("Show Combos", #selector(toggleCombos), on: settings.showCombos))
         sub.addItem(.separator())
         sub.addItem(positionMenu())
         sub.addItem(screenMenu())
@@ -289,64 +192,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return parent
     }
 
-    private func trackballMenu() -> NSMenuItem {
-        let parent = NSMenuItem(title: "Navigator", action: nil, keyEquivalent: "")
-        let sub = NSMenu()
-        sub.addItem(item("Show \(settings.navigatorModule.title)", #selector(toggleTrackball), on: settings.showTrackball))
-        sub.addItem(choiceMenu("Module", NavigatorModule.allCases.map { ($0.title, $0.rawValue) },
-                               current: settings.navigatorModule.rawValue, action: #selector(setNavigatorModule(_:))))
-        sub.addItem(choiceMenu("Position", TrackballSide.allCases.map { ($0.title, $0.rawValue) },
-                               current: settings.trackballSide.rawValue, action: #selector(setTrackballSide(_:))))
-        sub.addItem(.separator())
-        sub.addItem(item("Precise Detection (Input Monitoring)…", #selector(togglePreciseTrackball),
-                         on: settings.preciseTrackball))
-        if model.trackpadAttached {
-            sub.addItem(info("Navigator trackpad detected"))
-        }
-        let companion = TrackballMonitor.companionRunning
-        if companion {
-            sub.addItem(info("Reading pointer events from ZSA's Navigator app"))
-        }
-        if settings.preciseTrackball && !model.trackballMonitor.isPrecise {
-            sub.addItem(info("Precise Detection is waiting for Input Monitoring"))
-        }
-        sub.addItem(info(model.trackballMonitor.isPrecise
-            ? "Reading the keyboard's mouse interface"
-            : "Guessing from the mouse layer and drag-scroll keys"))
-        if !companion && !model.trackballMonitor.isPrecise && !model.layoutHasMouseLayer {
-            sub.addItem(info("No mouse layer: turn on Precise Detection to see it move"))
-        }
-        parent.submenu = sub
-        return parent
-    }
-
-    private func keyboardMenu() -> NSMenuItem {
-        let parent = NSMenuItem(title: "Keyboard", action: nil, keyEquivalent: "")
-        let sub = NSMenu()
-        if model.connection == .paused {
-            sub.addItem(item("Resume Live Connection", #selector(togglePause)))
-        } else {
-            sub.addItem(item("Pause Live Connection", #selector(togglePause)))
-        }
-        sub.addItem(item("Reconnect", #selector(reconnect)))
-        sub.addItem(.separator())
-        sub.addItem(item("Take Over from Keymapp Automatically", #selector(toggleAutoTakeOver), on: settings.autoTakeOver))
-        parent.submenu = sub
-        return parent
-    }
-
-    private func layoutMenu() -> NSMenuItem {
-        let parent = NSMenuItem(title: "Layout", action: nil, keyEquivalent: "")
-        let sub = NSMenu()
-        sub.addItem(item("Reload Layout", #selector(reloadLayout), key: "r"))
-        sub.addItem(item("Set Layout Link…", #selector(setLayoutLink)))
-        if settings.layoutOverride != nil {
-            sub.addItem(item("Use Layout Flashed on Keyboard", #selector(clearLayoutOverride)))
-        }
-        parent.submenu = sub
-        return parent
-    }
-
     private func info(_ title: String) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         item.isEnabled = false
@@ -372,44 +217,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return parent
     }
 
-    private func choiceMenu(_ title: String, _ options: [(String, String)], current: String, action: Selector) -> NSMenuItem {
-        let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-        let sub = NSMenu()
-        for (label, value) in options {
-            let entry = item(label, action, on: current == value)
-            entry.representedObject = value
-            sub.addItem(entry)
-        }
-        parent.submenu = sub
-        return parent
-    }
-
     // MARK: Actions
 
     @objc private func toggleVisible() { settings.ghostVisible.toggle() }
     @objc private func toggleEditing() { model.isEditing.toggle() }
-    @objc private func toggleHideWhenUnplugged() { settings.hideWhenUnplugged.toggle() }
-    @objc private func toggleDim() { settings.dimWhenIdle.toggle() }
-    @objc private func toggleHold() { settings.showHoldLabels.toggle() }
-    @objc private func toggleLED() { settings.showLEDColors.toggle() }
-    @objc private func toggleCombos() { settings.showCombos.toggle() }
-    @objc private func toggleRipples() { settings.lightShowRipples.toggle() }
-    @objc private func toggleTrackball() { settings.showTrackball.toggle() }
-    @objc private func toggleAutoTakeOver() { settings.autoTakeOver.toggle() }
     @objc private func resetPosition() { overlay.resetPosition() }
     @objc private func setScreen(_ sender: NSMenuItem) { overlay.setScreen(id: sender.representedObject as? String) }
-    @objc private func reconnect() { model.hid.reconnect() }
-    @objc private func reloadLayout() { model.reloadLayout() }
-    @objc private func clearLayoutOverride() { model.setLayoutOverride(nil) }
-    @objc private func takeOver() { model.takeOverFromKeymapp() }
-    @objc private func handBack() { model.handBackToKeymapp() }
-    @objc private func openReleases() { NSWorkspace.shared.open(AppInfo.releasesURL) }
-    @objc private func toggleUpdateChecks() { settings.checkForUpdates.toggle() }
-
-    @objc private func openUpdate() {
-        guard let version = updates.availableVersion else { return }
-        NSWorkspace.shared.open(AppInfo.releasesURL.appendingPathComponent("v\(version)"))
-    }
     @objc private func quit() { NSApp.terminate(nil) }
 
     @objc private func setOpacity(_ sender: NSMenuItem) {
@@ -423,13 +236,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func setDisplayMode(_ sender: NSMenuItem) {
         if let raw = sender.representedObject as? String, let mode = DisplayMode(rawValue: raw) {
             settings.displayMode = mode
-            model.markActive()
-        }
-    }
-
-    @objc private func setPalette(_ sender: NSMenuItem) {
-        if let raw = sender.representedObject as? String, let palette = LightShowPalette(rawValue: raw) {
-            settings.lightShowPalette = palette
         }
     }
 
@@ -437,83 +243,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// From the menu the pointer is up in the menu bar, so this puts the ghost at the top of that screen.
     @objc private func snapToPointer() { overlay.snapToPointer() }
-
-    @objc private func setTrackballSide(_ sender: NSMenuItem) {
-        if let raw = sender.representedObject as? String, let side = TrackballSide(rawValue: raw) {
-            settings.trackballSide = side
-        }
-    }
-
-    @objc private func setNavigatorModule(_ sender: NSMenuItem) {
-        if let raw = sender.representedObject as? String, let module = NavigatorModule(rawValue: raw) {
-            settings.navigatorModule = module
-            settings.navigatorModuleChosen = true
-        }
-    }
-
-    @objc private func togglePause() {
-        model.hid.setPaused(model.connection != .paused)
-    }
-
-    @objc private func togglePreciseTrackball() {
-        if settings.preciseTrackball {
-            settings.preciseTrackball = false
-            return
-        }
-        if TrackballMonitor.inputMonitoringGranted || TrackballMonitor.requestInputMonitoring() {
-            settings.preciseTrackball = true
-            return
-        }
-        NSApp.activate(ignoringOtherApps: true)
-        let alert = NSAlert()
-        alert.messageText = "Allow Input Monitoring"
-        alert.informativeText = "To tell the Navigator apart from your Mac's own trackpad or mouse, Cornix Ghost reads the ZSA keyboard's "
-            + "own mouse interface. macOS calls that Input Monitoring.\n\nTurn on Cornix Ghost in System Settings → "
-            + "Privacy & Security → Input Monitoring, then choose this menu item again."
-        alert.addButton(withTitle: "Open System Settings")
-        alert.addButton(withTitle: "Cancel")
-        if alert.runModal() == .alertFirstButtonReturn,
-           let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
-    @objc private func quitKeymapp() {
-        let keymapp = NSWorkspace.shared.runningApplications.filter {
-            $0.bundleURL?.lastPathComponent.lowercased() == "keymapp.app" || $0.localizedName?.lowercased() == "keymapp"
-        }
-        keymapp.forEach { $0.terminate() }
-        // Keymapp needs a moment to let go of the device; the HID poll picks it up after that.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.model.hid.reconnect() }
-    }
-
-    @objc private func setLayoutLink() {
-        NSApp.activate(ignoringOtherApps: true)
-        let alert = NSAlert()
-        alert.messageText = "Oryx layout link"
-        alert.informativeText = "Paste a link from configure.zsa.io, or just the layout ID. "
-            + "Leave it empty to follow the layout flashed on the keyboard."
-        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 360, height: 24))
-        field.placeholderString = "https://configure.zsa.io/voyager/layouts/XXXXX/latest/0"
-        field.stringValue = settings.layoutOverride ?? ""
-        alert.accessoryView = field
-        alert.addButton(withTitle: "Use Layout")
-        alert.addButton(withTitle: "Cancel")
-        alert.window.initialFirstResponder = field
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-
-        let text = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.isEmpty {
-            model.setLayoutOverride(nil)
-        } else if LayoutRef(userInput: text) != nil {
-            model.setLayoutOverride(text)
-        } else {
-            let error = NSAlert()
-            error.messageText = "That doesn't look like an Oryx layout link"
-            error.informativeText = "Expected something like https://configure.zsa.io/voyager/layouts/AbC12/latest/0"
-            error.runModal()
-        }
-    }
 
     @objc private func toggleLoginItem() {
         do {

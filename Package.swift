@@ -7,11 +7,7 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "CornixGhost",
-            path: "Sources/CornixGhost",
-            linkerSettings: [
-                .linkedFramework("IOKit"),
-                .linkedLibrary("sqlite3"),
-            ]
+            path: "Sources/CornixGhost"
         ),
         // `swift test`: the parts that need no keyboard, window or network.
         .testTarget(

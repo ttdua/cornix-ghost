@@ -152,6 +152,11 @@ struct GhostMark: View {
 
 // MARK: - Rendering
 
+struct IconRenderError: LocalizedError {
+    let message: String
+    var errorDescription: String? { message }
+}
+
 enum IconRenderer {
     /// Template image for the status item, drawn from `GhostGlyph`.
     static func menuBarImage(pointSize: CGFloat = 18) -> NSImage {
@@ -194,9 +199,9 @@ enum IconRenderer {
     static func write(_ image: CGImage?, to url: URL) throws {
         guard let image,
               let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
-            throw LayoutError.server("Could not render \(url.lastPathComponent)")
+            throw IconRenderError(message: "Could not render \(url.lastPathComponent)")
         }
         CGImageDestinationAddImage(dest, image, nil)
-        guard CGImageDestinationFinalize(dest) else { throw LayoutError.server("Could not write \(url.path)") }
+        guard CGImageDestinationFinalize(dest) else { throw IconRenderError(message: "Could not write \(url.path)") }
     }
 }
