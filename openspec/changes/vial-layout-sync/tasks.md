@@ -9,8 +9,8 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 `VialDevice` protocol and `VialTransport` (IOKit, own queue, non-exclusive, one in flight, timeout, plug/unplug, USB/BLE)
-- [ ] 2.2 `VialClient`: read UID, definition, keymap into a `VialLayout` over a `VialDevice`; fake-device tests
+- [x] 2.1 `VialDevice` protocol and `VialTransport` (IOKit, own queue, non-exclusive, one in flight, timeout, plug/unplug, USB/BLE)
+- [x] 2.2 `VialClient`: read UID, definition, keymap into a `VialLayout` over a `VialDevice`; fake-device tests
 
 ## 3. Cache date and settings
 
