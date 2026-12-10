@@ -10,16 +10,16 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 `KeycodeLegends` for QMK v6 ranges (basic, mods, mod-tap, layer keys, one-shot, media/system, macros, `QK_KB_n`, hex fallback) returning text, transparency and target layer
-- [ ] 2.2 Tests: fixture positions, `0x7E00` to `BT0`, multi-line names, out-of-range custom key, unknown keycode
+- [x] 2.1 `KeycodeLegends` for QMK v6 ranges (basic, mods, mod-tap, layer keys, one-shot, media/system, macros, `QK_KB_n`, hex fallback) returning text, transparency and target layer
+- [x] 2.2 Tests: fixture positions, `0x7E00` to `BT0`, multi-line names, out-of-range custom key, unknown keycode
 
 ## 3. Layout cache and debug import
 
 Blocked by: 1
 
-- [ ] 3.1 `LayoutCache` (layouts dir, `last-used` file, atomic write, tolerant read)
-- [ ] 3.2 Debug-only `--import-fixture <dir>` in `main.swift`, with failure exit
-- [ ] 3.3 Tests: round trip, last used, corrupt/missing file, import success and failure (temp directories)
+- [x] 3.1 `LayoutCache` (layouts dir, `last-used` file, atomic write, tolerant read)
+- [x] 3.2 Debug-only `--import-fixture <dir>` in `main.swift`, with failure exit
+- [x] 3.3 Tests: round trip, last used, corrupt/missing file, import success and failure (temp directories)
 
 ## 4. Layer resolution and model state
 

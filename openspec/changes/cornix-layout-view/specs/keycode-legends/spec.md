@@ -29,7 +29,7 @@
 
 #### Scenario: Tap and hold keys
 - **WHEN** `LT(2,KC_A)`, mod-tap `LCTL_T(KC_A)` and one-shot `OSM(MOD_LSFT)` are mapped
-- **THEN** the legends show the tap key and the layer or modifier (for example `A`, with target layer 2 for `LT`), and one-shot shift shows `⇧`
+- **THEN** `LT` shows the tap key with its target layer (`A`, target layer 2), mod-tap shows the tap key only (`A`, no target layer), and one-shot shift shows `⇧`
 
 #### Scenario: Unknown keycode
 - **WHEN** a keycode outside every known range is mapped
