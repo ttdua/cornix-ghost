@@ -1,0 +1,6 @@
+.build/
+build/
+.swiftpm/
+.codegraph/
+.DS_Store
+.worktrees/
