@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The Cornix Ghost macOS menu-bar app and its overlay shell: app identity, the empty ghost with a layer badge, the overlay controls (edit mode, anchors, screen, size, HUD, hotkeys), the build, licensing and the idle performance budget. It has no keyboard communication; later capabilities add that.
+The Cornix Ghost macOS menu-bar app and its overlay shell: app identity, the empty ghost with a layer badge, the overlay controls (edit mode, anchors, screen, size, HUD, hotkeys), the build, licensing and the idle performance budget. Talking to the keyboard is specified by `vial-protocol` and `keyboard-session`; this capability only bounds it (read-only Vial exchange, allowed menu items).
 
 ## Requirements
 
@@ -25,11 +25,11 @@ The app SHALL run as a menu-bar app: it MUST show a menu-bar icon and MUST NOT s
 - **THEN** a menu-bar icon appears and no Dock icon is shown
 
 ### Requirement: Empty ghost with layer badge
-The ghost overlay SHALL be a see-through, click-through, always-on-top panel. When no layout is cached it SHALL show only a layer badge on a fixed-size placeholder canvas; when a layout is cached it SHALL draw that layout's keys and legends as the `layout-view` capability specifies. It MUST NOT draw LED colors, combos or trackball widgets.
+The ghost overlay SHALL be a see-through, click-through, always-on-top panel. When no layout is cached it SHALL show only a layer badge on a fixed-size placeholder canvas, plus the text "No layout yet — connect the keyboard once" while no keyboard is connected; when a layout is cached it SHALL draw that layout's keys and legends as the `layout-view` capability specifies. It MUST NOT draw LED colors, combos or trackball widgets.
 
 #### Scenario: First launch
-- **WHEN** the app starts with default settings and no cached layout
-- **THEN** the ghost is visible with a layer badge reading "Layer 0" and no keys
+- **WHEN** the app starts with default settings, no cached layout and no keyboard
+- **THEN** the ghost is visible with a layer badge reading "Layer 0", no keys and the text "No layout yet — connect the keyboard once"
 
 #### Scenario: Click-through
 - **WHEN** the user clicks on the ghost outside edit mode
@@ -38,6 +38,10 @@ The ghost overlay SHALL be a see-through, click-through, always-on-top panel. Wh
 #### Scenario: Menu-bar icon
 - **WHEN** the menu-bar icon and app icon are inspected
 - **THEN** the app icon and menu-bar icon are drawn marks of the ghost, not SF Symbols
+
+#### Scenario: Keyboard connected without cache
+- **WHEN** no layout is cached and a keyboard is connected
+- **THEN** the "No layout yet" text is not shown
 
 ### Requirement: Overlay controls
 The app SHALL provide edit mode, nine-anchor placement, per-screen choice with fallback, size presets, HUD mode (layer name only), layer stepping (next, previous, base layer) and configurable global hotkeys, where the ghost can be dragged and resized in edit mode, nine anchors with stored margins are offered, a screen can be pinned with fallback to the main screen, and every action can be bound to a global hotkey.
@@ -71,15 +75,15 @@ The app SHALL provide edit mode, nine-anchor placement, per-screen choice with f
 - **THEN** next layer, previous layer and base layer appear in both
 
 ### Requirement: No ZSA-specific code
-`Sources/` SHALL contain no Oryx, Keymapp, Voyager, ZSA, Navigator or trackball code or text, except one comment crediting Voyager Ghost. The app MUST NOT link sqlite, check for updates, or communicate with any keyboard.
+`Sources/` SHALL contain no Oryx, Keymapp, Voyager, ZSA, Navigator or trackball code or text, except one comment crediting Voyager Ghost. The app MUST NOT link sqlite or check for updates, and MUST NOT communicate with a keyboard other than the read-only Vial raw HID exchange of the `vial-protocol` capability.
 
 #### Scenario: Source grep
 - **WHEN** `rg -i 'oryx|keymapp|voyager|zsa|navigator|trackball' Sources/` is run
 - **THEN** it matches only the single credit comment
 
 #### Scenario: No network or HID
-- **WHEN** the app runs idle
-- **THEN** it opens no HID device and makes no network request
+- **WHEN** the app runs idle with no keyboard attached
+- **THEN** it opens no HID device and makes no network request (the scenario is intentionally narrowed to "no keyboard attached")
 
 ### Requirement: Build and tests
 `swift build` SHALL finish with zero warnings and `swift test` SHALL pass. `./scripts/build-app.sh` SHALL produce an universal `build/Cornix Ghost.app`, signed ad-hoc by `codesign --sign -` inside `build-app.sh` (no separate signing script). The tests SHALL include the placement and shortcut tests.
@@ -104,11 +108,11 @@ The repo SHALL have an MIT `LICENSE` with the copyright lines of Tomas Bulva fir
 - **THEN** it describes Cornix Ghost, links Voyager Ghost as the origin and gives build and run steps
 
 ### Requirement: Keyboard-dependent features deferred
-Hide-when-unplugged, idle dimming (it needs key activity), hold-action and LED-color toggles, live keys and any device status SHALL NOT be present in this change, because the app has no device connection.
+Idle dimming (it needs key activity), hold-action and LED-color toggles, live keys, unlock and polling SHALL NOT be present in this change. Only the connection status, layout date, Reload Layout and Hide When Unplugged items of the `keyboard-session` capability are allowed in the menu.
 
 #### Scenario: No device UI
-- **WHEN** the menu is opened
-- **THEN** it has no keyboard connection, unlock, layout-reload, hide-when-unplugged, idle-dimming, hold-action or LED-color items
+- **WHEN** the menu is opened (intentionally reworded: the old "no keyboard connection, layout-reload, hide-when-unplugged" ban is lifted)
+- **THEN** it has no unlock, idle-dimming, hold-action or LED-color items, and its keyboard items are exactly status, layout date, Reload Layout and Hide When Unplugged
 
 ### Requirement: Idle performance budget
 With the ghost idle, with or without a cached layout shown, the app SHALL use under 30 MiB physical footprint and about 0 % CPU, and MUST run no timer, polling or animation while nothing changes.
