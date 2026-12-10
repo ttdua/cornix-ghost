@@ -33,6 +33,7 @@ actor LiveKeys {
     private var suspended = false
     private var finished = false
     private var closing = false
+    private var lockTask: Task<Bool, Never>?
     private var epoch = 0
     private var flowTask: Task<Void, Never>?
     private var flowStop: StopSignal?
@@ -102,18 +103,18 @@ actor LiveKeys {
     /// Stops polling and clears the highlights; the device stays unlocked. Also holds back a flow or entry
     /// check that is still running, which then parks instead of polling.
     func suspend() async {
-        guard active else { return }
+        guard !finished else { return }
         suspended = true
-        guard mode == .live else { return }
+        guard active, mode == .live else { return }
         mode = .suspended
         await retireLoop()
     }
 
     /// Re-reads `FE 05`: still unlocked → polling resumes with an empty baseline, else cached.
     func resume() async {
-        guard active else { return }
+        guard !finished else { return }
         suspended = false
-        guard mode == .suspended else { return }
+        guard active, mode == .suspended else { return }
         let started = epoch
         // A suspend may still be stopping the loop; its clear must land before new keys can.
         await retireLoop()
@@ -140,11 +141,19 @@ actor LiveKeys {
 
     /// Stops everything, waits for the request in flight, then sends `FE 08` (bounded by the client timeout).
     /// Returns false when `FE 08` failed, so the caller can keep the lock pending.
+    /// Concurrent callers share one `FE 08` and its result.
     @discardableResult
     func lock() async -> Bool {
+        if let pending = lockTask { return await pending.value }
         guard !finished else { return false }
         closing = true
         epoch += 1
+        let task = Task { await self.performLock() }
+        lockTask = task
+        return await task.value
+    }
+
+    private func performLock() async -> Bool {
         await cancelUnlock()
         await retireLoop()
         var succeeded = true
@@ -156,6 +165,7 @@ actor LiveKeys {
         }
         lastEnd = succeeded ? .stopped : .failed
         closing = false
+        lockTask = nil
         becomeCached()
         return succeeded
     }
@@ -165,9 +175,10 @@ actor LiveKeys {
         guard !finished else { return }
         finished = true
         epoch += 1
+        let wasBusy = mode != .cached
         await cancelUnlock()
         await retireLoop()
-        if mode != .cached { lastEnd = .stopped }
+        if wasBusy { lastEnd = .stopped }
         mode = .cached
         continuation.finish()
     }
