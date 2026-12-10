@@ -59,6 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             switch update {
             case .state(let state): model.connection = state
             case .layout(let layout): model.layout = layout
+            case .live: break // wired to the model in the live-keys UI task
             }
         }
         self.session = session

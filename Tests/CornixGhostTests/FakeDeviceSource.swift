@@ -10,6 +10,7 @@ final class FakeDeviceSource: VialDeviceSource, @unchecked Sendable {
     private var handler: ((VialTransportEvent) -> Void)?
     private var opens = 0
     private var closes = 0
+    private var closeSnapshots: [[[UInt8]]] = []
     private var closeWaiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
 
     init(makeDevice: @escaping () throws -> FakeVialDevice = { try FakeVialDevice.cornix() }) {
@@ -44,9 +45,13 @@ final class FakeDeviceSource: VialDeviceSource, @unchecked Sendable {
         return device
     }
 
+    /// For each `close()`, every report sent to the devices opened so far at that moment.
+    var sentAtClose: [[[UInt8]]] { lock.withLock { closeSnapshots } }
+
     func close() {
         let ready = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
             closes += 1
+            closeSnapshots.append(devices.flatMap(\.sent))
             let due = closeWaiters.filter { $0.count <= closes }.map(\.continuation)
             closeWaiters.removeAll { $0.count <= closes }
             return due

@@ -36,6 +36,7 @@ final class FakeVialDevice: VialDevice, @unchecked Sendable {
     private var sentReports: [[UInt8]] = []
     private var held: [UInt8]?
     private var live: LiveScript?
+    private var silenced: Set<[UInt8]> = []
     private var blockedWaiters: [CheckedContinuation<Void, Never>] = []
 
     init(definitionXZ: Data, keymap: Data, layers: Int, fault: Fault? = nil) {
@@ -48,6 +49,9 @@ final class FakeVialDevice: VialDevice, @unchecked Sendable {
 
     /// Replaces the scripted unlock/matrix behaviour; without one, `FE 05`-`FE 08` and `02 03` get the old `FF` reply.
     func setLive(_ script: LiveScript?) { queue.sync { live = script } }
+
+    /// From now on, requests starting with one of these two-byte prefixes (e.g. `[0xFE, 0x05]`) get no reply and time out.
+    func setSilent(_ prefixes: [[UInt8]]) { queue.sync { silenced = Set(prefixes) } }
 
     /// The Cornix fixture: compressed definition, 10-layer keymap.
     static func cornix(fault: Fault? = nil) throws -> FakeVialDevice {
@@ -72,6 +76,7 @@ final class FakeVialDevice: VialDevice, @unchecked Sendable {
                 blockedWaiters = []
                 waiters.forEach { $0.resume() }
             default:
+                if silenced.contains([report[0], report[1]]) { return }
                 let reply = self.reply(to: report)
                 let delay = isLive(report) ? live?.replyDelay ?? .zero : .zero
                 if delay > .zero {

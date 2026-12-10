@@ -6,6 +6,9 @@ enum SessionEvent: Sendable {
     case entropy(Bool)
     case reload
     case pause(Bool)
+    case beginUnlock
+    case cancelUnlock
+    case suspend(SuspendReason, Bool)
     case barrier(CheckedContinuation<Void, Never>)
     case flush(CheckedContinuation<Void, Never>)
 }
@@ -20,6 +23,13 @@ actor SessionCore {
         var cacheable = false
         /// Whether a saved layout becomes the last-used one (see `identified`).
         var marksLastUsed = false
+        /// Matrix size the live coordinator was started with.
+        var liveSize: MatrixSize?
+    }
+
+    struct MatrixSize: Equatable {
+        let rows: Int
+        let cols: Int
     }
 
     private let devices: VialDeviceSource
@@ -27,6 +37,8 @@ actor SessionCore {
     private let entropy: EntropyWatcher
     private let deliver: @MainActor (SessionUpdate) -> Void
     private let beforeYield: @Sendable (VialDevice) async -> Void
+    private let liveTiming: LiveTiming
+    private let live: LiveCoordinator
 
     private var attached: [VialDescriptor] = []
     private var knownUIDs: [String: String] = [:]
@@ -40,7 +52,9 @@ actor SessionCore {
 
     init(devices: VialDeviceSource, cache: LayoutCache, entropy: EntropyWatcher,
          deliver: @escaping @MainActor (SessionUpdate) -> Void,
-         beforeYield: @escaping @Sendable (VialDevice) async -> Void) {
+         beforeYield: @escaping @Sendable (VialDevice) async -> Void, liveTiming: LiveTiming = LiveTiming()) {
+        self.liveTiming = liveTiming
+        live = LiveCoordinator(timing: liveTiming) { event in await deliver(.live(event)) }
         self.devices = devices
         self.cache = cache
         self.entropy = entropy
@@ -73,6 +87,13 @@ actor SessionCore {
             guard paused != manualPause else { return }
             manualPause = paused
             await evaluate()
+        case .beginUnlock:
+            guard connection != nil, !entropyRunning, !manualPause else { return }
+            await live.beginUnlock()
+        case .cancelUnlock:
+            await live.cancelUnlock()
+        case .suspend(let reason, let on):
+            await live.setSuspended(reason, on)
         case .barrier(let continuation):
             await job?.value
             continuation.resume()
@@ -83,6 +104,11 @@ actor SessionCore {
 
     func shutdown() async {
         await closeConnection()
+    }
+
+    /// Quit path: sends `FE 08` when one is owed, delivering nothing to the main actor first. Called directly, not through events.
+    nonisolated func lockNow() async {
+        await live.lockNow()
     }
 
     // MARK: Connection
@@ -130,12 +156,17 @@ actor SessionCore {
         guard let closed = connection else { return }
         connection = nil
         devices.close()
+        await live.disconnected()
         if !closed.cacheable, let remembered = cache.lastUsed() { await show(remembered) }
     }
 
-    /// Closes the device for a pause: the hook sees it open first.
+    /// Closes the device for a pause: a lock owed by live mode goes first, then the hook sees the device open.
+    /// A failed lock is logged by the coordinator; the hook and the close still run.
     private func yield() async {
-        if let device = connection?.device { await beforeYield(device) }
+        if let device = connection?.device {
+            await live.lockForYield()
+            await beforeYield(device)
+        }
         await closeConnection()
     }
 
@@ -180,7 +211,10 @@ actor SessionCore {
             && (attached.filter(DeviceChoice.isCornix).count == 1 || lastUsed == nil || lastUsed == uid)
         connection = current
         knownUIDs[current.descriptor.id] = uid
-        if let cached = cache.load(uid: uid) { await show(cached) }
+        if let cached = cache.load(uid: uid) {
+            await show(cached)
+            await startLive(MatrixSize(rows: cached.rows, cols: cached.cols), generation: generation)
+        }
         return generation == self.generation
     }
 
@@ -188,6 +222,16 @@ actor SessionCore {
         guard generation == self.generation, let current = connection else { return }
         if current.cacheable { _ = try? cache.saveIfChanged(layout, markLastUsed: current.marksLastUsed) }
         await show(layout)
+        await startLive(MatrixSize(rows: layout.rows, cols: layout.cols), generation: generation)
+    }
+
+    /// Starts live handling for the open device unless it already runs with this matrix size.
+    private func startLive(_ size: MatrixSize, generation: Int) async {
+        guard generation == self.generation, var current = connection, current.liveSize != size else { return }
+        current.liveSize = size
+        connection = current
+        let client = VialClient(device: current.device, timeout: liveTiming.requestTimeout)
+        await live.connected(client: client, rows: size.rows, cols: size.cols, transport: current.descriptor.transport)
     }
 
     // MARK: Delivery

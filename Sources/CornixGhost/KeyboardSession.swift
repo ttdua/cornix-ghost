@@ -7,6 +7,7 @@ enum ConnectionState: Equatable, Sendable {
 enum SessionUpdate: Equatable, Sendable {
     case state(ConnectionState)
     case layout(VialLayout)
+    case live(LiveEvent)
 }
 
 /// Keeps the shown layout in step with the keyboard: identify, show the cache, read in the background, replace if changed.
@@ -22,10 +23,11 @@ final class KeyboardSession: @unchecked Sendable {
 
     init(devices: VialDeviceSource, cache: LayoutCache, entropy: EntropyWatcher,
          deliver: @escaping @MainActor (SessionUpdate) -> Void,
-         beforeYield: @escaping @Sendable (VialDevice) async -> Void = { _ in }) {
+         beforeYield: @escaping @Sendable (VialDevice) async -> Void = { _ in },
+         liveTiming: LiveTiming = LiveTiming()) {
         self.devices = devices
         self.entropy = entropy
-        core = SessionCore(devices: devices, cache: cache, entropy: entropy, deliver: deliver, beforeYield: beforeYield)
+        core = SessionCore(devices: devices, cache: cache, entropy: entropy, deliver: deliver, beforeYield: beforeYield, liveTiming: liveTiming)
     }
 
     func start() {
@@ -47,6 +49,27 @@ final class KeyboardSession: @unchecked Sendable {
 
     /// Manual pause, same effect as the Entropy gate. Not persisted: a new run starts unpaused. Calls before `start()` are ignored.
     func setPaused(_ paused: Bool) { send(.pause(paused)) }
+
+    /// Starts the unlock flow; ignored unless connected, locked and not paused.
+    func beginUnlock() { send(.beginUnlock) }
+
+    func cancelUnlock() { send(.cancelUnlock) }
+
+    /// Hidden, sleeping or screen-locked: polling stops (no lock is sent) while any reason is set.
+    func setSuspended(_ reason: SuspendReason, _ on: Bool) { send(.suspend(reason, on)) }
+
+    /// Quit: locks the keyboard when live mode may have left it unlocked, then stops. Blocks the caller for at most
+    /// `timeout`; `lockNow` delivers nothing to the main actor first, so a main-thread caller cannot deadlock.
+    func stopAndLock(timeout: Duration) {
+        let done = DispatchSemaphore(value: 0)
+        Task.detached { [core] in
+            await core.lockNow()
+            done.signal()
+        }
+        let seconds = Double(timeout.components.seconds) + Double(timeout.components.attoseconds) / 1e18
+        if done.wait(timeout: .now() + seconds) == .timedOut { Log.debug("quit lock timed out") }
+        stop()
+    }
 
     func stop() {
         entropy.onChange = nil

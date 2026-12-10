@@ -521,3 +521,433 @@ private final class HookProbe: @unchecked Sendable {
         #expect(probe.count == 0)
     }
 }
+
+// MARK: - Live mode
+
+/// Records the reports a device had received when the yield hook ran.
+private final class SentAtHook: @unchecked Sendable {
+    private let lock = NSLock()
+    private var snapshots: [[[UInt8]]] = []
+    var all: [[[UInt8]]] { lock.withLock { snapshots } }
+    func record(_ device: VialDevice) { lock.withLock { snapshots.append((device as? FakeVialDevice)?.sent ?? []) } }
+}
+
+private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTimeout: .milliseconds(50),
+                                        retryDelay: .milliseconds(5), retries: 3, maxRecoveries: 3)
+
+@MainActor
+@Suite struct KeyboardSessionLiveTests {
+    private let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    private var cache: LayoutCache { LayoutCache(directory: directory) }
+    private let source = FakeDeviceSource()
+    private let entropy = FakeEntropyWatcher()
+    private let recorder = Recorder()
+    private let hook = SentAtHook()
+
+
+    private func padded(_ bytes: [UInt8], fill: UInt8 = 0) -> [UInt8] { bytes + [UInt8](repeating: fill, count: 32 - bytes.count) }
+    private var lockedScript: FakeVialDevice.LiveScript {
+        .init(status: padded([0, 0, 1, 1, 1, 2], fill: 0xFF), polls: [padded([0, 1, 6])], matrices: [padded([0x02, 0x03])])
+    }
+    private var unlockedScript: FakeVialDevice.LiveScript {
+        .init(status: padded([1, 0]), matrices: [padded([0x02, 0x03])])
+    }
+
+    private var fe05: [UInt8] { VialProtocol.unlockStatusCommand() }
+    private var fe06: [UInt8] { VialProtocol.unlockStartCommand() }
+    private var fe08: [UInt8] { VialProtocol.lockCommand() }
+    private var matrix: [UInt8] { VialProtocol.matrixCommand() }
+
+    private func makeSession(_ script: FakeVialDevice.LiveScript?, timing: LiveTiming = liveTestTiming) -> KeyboardSession {
+        source.setDevice {
+            let device = try FakeVialDevice.cornix()
+            device.setLive(script)
+            return device
+        }
+        let recorder = recorder
+        let hook = hook
+        return KeyboardSession(devices: source, cache: cache, entropy: entropy,
+                               deliver: { recorder.updates.append($0) }, beforeYield: { hook.record($0) }, liveTiming: timing)
+    }
+
+    private var liveEvents: [LiveEvent] { recorder.updates.compactMap { if case .live(let e) = $0 { e } else { nil } } }
+    private var device: FakeVialDevice { source.opened[0] }
+    private func count(_ command: [UInt8]) -> Int { source.opened.flatMap(\.sent).filter { $0 == command }.count }
+
+    private func wait(timeout: Duration = .seconds(3), until condition: () -> Bool) async -> Bool {
+        let deadline = ContinuousClock.now + timeout
+        while ContinuousClock.now < deadline {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        return condition()
+    }
+
+    private func waitFor(_ event: LiveEvent, after index: Int = 0) async -> Bool {
+        await wait { liveEvents.dropFirst(index).contains(event) }
+    }
+
+    /// Connects with `script` and waits for the first live event (`.live` or `.cached`).
+    private func connect(_ script: FakeVialDevice.LiveScript?, timing: LiveTiming = liveTestTiming,
+                         transport: ConnectionKind = .usb) async -> KeyboardSession {
+        let session = makeSession(script, timing: timing)
+        session.start()
+        source.plug(transport: transport)
+        await session.settle()
+        _ = await wait { !liveEvents.isEmpty }
+        return session
+    }
+
+    private func quiet() async { try? await Task.sleep(for: .milliseconds(150)) }
+
+    // MARK: Connect
+
+    @Test func lockedAtConnectStaysCached() async {
+        let session = await connect(lockedScript)
+        await quiet()
+        #expect(liveEvents == [.cached])
+        #expect(count(fe06) == 0)
+        session.stop()
+    }
+
+    @Test func unlockedAtConnectGoesLive() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        #expect(count(fe06) == 0)
+        session.stop()
+    }
+
+    @Test func unlockedAtConnectWithCacheGoesLive() async throws {
+        try cache.save(try VialLayout.decode(definition: try Fixtures.definition(), keymap: try Fixtures.keymap(), uid: Fixtures.uid))
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        #expect(liveEvents == [.live])
+        session.stop()
+    }
+
+    @Test func statusFailureStaysCached() async {
+        let script = lockedScript
+        let session = makeSession(script)
+        source.setDevice {
+            let device = try FakeVialDevice.cornix()
+            device.setLive(script)
+            device.setSilent([[0xFE, 0x05]])
+            return device
+        }
+        session.start()
+        source.plug()
+        #expect(await waitFor(.cached))
+        #expect(count(fe06) == 0)
+        session.stop()
+    }
+
+    @Test func layoutReadSendsOnlyReadCommands() async {
+        let session = await connect(lockedScript)
+        let sent = device.sent
+        #expect(!sent.contains(fe06))
+        #expect(!sent.contains(fe08))
+        #expect(!sent.contains(matrix))
+        session.stop()
+    }
+
+    @Test func noCacheStartsAfterFirstRead() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        #expect(device.sent.firstIndex(of: fe05) ?? 0 > 1)
+        session.stop()
+    }
+
+    @Test func dimensionChangeRecreatesLive() async throws {
+        let base = try VialLayout.decode(definition: try Fixtures.definition(), keymap: try Fixtures.keymap(), uid: Fixtures.uid)
+        try cache.save(VialLayout(uid: base.uid, name: base.name, firmware: base.firmware, rows: base.rows - 1, cols: base.cols,
+                                  keymap: base.keymap, customKeycodes: base.customKeycodes, kle: base.kle))
+        let session = await connect(unlockedScript)
+        _ = await wait { liveEvents.filter { $0 == .live }.count == 2 }
+        #expect(liveEvents == [.live, .keys(pressed: []), .cached, .live])
+        session.stop()
+    }
+
+    @Test func liveWithNoKeysMovingPublishesNothing() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        await quiet()
+        #expect(!liveEvents.contains { if case .keys = $0 { true } else { false } })
+        session.stop()
+    }
+
+    // MARK: beginUnlock
+
+    @Test func beginUnlockWhenConnectedAndLocked() async {
+        let session = await connect(lockedScript)
+        session.beginUnlock()
+        #expect(await wait { count(fe06) == 1 })
+        #expect(await wait { liveEvents.contains(.unlocking(keys: [MatrixPosition(row: 1, col: 1), MatrixPosition(row: 1, col: 2)], remaining: 6)) })
+        session.beginUnlock()
+        await quiet()
+        #expect(count(fe06) == 1)
+        session.stop()
+    }
+
+    @Test func beginUnlockIgnoredWhenNotConnected() async {
+        let session = makeSession(lockedScript)
+        session.start()
+        session.beginUnlock()
+        await session.settle()
+        await quiet()
+        #expect(source.sentCount == 0)
+        session.stop()
+    }
+
+    @Test func beginUnlockIgnoredWhenPaused() async {
+        let session = await connect(lockedScript)
+        session.setPaused(true)
+        await session.settle()
+        let sent = source.sentCount
+        session.beginUnlock()
+        await session.settle()
+        await quiet()
+        #expect(source.sentCount == sent)
+        #expect(count(fe06) == 0)
+        session.stop()
+    }
+
+    @Test func beginUnlockIgnoredWhenAlreadyLive() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        session.beginUnlock()
+        await session.settle()
+        await quiet()
+        #expect(count(fe06) == 0)
+        session.stop()
+    }
+
+    // MARK: Yield
+
+    @Test func entropyWhileLiveLocksBeforeHookAndClose() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        entropy.set(true)
+        await source.waitForClose(count: 1)
+        await session.settle()
+        #expect(hook.all.count == 1)
+        #expect(hook.all[0].contains(fe08))
+        #expect(source.sentAtClose[0].contains(fe08))
+        #expect(count(fe08) == 1)
+        #expect(recorder.states.last == .pausedForEntropy)
+        session.stop()
+    }
+
+    @Test func manualPauseWhileLiveLocksBeforeHookAndClose() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        session.setPaused(true)
+        await source.waitForClose(count: 1)
+        await session.settle()
+        #expect(hook.all.count == 1)
+        #expect(hook.all[0].contains(fe08))
+        #expect(source.sentAtClose[0].contains(fe08))
+        session.stop()
+    }
+
+    @Test func pauseInCachedModeSendsNoLock() async {
+        let session = await connect(lockedScript)
+        session.setPaused(true)
+        await source.waitForClose(count: 1)
+        await session.settle()
+        #expect(count(fe08) == 0)
+        #expect(hook.all.count == 1)
+        session.stop()
+    }
+
+    @Test func failedLockDoesNotBlockHookOrClose() async {
+        let script = unlockedScript
+        source.setDevice {
+            let device = try FakeVialDevice.cornix()
+            device.setLive(script)
+            return device
+        }
+        let session = makeSession(script)
+        source.setDevice {
+            let device = try FakeVialDevice.cornix()
+            device.setLive(script)
+            device.setSilent([[0xFE, 0x08]])
+            return device
+        }
+        session.start()
+        source.plug()
+        #expect(await waitFor(.live))
+        entropy.set(true)
+        await source.waitForClose(count: 1)
+        await session.settle()
+        #expect(hook.all.count == 1)
+        #expect(count(fe08) == 1)
+        #expect(recorder.states.last == .pausedForEntropy)
+        session.stop()
+    }
+
+    @Test func unplugWhileLiveSendsNoLock() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        source.unplug()
+        await session.settle()
+        await source.waitForClose(count: 1)
+        #expect(count(fe08) == 0)
+        #expect(hook.all.isEmpty)
+        session.stop()
+    }
+
+    @Test func deviceSwitchWhileLiveSendsNoLock() async {
+        let session = makeSession(unlockedScript)
+        session.start()
+        source.plug(id: "1", product: "Some Keeb") // a Cornix plugged later displaces it
+        await session.settle()
+        #expect(await waitFor(.live))
+        source.plug(id: "2", product: "Cornix LP", transport: .bluetooth)
+        #expect(await wait { source.openCount == 2 })
+        await session.settle()
+        #expect(source.openCount == 2)
+        #expect(count(fe08) == 0)
+        session.stop()
+    }
+
+    // MARK: Suspension
+
+    @Test(arguments: [SuspendReason.hidden, .sleeping, .screenLocked])
+    func suspensionStopsRequestsWithoutLock(reason: SuspendReason) async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        session.setSuspended(reason, true)
+        #expect(await wait { liveEvents.contains(.keys(pressed: [])) })
+        await quiet()
+        let sent = device.sent.count
+        await quiet()
+        #expect(device.sent.count == sent)
+        #expect(count(fe08) == 0)
+        session.stop()
+    }
+
+    @Test func wakeStillUnlockedResumesWithoutUnlock() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        session.setSuspended(.sleeping, true)
+        #expect(await wait { liveEvents.contains(.keys(pressed: [])) })
+        let statusReads = count(fe05)
+        session.setSuspended(.sleeping, false)
+        #expect(await wait { count(fe05) == statusReads + 1 })
+        let polls = count(matrix)
+        #expect(await wait { count(matrix) > polls })
+        #expect(count(fe06) == 0)
+        #expect(!liveEvents.dropFirst().contains(.cached))
+        session.stop()
+    }
+
+    @Test func wakeLockedFallsBackToCached() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        session.setSuspended(.screenLocked, true)
+        #expect(await wait { liveEvents.contains(.keys(pressed: [])) })
+        device.setLive(lockedScript)
+        session.setSuspended(.screenLocked, false)
+        #expect(await waitFor(.cached))
+        #expect(count(fe06) == 0)
+        session.stop()
+    }
+
+    @Test func severalReasonsResumeOnlyWhenAllClear() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        session.setSuspended(.hidden, true)
+        session.setSuspended(.sleeping, true)
+        #expect(await wait { liveEvents.contains(.keys(pressed: [])) })
+        let statusReads = count(fe05)
+        session.setSuspended(.sleeping, false)
+        await quiet()
+        #expect(count(fe05) == statusReads)
+        session.setSuspended(.hidden, false)
+        #expect(await wait { count(fe05) == statusReads + 1 })
+        session.stop()
+    }
+
+    // MARK: stopAndLock
+
+    @Test func stopAndLockWhileLive() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        let start = ContinuousClock.now
+        session.stopAndLock(timeout: .seconds(2)) // blocks the main actor, like applicationWillTerminate
+        #expect(ContinuousClock.now - start < .seconds(2))
+        #expect(count(fe08) == 1)
+    }
+
+    @Test func stopAndLockWhileSuspended() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        session.setSuspended(.sleeping, true)
+        #expect(await wait { liveEvents.contains(.keys(pressed: [])) })
+        session.stopAndLock(timeout: .seconds(2))
+        #expect(count(fe08) == 1)
+    }
+
+    @Test func stopAndLockInCachedModeSendsNothing() async {
+        let session = await connect(lockedScript)
+        session.stopAndLock(timeout: .seconds(2))
+        #expect(count(fe08) == 0)
+    }
+
+    @Test func stopAndLockWhileUnlocking() async {
+        let session = await connect(lockedScript)
+        session.beginUnlock()
+        #expect(await wait { count(fe06) == 1 })
+        session.stopAndLock(timeout: .seconds(2))
+        #expect(count(fe08) == 1)
+    }
+
+    @Test func stopAndLockDeliversNothingBeforeLock() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        let before = recorder.updates.count
+        session.stopAndLock(timeout: .seconds(2))
+        await quiet()
+        #expect(recorder.updates.count == before)
+    }
+
+    // MARK: Failed poll
+
+    @Test func failedPollWithStatusStillFailingKeepsLockPending() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        device.setSilent([matrix, fe05].map { Array($0.prefix(2)) })
+        #expect(await waitFor(.cached, after: 1))
+        await quiet()
+        device.setSilent([])
+        session.stopAndLock(timeout: .seconds(2))
+        #expect(count(fe08) == 1)
+    }
+
+    @Test func failedPollThenUnlockedReturnsToLive() async {
+        var timing = liveTestTiming
+        timing.retryDelay = .milliseconds(150)
+        let session = await connect(unlockedScript, timing: timing)
+        #expect(await waitFor(.live))
+        device.setSilent([[0x02, 0x03]])
+        #expect(await waitFor(.cached, after: 1))
+        device.setSilent([])
+        #expect(await wait { liveEvents.filter { $0 == .live }.count == 2 })
+        session.stop()
+    }
+
+    @Test func failedPollThenLockedClearsPendingLock() async {
+        var timing = liveTestTiming
+        timing.retryDelay = .milliseconds(150)
+        let session = await connect(unlockedScript, timing: timing)
+        #expect(await waitFor(.live))
+        device.setSilent([[0x02, 0x03]])
+        #expect(await waitFor(.cached, after: 1))
+        device.setLive(lockedScript)
+        device.setSilent([])
+        await quiet()
+        await quiet()
+        session.stopAndLock(timeout: .seconds(2))
+        #expect(count(fe08) == 0)
+    }
+}
