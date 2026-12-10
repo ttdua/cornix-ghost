@@ -11,7 +11,7 @@
 - **Branch**: `feat/vial-layout-sync`
 - **Base branch**: `main`
 - **Final state**: `pr-updated`
-- **PR URL**: N/A (no PR open yet; the push creates the remote branch)
+- **PR URL**: https://github.com/ttdua/cornix-ghost/pull/9
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## PR comment
 
-- **PR comment status**: `skipped (no PR)`
+- **PR comment status**: `posted`
 
 ---
 
@@ -50,4 +50,4 @@
 
 ## Next step
 
-Do task 5.4 on the real keyboard. Then open a PR for `feat/vial-layout-sync`, wait for code review, run `/opsx-archive` on this feature branch, push the archive commits and merge the PR.
+Do task 5.4 on the real keyboard. Then wait for code review on PR #9, run `/opsx-archive` on this feature branch, push the archive commits and merge the PR.
