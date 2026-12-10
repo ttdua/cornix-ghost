@@ -25,31 +25,31 @@ Blocked by: 1
 
 Blocked by: 2, 3
 
-- [ ] 4.1 Resolver: per key legend, `dimmed` flag and tint layer for the shown layer, with `KC_TRNS` fall-through
-- [ ] 4.2 `GhostModel`: `layout`, `layerIndex`, wrapping `step`/`reset`, derived `layerName`; layer-name storage in `Settings`; palette
-- [ ] 4.3 Load the last-used layout at launch off the main thread
-- [ ] 4.4 Tests: fall-through, wrap, no-layout no-op, names
+- [x] 4.1 Resolver: per key legend, `dimmed` flag and tint layer for the shown layer, with `KC_TRNS` fall-through
+- [x] 4.2 `GhostModel`: `layout`, `layerIndex`, wrapping `step`/`reset`, derived `layerName`; layer-name storage in `Settings`; palette
+- [x] 4.3 Load the last-used layout at launch off the main thread
+- [x] 4.4 Tests: fall-through, wrap, no-layout no-op, names
 
 ## 5. Drawing the layout
 
 Blocked by: 4
 
-- [ ] 5.1 Metrics from geometry bounds replace the placeholder canvas when a layout exists; placeholder kept otherwise
-- [ ] 5.2 Per-key SwiftUI view (position, rotation, legend, dim, tint) so unchanged keys do not re-render
-- [ ] 5.3 Window size follows the content; HUD mode unchanged
+- [x] 5.1 Metrics from geometry bounds replace the placeholder canvas when a layout exists; placeholder kept otherwise
+- [x] 5.2 Per-key SwiftUI view (position, rotation, legend, dim, tint) so unchanged keys do not re-render
+- [x] 5.3 Window size follows the content; HUD mode unchanged
 
 ## 6. Hotkeys, menu and layer names UI
 
 Blocked by: 4
 
-- [ ] 6.1 `HotkeyAction` cases next, previous and base layer with default hyper shortcuts; handler in `AppDelegate`
-- [ ] 6.2 Menu items for the three actions; a "Layer Names…" window to set optional names
-- [ ] 6.3 Tests: new actions have unique IDs and shortcuts; Shortcuts window lists them
+- [x] 6.1 `HotkeyAction` cases next, previous and base layer with default hyper shortcuts; handler in `AppDelegate`
+- [x] 6.2 Menu items for the three actions; a "Layer Names…" window to set optional names
+- [x] 6.3 Tests: new actions have unique IDs and shortcuts; Shortcuts window lists them
 
 ## 7. Verification
 
 Blocked by: 5, 6
 
-- [ ] 7.1 Debug import then launch: user's real layout shows; stepping 0–9 and back works; screenshot or note
-- [ ] 7.2 `swift build` with zero warnings, `swift test`, no `Timer`/`TimelineView` added, `footprint` under 30 MiB idle, `rg` credit/ZSA grep still clean
-- [ ] 7.3 Update README (debug import) and `CLAUDE.md` only if build/run notes change
+- [x] 7.1 Debug import then launch: user's real layout shows; stepping 0–9 and back works; screenshot or note
+- [x] 7.2 `swift build` with zero warnings, `swift test`, no `Timer`/`TimelineView` added, `footprint` under 30 MiB idle, `rg` credit/ZSA grep still clean
+- [x] 7.3 Update README (debug import) and `CLAUDE.md` only if build/run notes change

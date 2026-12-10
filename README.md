@@ -31,6 +31,15 @@ swift test                   # unit tests
 open "build/Cornix Ghost.app"
 ```
 
+The ghost draws the last cached layout. Until the app can read the keyboard, seed the cache from the
+captured fixtures with a debug build (release builds ignore the flag):
+
+```sh
+swift run CornixGhost --import-fixture spike/fixtures
+```
+
+Layer hotkeys (rebindable in Shortcuts): Hyper+L next layer, Hyper+K previous layer, Hyper+0 base layer.
+
 ## License
 
 MIT. See [LICENSE](LICENSE): copyright Tomas Bulva (Voyager Ghost) and ttdua (Cornix Ghost).
