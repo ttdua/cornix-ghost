@@ -2,10 +2,10 @@
 
 Blocked by: none
 
-- [ ] 1.1 Add `FE 05/06/07/08` and `02 03` command encoders to `VialProtocol` with tests
-- [ ] 1.2 Parse unlock status (skip `0xFF` slots) and unlock poll replies; reject short replies
-- [ ] 1.3 Decode the matrix bitmap for rows × cols; reject truncated replies
-- [ ] 1.4 Add `VialClient` methods `unlockStatus`, `startUnlock`, `pollUnlock`, `lock`, `matrixState`; update the "read commands only" doc comment; extend `FakeVialDevice` with an unlock/matrix script
+- [x] 1.1 Add `FE 05/06/07/08` and `02 03` command encoders to `VialProtocol` with tests
+- [x] 1.2 Parse unlock status (skip `0xFF` slots) and unlock poll replies; reject short replies
+- [x] 1.3 Decode the matrix bitmap for rows × cols; reject truncated replies
+- [x] 1.4 Add `VialClient` methods `unlockStatus`, `startUnlock`, `pollUnlock`, `lock`, `matrixState`; update the "read commands only" doc comment; extend `FakeVialDevice` with an unlock/matrix script
 
 ## 2. LiveKeys unit: unlock flow and poll loop
 
