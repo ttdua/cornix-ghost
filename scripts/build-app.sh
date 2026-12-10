@@ -9,15 +9,20 @@ cd "$(dirname "$0")/.."
 
 VERSION="${1:-0.0.0-dev}"
 BUILD_NUMBER="${2:-1}"
-ARCHS=(--arch arm64 --arch x86_64)
 
-swift build -c release "${ARCHS[@]}"
-BIN_DIR="$(swift build -c release "${ARCHS[@]}" --show-bin-path)"
+# One build per architecture, joined with lipo: unlike `--arch a --arch b` this needs no full Xcode.
+SLICES=()
+for arch in arm64 x86_64; do
+  swift build -c release --triple "$arch-apple-macosx"
+  SLICES+=("$(swift build -c release --triple "$arch-apple-macosx" --show-bin-path)/CornixGhost")
+done
+UNIVERSAL="$(mktemp -d)/CornixGhost"
+lipo -create "${SLICES[@]}" -output "$UNIVERSAL"
 
 APP="build/Cornix Ghost.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN_DIR/CornixGhost" "$APP/Contents/MacOS/CornixGhost"
+cp "$UNIVERSAL" "$APP/Contents/MacOS/CornixGhost"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 [[ -f Resources/AppIcon.icns ]] && cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 

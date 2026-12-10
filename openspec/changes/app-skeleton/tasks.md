@@ -38,13 +38,13 @@ Blocked by: 3
 
 Blocked by: 1
 
-- [ ] 6.1 Write `LICENSE` (MIT; Tomas Bulva line, then `Copyright (c) 2026 ttdua`), `README.md` (what it is, Voyager Ghost credit, build/run) and a short `CLAUDE.md`
+- [x] 6.1 Write `LICENSE` (MIT; Tomas Bulva line, then `Copyright (c) 2026 ttdua`), `README.md` (what it is, Voyager Ghost credit, build/run) and a short `CLAUDE.md`
 
 ## 7. Verify acceptance
 
 Blocked by: 3, 4, 5, 6
 
-- [ ] 7.1 `swift build` has zero warnings and `swift test` passes
-- [ ] 7.2 `./scripts/build-app.sh` produces `build/Cornix Ghost.app`; launch it and check no Dock icon, menu-bar icon, empty ghost, edit mode, anchors, screen choice, size presets, HUD mode and hotkeys
-- [ ] 7.3 `rg -i 'oryx|keymapp|voyager|zsa|navigator|trackball' Sources/` matches only the credit comment, and the built `Info.plist` has the new bundle ID (`plutil -p`)
-- [ ] 7.4 Measure idle `footprint <pid>` (under 30 MiB) and CPU (~0 %); confirm no `Timer`/`TimelineView` in `Sources/`
+- [x] 7.1 `swift build` has zero warnings and `swift test` passes
+- [x] 7.2 `./scripts/build-app.sh` produces `build/Cornix Ghost.app`; launch it and check no Dock icon, menu-bar icon, empty ghost, edit mode, anchors, screen choice, size presets, HUD mode and hotkeys
+- [x] 7.3 `rg -i 'oryx|keymapp|voyager|zsa|navigator|trackball' Sources/` matches only the credit comment, and the built `Info.plist` has the new bundle ID (`plutil -p`)
+- [x] 7.4 Measure idle `footprint <pid>` (under 30 MiB) and CPU (~0 %); confirm no `Timer`/`TimelineView` in `Sources/`
