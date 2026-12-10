@@ -13,7 +13,7 @@ enum SessionUpdate: Equatable, Sendable {
 }
 
 /// Keeps the shown layout in step with the keyboard: identify, show the cache, read in the background, replace if changed.
-/// `.state`, `.layout` and `.live` reach the main actor; all HID work and decoding run on the session's actor and detached tasks.
+/// `.state`, `.layout`, `.live` and `.lockPending` reach the main actor; all HID work and decoding run on the session's actor and detached tasks.
 /// No timers: the session reacts to device events, Entropy changes and `reload()` only.
 /// `start()`, `stop()` and `reload()` may be called from any thread, `start()` once.
 final class KeyboardSession: @unchecked Sendable {
