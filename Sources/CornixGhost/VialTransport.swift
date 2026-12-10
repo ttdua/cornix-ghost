@@ -7,6 +7,11 @@ import IOKit.hid
 /// (`IOHIDManagerSetDispatchQueue`): no run loop, no main thread, no timers except one per exchange.
 /// All callbacks are registered on the manager before activation, as IOKit requires with a dispatch
 /// queue; input reports reach only the opened device. `onEvent` is called on that queue.
+///
+/// Lifetime: create one transport and keep it for the app's lifetime. IOKit callbacks hold an
+/// unretained pointer to it, and `IOHIDManagerCancel` does not stop a callback already queued, so
+/// releasing the transport while devices are active is unsafe; `deinit` only cancels best-effort.
+/// `onEvent`'s getter and `open(id:)` block on the queue and must not be called from it.
 final class VialTransport: VialDeviceSource, @unchecked Sendable {
     private static let usagePage = 0xFF60
     private static let usage = 0x61
@@ -52,7 +57,10 @@ final class VialTransport: VialDeviceSource, @unchecked Sendable {
     }
 
     var onEvent: ((VialTransportEvent) -> Void)? {
-        get { queue.sync { handler } }
+        get {
+            dispatchPrecondition(condition: .notOnQueue(queue))
+            return queue.sync { handler }
+        }
         set {
             queue.async { [self] in
                 handler = newValue

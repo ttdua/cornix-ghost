@@ -108,6 +108,75 @@ import Testing
         await #expect(throws: VialTransportError.unplugged) { try await second.value }
     }
 
+    @Test func lateVialReplyQuarantined() async throws {
+        let gate = ExchangeGate(queue: queue)
+        let block = VialProtocol.definitionBlockCommand(3)
+        let keyboardID = VialProtocol.keyboardIDCommand()
+        let lateBlock = [UInt8](repeating: 0xAA, count: 32)
+        let idReply = [UInt8](repeating: 0xBB, count: 32)
+        let timeout = Duration.milliseconds(60)
+        let log = SendLog()
+
+        await #expect(throws: VialTransportError.timeout) {
+            try await gate.run(timeout: timeout, send: {}, accepts: { VialReplyMatch.isReply($0, to: block) })
+        }
+        let next = Task {
+            try await gate.run(timeout: .seconds(5), send: { log.record("id") },
+                               accepts: { VialReplyMatch.isReply($0, to: keyboardID) })
+        }
+        // The block reply arrives late, inside the quarantine; FE 00 must not be sent yet nor take it.
+        try await Task.sleep(for: .milliseconds(10))
+        queue.sync { gate.deliver(lateBlock) }
+        #expect(queue.sync { log.count } == 0, "next request waits for the quarantine")
+
+        _ = await log.next()
+        queue.async { gate.deliver(idReply) }
+        #expect(try await next.value == idReply)
+    }
+
+    @Test func cancelBeforeEnqueue() async throws {
+        let gate = ExchangeGate(queue: queue)
+        let log = SendLog()
+        // Block the queue so the request cannot reach it before cancellation.
+        let release = DispatchSemaphore(value: 0)
+        queue.async { release.wait() }
+        let task = Task { try await gate.run(timeout: .seconds(5), send: { log.record("x") }) }
+        try await Task.sleep(for: .milliseconds(20))
+        task.cancel()
+        try await Task.sleep(for: .milliseconds(20))
+        release.signal()
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(queue.sync { log.count } == 0, "a cancelled request is never sent")
+    }
+
+    @Test func cancelWhileQueued() async throws {
+        let gate = ExchangeGate(queue: queue)
+        let log = SendLog()
+        let first = Task { try await gate.run(timeout: .seconds(5), send: { log.record("a") }) }
+        _ = await log.next()
+        let second = Task { try await gate.run(timeout: .seconds(5), send: { log.record("b") }) }
+        try await Task.sleep(for: .milliseconds(20))
+        second.cancel()
+        await #expect(throws: CancellationError.self) { try await second.value }
+        queue.async { gate.deliver([1]) }
+        #expect(try await first.value == [1])
+        #expect(queue.sync { log.count } == 1, "the cancelled request is never sent")
+    }
+
+    @Test func cancelInFlightThenNextSent() async throws {
+        let gate = ExchangeGate(queue: queue)
+        let log = SendLog()
+        let first = Task { try await gate.run(timeout: .seconds(5), send: { log.record("a") }) }
+        _ = await log.next()
+        let second = Task { try await gate.run(timeout: .seconds(5), send: { log.record("b") }) }
+        try await Task.sleep(for: .milliseconds(20))
+        first.cancel()
+        await #expect(throws: CancellationError.self) { try await first.value }
+        #expect(await log.next() == "b")
+        queue.async { gate.deliver([2]) }
+        #expect(try await second.value == [2])
+    }
+
     @Test func sendFailureFailsOnlyThatRequest() async throws {
         let gate = ExchangeGate(queue: queue)
         await #expect(throws: VialTransportError.writeFailed(-1)) {

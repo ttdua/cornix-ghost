@@ -5,6 +5,8 @@ import Foundation
 /// One request is in flight at a time; later callers wait in FIFO order. A report is accepted only
 /// while a request is in flight (so after its send started) and only if `accepts` says it answers
 /// that request; anything else, such as a late reply to a timed-out request, is dropped.
+/// Vial `FE xx` replies carry no echo, so after a request times out or is cancelled in flight the gate
+/// quarantines: it drops every report for `min(timeout, 250 ms)` and sends the next request only after that.
 /// State lives on `queue`: `send` and `accepts` run there, and `deliver`/`failAll` must be called there.
 final class ExchangeGate: @unchecked Sendable {
     private struct Request {
@@ -19,6 +21,8 @@ final class ExchangeGate: @unchecked Sendable {
     private var waiting: [Request] = []
     private var current: Request?
     private var timer: DispatchSourceTimer?
+    private var quarantine: DispatchSourceTimer?
+    private static let maxQuarantine = Duration.milliseconds(250)
     private var nextID: UInt64 = 0
     /// Requests whose ID is issued but which have not reached `waiting` yet, and those of them already cancelled.
     private var announced: Set<UInt64> = []
@@ -59,7 +63,7 @@ final class ExchangeGate: @unchecked Sendable {
     /// Hands an input report to the request in flight; dropped if none is in flight or it does not match.
     func deliver(_ report: [UInt8]) {
         dispatchPrecondition(condition: .onQueue(queue))
-        guard let request = current, request.accepts(report) else { return }
+        guard quarantine == nil, let request = current, request.accepts(report) else { return }
         finishCurrent(.success(report))
     }
 
@@ -73,7 +77,7 @@ final class ExchangeGate: @unchecked Sendable {
     }
 
     private func startNextIfIdle() {
-        while current == nil, !waiting.isEmpty {
+        while current == nil, quarantine == nil, !waiting.isEmpty {
             let request = waiting.removeFirst()
             current = request
             do {
@@ -92,9 +96,24 @@ final class ExchangeGate: @unchecked Sendable {
         source.schedule(deadline: .now() + Self.interval(request.timeout))
         source.setEventHandler { [weak self] in
             guard let self, self.current?.id == request.id else { return }
-            self.finishCurrent(.failure(VialTransportError.timeout))
+            self.finishAbandoned(request, error: VialTransportError.timeout)
         }
         timer = source
+        source.resume()
+    }
+
+    /// Fails the in-flight request whose reply may still arrive, and drops reports until the quarantine ends.
+    private func finishAbandoned(_ request: Request, error: Error) {
+        finishCurrent(.failure(error), startNext: false)
+        let source = DispatchSource.makeTimerSource(queue: queue)
+        source.schedule(deadline: .now() + Self.interval(min(request.timeout, Self.maxQuarantine)))
+        source.setEventHandler { [weak self] in
+            guard let self else { return }
+            self.quarantine?.cancel()
+            self.quarantine = nil
+            self.startNextIfIdle()
+        }
+        quarantine = source
         source.resume()
     }
 
@@ -108,8 +127,8 @@ final class ExchangeGate: @unchecked Sendable {
     }
 
     private func cancel(id: UInt64) {
-        if current?.id == id {
-            finishCurrent(.failure(CancellationError()))
+        if let request = current, request.id == id {
+            finishAbandoned(request, error: CancellationError())
         } else if let index = waiting.firstIndex(where: { $0.id == id }) {
             waiting.remove(at: index).continuation.resume(throwing: CancellationError())
         } else if announced.contains(id) {

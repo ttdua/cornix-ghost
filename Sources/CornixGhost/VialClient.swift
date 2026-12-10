@@ -32,7 +32,7 @@ struct VialClient: Sendable {
         let (rows, cols) = try VialProtocol.matrixSize(definition: definition)
         let layers = try VialProtocol.parseLayerCount(try await exchange(VialProtocol.layerCountCommand()))
         guard layers > 0 else { throw Failure.badLayerCount }
-        let keymap = try await readKeymap(size: layers * rows * cols * 2)
+        let keymap = try await readKeymap(size: try Self.keymapSize(layers: layers, rows: rows, cols: cols))
         return try VialLayout.decode(definition: definition, keymap: keymap, uid: uid)
     }
 
@@ -55,14 +55,24 @@ struct VialClient: Sendable {
         return try VialProtocol.decompress(compressed)
     }
 
+    /// `layers × rows × cols × 2`, rejecting overflow and sizes beyond the 16-bit offset range.
+    static func keymapSize(layers: Int, rows: Int, cols: Int) throws -> Int {
+        var size = 2
+        for factor in [layers, rows, cols] {
+            let (product, overflow) = size.multipliedReportingOverflow(by: factor)
+            guard !overflow, product <= maxKeymapSize else { throw VialProtocol.Failure.outOfRange }
+            size = product
+        }
+        return size
+    }
+
     private func readKeymap(size: Int) async throws -> Data {
-        guard size <= Self.maxKeymapSize else { throw VialProtocol.Failure.outOfRange }
         var keymap = Data(capacity: size)
         for chunk in VialProtocol.chunks(total: size, size: VialProtocol.keymapChunk) {
             let command = try VialProtocol.keymapReadCommand(offset: chunk.offset, length: chunk.length)
             let reply = try await exchange(command)
             // Reply echoes `12 hi lo n`, then the data.
-            guard reply.count >= 4 + chunk.length, reply.prefix(4).elementsEqual(command.prefix(4)) else {
+            guard reply.count >= 4 + chunk.length, VialProtocol.echoesKeymapRead(reply, command: command) else {
                 throw Failure.badKeymapReply
             }
             keymap.append(contentsOf: reply[4..<4 + chunk.length])

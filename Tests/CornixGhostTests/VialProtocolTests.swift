@@ -88,6 +88,16 @@ import Testing
         #expect((try? VialProtocol.keymapReadCommand(offset: 0xFFFF, length: 1)) != nil)
     }
 
+    @Test func hugeMatrixRejected() throws {
+        for (rows, cols) in [(256, 7), (8, 256), (Int.max, Int.max), (0, 7)] {
+            let json = Data(#"{"matrix":{"rows":\#(rows),"cols":\#(cols)}}"#.utf8)
+            #expect(throws: VialProtocol.Failure.badDefinition) { try VialProtocol.matrixSize(definition: json) }
+        }
+        let edge = Data(#"{"matrix":{"rows":255,"cols":255}}"#.utf8)
+        let size = try VialProtocol.matrixSize(definition: edge)
+        #expect(size.rows == 255 && size.cols == 255)
+    }
+
     @Test func garbageThrows() {
         #expect(throws: VialProtocol.Failure.self) { try VialProtocol.decompress(Array(repeating: 0xAB, count: 64)) }
         #expect(throws: VialProtocol.Failure.self) { try VialProtocol.decompress([]) }

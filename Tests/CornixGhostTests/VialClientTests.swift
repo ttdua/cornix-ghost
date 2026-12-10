@@ -1,3 +1,4 @@
+import Compression
 import Foundation
 import Testing
 @testable import CornixGhost
@@ -73,6 +74,31 @@ import Testing
             _ = try await VialClient(device: device).readLayout(uid: Fixtures.uid)
         }
         #expect(device.sent.count == 1, "no block read after an oversized size")
+    }
+
+    @Test func keymapSizeOverflowSafe() throws {
+        #expect(try VialClient.keymapSize(layers: 10, rows: 8, cols: 7) == 1120)
+        #expect(throws: VialProtocol.Failure.outOfRange) { try VialClient.keymapSize(layers: 255, rows: 255, cols: 255) }
+        #expect(throws: VialProtocol.Failure.outOfRange) { try VialClient.keymapSize(layers: 2, rows: Int.max, cols: Int.max) }
+    }
+
+    @Test func hugeRowsRejected() async throws {
+        let json = #"{"matrix":{"rows":100000,"cols":7},"layouts":{"keymap":[["0,0"]]}}"#
+        let xz = try xzCompressed(Data(json.utf8))
+        let device = FakeVialDevice(definitionXZ: xz, keymap: Data(), layers: 10)
+        await #expect(throws: VialProtocol.Failure.badDefinition) {
+            _ = try await VialClient(device: device).readLayout(uid: Fixtures.uid)
+        }
+        #expect(!device.sent.contains { $0[0] == 0x12 }, "no keymap read for a rejected matrix")
+    }
+
+    /// Compresses to an xz stream (`COMPRESSION_LZMA`), the format the keyboard serves.
+    private func xzCompressed(_ data: Data) throws -> Data {
+        let input = [UInt8](data)
+        var output = [UInt8](repeating: 0, count: input.count + 1024)
+        let count = compression_encode_buffer(&output, output.count, input, input.count, nil, COMPRESSION_LZMA)
+        try #require(count > 0)
+        return Data(output.prefix(count))
     }
 
     @Test func zeroLayersRejected() async throws {

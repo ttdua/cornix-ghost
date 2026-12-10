@@ -17,22 +17,26 @@
 |---|---|---|---|
 | `VialProtocol` | new | `enum` of static pure funcs: `keyboardIDCommand()`, `definitionSizeCommand()`, `definitionBlockCommand(_ n: UInt32)`, `layerCountCommand()`, `keymapReadCommand(offset: Int, length: Int)` → `[UInt8]` (32 B); `parseKeyboardID(_:) throws -> (version: Int, uid: String)`; `parseDefinitionSize(_:) throws -> Int`; `parseLayerCount(_:) throws -> Int` (reply byte 1); `matrixSize(definition: Data) throws -> (rows: Int, cols: Int)`; `chunks(total:size:) -> [(offset: Int, length: Int)]` (keymap chunking owner); `assembleDefinition(blocks:size:) -> [UInt8]`; `decompress(_:) throws -> Data` | no |
 | `VialDevice` | new | `protocol VialDevice: Sendable { func exchange(_ report: [UInt8], timeout: Duration) async throws -> [UInt8] }` | no |
-| `VialTransportError` | new | `enum: timeout, unplugged, openFailed(IOReturn)` | no |
+| `VialTransportError` | new | `enum: timeout, unplugged, openFailed(IOReturn), writeFailed(IOReturn)` | no |
 | `VialDescriptor` | new | `struct { id: String; product: String; transport: ConnectionKind; uid: String? }` | no |
 | `ConnectionKind` | new | `enum: usb, bluetooth` | no |
 | `VialTransport` | new | `final class`, `VialDevice`; `init(queue:)`, `onEvent: (VialTransportEvent) -> Void` (`attached(VialDescriptor)`, `detached(id)`), `open(id) throws`, `close()` | no |
 | `VialTransportEvent` | new | `enum: attached(VialDescriptor), detached(id: String)` | no |
 | `SessionUpdate` | new | `enum: state(ConnectionState), layout(VialLayout)` | no |
-| `ExchangeGate` | new | serial one-in-flight gate with timeout and stale-reply discard, used by `VialTransport` and `FakeVialDevice`; `func run<T>(timeout:, send:) async throws -> T` | no |
+| `ExchangeGate` | new | serial one-in-flight gate with timeout and stale-reply discard, used by `VialTransport` and `FakeVialDevice`; `init(queue:)`; `func run(timeout: Duration, send: () throws -> Void, accepts: ([UInt8]) -> Bool) async throws -> [UInt8]`; `deliver(_:)`, `failAll(_:)` on the queue; post-timeout quarantine `min(timeout, 250 ms)` | no |
 | `WorkspaceEntropyWatcher` | new | `EntropyWatcher` over `NSWorkspace`, bundle `com.ergohaven.entropy` | no |
-| `VialClient` | new | `struct(device: VialDevice)`; `identify() async throws -> String` (uid), `readLayout(uid:) async throws -> VialLayout` | no |
+| `VialClient` | new | `struct`, `init(device: VialDevice, timeout: Duration = .milliseconds(500))`; `identify() async throws -> String` (uid), `readLayout(uid:) async throws -> VialLayout` | no |
 | `ConnectionState` | new | `enum: notConnected, usb, bluetooth, pausedForEntropy` | no |
 | `DeviceChoice.pick(_:lastUsed:)` | new | `([VialDescriptor], lastUsed: String?) -> VialDescriptor?` | no |
-| `VialDeviceSource` | new | `protocol { var onEvent: ((VialTransportEvent) -> Void)? { get set }; func open(id: String) throws -> VialDevice; func close() }`; `VialTransport` conforms | no |
+| `VialDeviceSource` | new | `protocol: AnyObject { var onEvent: ((VialTransportEvent) -> Void)? { get set }; func open(id: String) throws -> VialDevice; func close() }`; `VialTransport` conforms | no |
 | `EntropyWatcher` | new | `protocol { var isRunning: Bool { get }; var onChange: ((Bool) -> Void)? { get set } }` | no |
 | `KeyboardSession` | new | `final class`; `init(devices: VialDeviceSource, cache: LayoutCache, entropy: EntropyWatcher, deliver: @escaping @MainActor (SessionUpdate) -> Void)`; `reload()`; `SessionUpdate`: `.state(ConnectionState)`, `.layout(VialLayout)` | no |
 | `LayoutCache.date(uid:)` | new | `func date(uid: String) -> Date?` | no |
 | `Settings.hideWhenUnplugged` | new | `@Published var Bool`, UserDefaults key `hideWhenUnplugged`, default `false` | no |
+
+### Contract deviations (internal)
+
+Found in Task 2 and folded into the rows above: `ExchangeGate.run` takes an `accepts` matcher and returns the reply bytes (echo matching for `11`/`12` needs it); `VialTransportError.writeFailed` for a failed `IOHIDDeviceSetReport`; `VialDeviceSource` is class-bound so `onEvent` is settable (setting it replays `.attached` for present devices); `VialClient` takes a per-exchange timeout. `VialDescriptor.id` is the IORegistry entry ID. `VialTransport` lives for the app's lifetime.
 
 ---
 
