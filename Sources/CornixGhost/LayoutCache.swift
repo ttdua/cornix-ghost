@@ -34,6 +34,27 @@ struct LayoutCache {
         try Data(layout.uid.utf8).write(to: lastUsedFile, options: .atomic)
     }
 
+    /// Saves only when no layout is stored for the UID or the stored one differs. An unchanged layout keeps its file
+    /// (and modification date) and only rewrites `last-used` when it points elsewhere. Returns whether the layout was written.
+    @discardableResult
+    func saveIfChanged(_ layout: VialLayout) throws -> Bool {
+        guard Self.isValidUID(layout.uid) else { throw LayoutCacheError.invalidUID(layout.uid) }
+        guard load(uid: layout.uid) != layout else {
+            if lastUsed()?.uid != layout.uid {
+                try Data(layout.uid.utf8).write(to: lastUsedFile, options: .atomic)
+            }
+            return false
+        }
+        try save(layout)
+        return true
+    }
+
+    /// Modification time of the stored layout file, or nil for an invalid UID or a missing file.
+    func date(uid: String) -> Date? {
+        guard Self.isValidUID(uid) else { return nil }
+        return try? FileManager.default.attributesOfItem(atPath: layoutURL(uid: uid).path)[.modificationDate] as? Date
+    }
+
     /// Returns nil for an invalid UID, a missing file, or a file that does not decode to that UID.
     func load(uid: String) -> VialLayout? {
         guard Self.isValidUID(uid),

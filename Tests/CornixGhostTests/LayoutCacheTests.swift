@@ -79,6 +79,95 @@ import Testing
         #expect(LayoutCache(directory: missingDir).lastUsed() == nil)
     }
 
+    /// Same UID as `layout`, different contents.
+    private func changed(_ layout: VialLayout) -> VialLayout {
+        VialLayout(
+            uid: layout.uid,
+            name: layout.name + " edited",
+            firmware: layout.firmware,
+            rows: layout.rows,
+            cols: layout.cols,
+            keymap: layout.keymap,
+            customKeycodes: layout.customKeycodes,
+            kle: layout.kle
+        )
+    }
+
+    @Test func dateOfStoredLayout() throws {
+        try withTempDirectory { dir in
+            let cache = LayoutCache(directory: dir)
+            let layout = try fixtureLayout()
+            #expect(cache.date(uid: layout.uid) == nil)
+            try cache.save(layout)
+            let date = try #require(cache.date(uid: layout.uid))
+            #expect(abs(date.timeIntervalSinceNow) < 1)
+        }
+    }
+
+    @Test func dateNilForInvalidUID() throws {
+        try withTempDirectory { dir in
+            let cache = LayoutCache(directory: dir)
+            try cache.save(try fixtureLayout())
+            #expect(cache.date(uid: "../\(Fixtures.uid)") == nil)
+        }
+    }
+
+    @Test func saveIfChangedUnchangedKeepsFile() throws {
+        try withTempDirectory { dir in
+            let cache = LayoutCache(directory: dir)
+            let layout = try fixtureLayout()
+            try cache.save(layout)
+            let file = dir.appendingPathComponent("layouts/\(layout.uid).json")
+            let old = Date(timeIntervalSince1970: 1_000_000)
+            try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: file.path)
+
+            #expect(try cache.saveIfChanged(layout) == false)
+            #expect(cache.date(uid: layout.uid) == old)
+        }
+    }
+
+    @Test func saveIfChangedUnchangedRestoresLastUsed() throws {
+        try withTempDirectory { dir in
+            let cache = LayoutCache(directory: dir)
+            let first = try fixtureLayout()
+            let second = copy(first, uid: "0123456789abcdef")
+            try cache.save(first)
+            try cache.save(second)
+
+            #expect(try cache.saveIfChanged(first) == false)
+            #expect(cache.lastUsed() == first)
+        }
+    }
+
+    @Test func saveIfChangedChangedSaves() throws {
+        try withTempDirectory { dir in
+            let cache = LayoutCache(directory: dir)
+            let layout = try fixtureLayout()
+            try cache.save(layout)
+            let edited = changed(layout)
+
+            #expect(try cache.saveIfChanged(edited) == true)
+            #expect(cache.load(uid: layout.uid) == edited)
+        }
+    }
+
+    @Test func saveIfChangedAbsentSaves() throws {
+        try withTempDirectory { dir in
+            let cache = LayoutCache(directory: dir)
+            let layout = try fixtureLayout()
+            #expect(try cache.saveIfChanged(layout) == true)
+            #expect(cache.lastUsed() == layout)
+        }
+    }
+
+    @Test func saveIfChangedRejectsInvalidUID() throws {
+        try withTempDirectory { dir in
+            let cache = LayoutCache(directory: dir)
+            let escaping = copy(try fixtureLayout(), uid: "../../x")
+            #expect(throws: (any Error).self) { try cache.saveIfChanged(escaping) }
+        }
+    }
+
 #if DEBUG
     /// Creates `dir/fixture` holding the definition and, when given, the keymap bytes.
     private func writeFixture(in dir: URL, keymap: Data?) throws -> URL {
