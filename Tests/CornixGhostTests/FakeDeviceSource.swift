@@ -15,6 +15,8 @@ final class FakeDeviceSource: VialDeviceSource, @unchecked Sendable {
         self.makeDevice = makeDevice
     }
 
+    /// Devices opened so far, in order.
+    var opened: [FakeVialDevice] { lock.withLock { devices } }
     var openCount: Int { lock.withLock { opens } }
     var closeCount: Int { lock.withLock { closes } }
     /// Every report sent to every device opened so far.

@@ -30,12 +30,13 @@ final class KeyboardSession: @unchecked Sendable {
     func start() {
         let (stream, continuation) = AsyncStream<SessionEvent>.makeStream()
         lock.withLock { events = continuation }
+        // Handlers first, so no change between reading `isRunning` in `.start` and now is lost.
+        entropy.onChange = { continuation.yield(.entropy($0)) }
         continuation.yield(.start)
         Task.detached { [core] in
             for await event in stream { await core.handle(event) }
             await core.shutdown()
         }
-        entropy.onChange = { continuation.yield(.entropy($0)) }
         // Setting the handler replays `.attached` for boards already present (on the transport's queue).
         devices.onEvent = { continuation.yield(.device($0)) }
     }
@@ -46,28 +47,40 @@ final class KeyboardSession: @unchecked Sendable {
     func stop() {
         entropy.onChange = nil
         devices.onEvent = nil
-        lock.withLock { events }?.finish()
-        lock.withLock { events = nil }
+        lock.withLock { () -> AsyncStream<SessionEvent>.Continuation? in
+            defer { events = nil }
+            return events
+        }?.finish()
     }
 
-    /// Returns once every event sent so far was handled and any running read finished (test hook).
+    #if DEBUG
+    /// Test-only: returns once every event sent so far was handled, without waiting for a running read.
+    func flush() async {
+        await withCheckedContinuation { continuation in
+            if lock.withLock({ events })?.yield(.flush(continuation)) == nil { continuation.resume() }
+        }
+    }
+
+    /// Test-only: returns once every event sent so far was handled and any running read finished.
     func settle() async {
         await withCheckedContinuation { continuation in
             if lock.withLock({ events })?.yield(.barrier(continuation)) == nil { continuation.resume() }
         }
     }
+    #endif
 
     private func send(_ event: SessionEvent) {
         lock.withLock { events }?.yield(event)
     }
 }
 
-private enum SessionEvent: @unchecked Sendable {
+private enum SessionEvent: Sendable {
     case start
     case device(VialTransportEvent)
     case entropy(Bool)
     case reload
     case barrier(CheckedContinuation<Void, Never>)
+    case flush(CheckedContinuation<Void, Never>)
 }
 
 /// The state machine. Every mutation happens here, so events and job results are serialized.
@@ -76,7 +89,10 @@ private actor SessionCore {
         let descriptor: VialDescriptor
         let device: VialDevice
         var uid: String?
-        var saveable = false
+        /// Only Cornix boards are cached; others are shown and forgotten.
+        var cacheable = false
+        /// Whether a saved layout becomes the last-used one (see `identified`).
+        var marksLastUsed = false
     }
 
     private let devices: VialDeviceSource
@@ -114,7 +130,7 @@ private actor SessionCore {
         case .device(.detached(let id)):
             attached.removeAll { $0.id == id }
             knownUIDs[id] = nil
-            if connection?.descriptor.id == id { closeConnection() }
+            if connection?.descriptor.id == id { await closeConnection() }
             await evaluate()
         case .entropy(let running):
             guard running != entropyRunning else { return }
@@ -125,18 +141,20 @@ private actor SessionCore {
         case .barrier(let continuation):
             await job?.value
             continuation.resume()
+        case .flush(let continuation):
+            continuation.resume()
         }
     }
 
-    func shutdown() {
-        closeConnection()
+    func shutdown() async {
+        await closeConnection()
     }
 
     // MARK: Connection
 
     private func evaluate() async {
         if entropyRunning {
-            closeConnection()
+            await closeConnection()
             await setState(.pausedForEntropy)
             return
         }
@@ -145,8 +163,8 @@ private actor SessionCore {
             VialDescriptor(id: descriptor.id, product: descriptor.product, transport: descriptor.transport,
                            uid: knownUIDs[descriptor.id])
         }
-        guard let pick = DeviceChoice.pick(candidates, lastUsed: cache.lastUsed()?.uid) else {
-            closeConnection()
+        guard let pick = DeviceChoice.pick(candidates, lastUsed: cache.lastUsedUID()) else {
+            await closeConnection()
             await setState(.notConnected)
             return
         }
@@ -158,7 +176,7 @@ private actor SessionCore {
     }
 
     private func connect(_ descriptor: VialDescriptor) async {
-        closeConnection()
+        await closeConnection()
         let device: VialDevice
         do { device = try devices.open(id: descriptor.id) } catch {
             await setState(.notConnected)
@@ -169,14 +187,15 @@ private actor SessionCore {
         startJob(device: device, knownUID: nil)
     }
 
-    private func closeConnection() {
+    /// Closing a board that is not cached (not a Cornix) brings the last-used layout back.
+    private func closeConnection() async {
         generation += 1
         job?.cancel()
         job = nil
-        if connection != nil {
-            connection = nil
-            devices.close()
-        }
+        guard let closed = connection else { return }
+        connection = nil
+        devices.close()
+        if !closed.cacheable, let remembered = cache.lastUsed() { await show(remembered) }
     }
 
     private func reload() {
@@ -212,7 +231,12 @@ private actor SessionCore {
     private func identified(_ uid: String, generation: Int) async -> Bool {
         guard generation == self.generation, var current = connection else { return false }
         current.uid = uid
-        current.saveable = DeviceChoice.isCornix(current.descriptor) || cache.lastUsed()?.uid == uid
+        // Last-used moves only when it is unambiguous: this is the only Cornix attached, it already is the
+        // last-used one, or nothing is last used yet. Otherwise the layout is cached without touching `last-used`.
+        let lastUsed = cache.lastUsedUID()
+        current.cacheable = DeviceChoice.isCornix(current.descriptor)
+        current.marksLastUsed = current.cacheable
+            && (attached.filter(DeviceChoice.isCornix).count == 1 || lastUsed == nil || lastUsed == uid)
         connection = current
         knownUIDs[current.descriptor.id] = uid
         if let cached = cache.load(uid: uid) { await show(cached) }
@@ -221,8 +245,7 @@ private actor SessionCore {
 
     private func finished(_ layout: VialLayout, generation: Int) async {
         guard generation == self.generation, let current = connection else { return }
-        // A board that is neither Cornix nor the last-used one is shown but never cached (the cache marks last-used).
-        if current.saveable { _ = try? cache.saveIfChanged(layout) }
+        if current.cacheable { _ = try? cache.saveIfChanged(layout, markLastUsed: current.marksLastUsed) }
         await show(layout)
     }
 

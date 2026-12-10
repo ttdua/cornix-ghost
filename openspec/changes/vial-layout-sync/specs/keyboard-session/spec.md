@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Device choice
-`KeyboardSession` SHALL pick among attached Vial devices by this order: (1) the one whose UID is the last-used UID, (2) one whose product contains "Cornix", (3) any other Vial board, shown as connected with its layout not saved as last used, (4) none. A lower choice MUST be used only when no higher one is attached.
+`KeyboardSession` SHALL pick among attached Vial devices by this order: (1) the one whose UID is the last-used UID, (2) one whose product contains "Cornix", (3) any other Vial board, shown as connected with its layout not saved as last used, (4) none. A lower choice MUST be used only when no higher one is attached. A Cornix SHALL become last used only when it is the only Cornix attached, already is last used, or none is; otherwise last used MUST NOT change. Closing an uncached board MUST show the last-used layout again.
 
 #### Scenario: Last used wins
 - **WHEN** two Vial devices are attached and one has the last-used UID
@@ -14,6 +14,10 @@
 #### Scenario: Other board only
 - **WHEN** only a non-Cornix Vial board is attached
 - **THEN** it is chosen but not recorded as last used
+
+#### Scenario: Several Cornix keep last used
+- **WHEN** two Cornix are attached and a different UID is last used
+- **THEN** the first is shown and its layout cached, and the last-used UID does not change
 
 ### Requirement: Refresh on connect
 On every connect and reconnect the session SHALL identify the keyboard, show the cached layout for its UID at once if one exists, then read the layout in the background and replace and redraw only if it differs from the cache. A failed read MUST leave the shown layout unchanged.

@@ -139,6 +139,31 @@ import Testing
         }
     }
 
+    @Test func saveWithoutMarkingKeepsLastUsed() throws {
+        try withTempDirectory { dir in
+            let cache = LayoutCache(directory: dir)
+            let first = try fixtureLayout()
+            let second = copy(first, uid: "0123456789abcdef")
+            try cache.save(first)
+            #expect(try cache.saveIfChanged(second, markLastUsed: false))
+            #expect(cache.lastUsedUID() == first.uid)
+            #expect(cache.load(uid: second.uid) == second)
+            #expect(try cache.saveIfChanged(second, markLastUsed: false) == false)
+            #expect(cache.lastUsedUID() == first.uid)
+        }
+    }
+
+    @Test func lastUsedUIDReadsOnlyTheFile() throws {
+        try withTempDirectory { dir in
+            let cache = LayoutCache(directory: dir)
+            #expect(cache.lastUsedUID() == nil)
+            try cache.save(try fixtureLayout())
+            #expect(cache.lastUsedUID() == Fixtures.uid)
+            try Data("../x".utf8).write(to: dir.appendingPathComponent("last-used"))
+            #expect(cache.lastUsedUID() == nil)
+        }
+    }
+
     @Test func saveIfChangedChangedSaves() throws {
         try withTempDirectory { dir in
             let cache = LayoutCache(directory: dir)

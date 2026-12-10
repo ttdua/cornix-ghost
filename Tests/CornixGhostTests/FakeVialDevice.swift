@@ -9,6 +9,8 @@ final class FakeVialDevice: VialDevice, @unchecked Sendable {
         case silent(at: Int)
         /// Unplug while request `n` is pending.
         case unplug(at: Int)
+        /// Hold the reply to request `n` until `release()`; `waitUntilBlocked()` returns once it is held.
+        case block(at: Int)
     }
 
     static let fixtureIDReply: [UInt8] = [0x06, 0, 0, 0, 0xb9, 0xbc, 0x09, 0xb2, 0x9d, 0x37, 0x4c, 0xea]
@@ -20,6 +22,8 @@ final class FakeVialDevice: VialDevice, @unchecked Sendable {
     private let layers: Int
     private let fault: Fault?
     private var sentReports: [[UInt8]] = []
+    private var held: [UInt8]?
+    private var blockedWaiters: [CheckedContinuation<Void, Never>] = []
 
     init(definitionXZ: Data, keymap: Data, layers: Int, fault: Fault? = nil) {
         gate = ExchangeGate(queue: queue)
@@ -46,11 +50,34 @@ final class FakeVialDevice: VialDevice, @unchecked Sendable {
                 return
             case .unplug(at: index)?:
                 queue.async { self.gate.failAll(VialTransportError.unplugged) }
+            case .block(at: index)?:
+                held = self.reply(to: report)
+                let waiters = blockedWaiters
+                blockedWaiters = []
+                waiters.forEach { $0.resume() }
             default:
                 let reply = self.reply(to: report)
                 queue.async { self.gate.deliver(reply) }
             }
         }, accepts: { VialReplyMatch.isReply($0, to: report) })
+    }
+
+    /// Suspends until the `.block` request has been sent.
+    func waitUntilBlocked() async {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                if self.held != nil { continuation.resume() } else { self.blockedWaiters.append(continuation) }
+            }
+        }
+    }
+
+    /// Delivers the held reply; later requests are answered normally.
+    func release() {
+        queue.async {
+            guard let reply = self.held else { return }
+            self.held = nil
+            self.gate.deliver(reply)
+        }
     }
 
     private func reply(to report: [UInt8]) -> [UInt8] {

@@ -25,27 +25,31 @@ struct LayoutCache {
 
     /// Writes the layout and marks it as last used. Writes are atomic, so a crash never leaves a half-written file.
     func save(_ layout: VialLayout) throws {
+        try save(layout, markLastUsed: true)
+    }
+
+    private func save(_ layout: VialLayout, markLastUsed: Bool) throws {
         guard Self.isValidUID(layout.uid) else { throw LayoutCacheError.invalidUID(layout.uid) }
         try FileManager.default.createDirectory(at: layoutsDirectory, withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         let data = try encoder.encode(layout)
         try data.write(to: layoutURL(uid: layout.uid), options: .atomic)
-        try Data(layout.uid.utf8).write(to: lastUsedFile, options: .atomic)
+        if markLastUsed { try Data(layout.uid.utf8).write(to: lastUsedFile, options: .atomic) }
     }
 
     /// Saves only when no layout is stored for the UID or the stored one differs. An unchanged layout keeps its file
     /// (and modification date) and only rewrites `last-used` when it points elsewhere. Returns whether the layout was written.
     @discardableResult
-    func saveIfChanged(_ layout: VialLayout) throws -> Bool {
+    func saveIfChanged(_ layout: VialLayout, markLastUsed: Bool = true) throws -> Bool {
         guard Self.isValidUID(layout.uid) else { throw LayoutCacheError.invalidUID(layout.uid) }
         guard load(uid: layout.uid) != layout else {
-            if lastUsed()?.uid != layout.uid {
+            if markLastUsed, lastUsedUID() != layout.uid {
                 try Data(layout.uid.utf8).write(to: lastUsedFile, options: .atomic)
             }
             return false
         }
-        try save(layout)
+        try save(layout, markLastUsed: markLastUsed)
         return true
     }
 
@@ -63,6 +67,13 @@ struct LayoutCache {
               layout.uid == uid
         else { return nil }
         return layout
+    }
+
+    /// The UID in `last-used`, read without loading the layout; nil when the file is missing or not a valid UID.
+    func lastUsedUID() -> String? {
+        guard let text = try? String(contentsOf: lastUsedFile, encoding: .utf8) else { return nil }
+        let uid = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return Self.isValidUID(uid) ? uid : nil
     }
 
     func lastUsed() -> VialLayout? {

@@ -142,6 +142,7 @@ Files: create `Sources/CornixGhost/LayoutDateFormatter.swift`, `Tests/CornixGhos
 - Failed chunk → `VialClientTests.failedChunkNoPartial`
 - Command set → `VialClientTests.onlyReadCommands`
 - Last used wins / Cornix preferred / Other board only → `DeviceChoiceTests`, `KeyboardSessionTests.otherBoardNotSaved`
+- Several Cornix keep last used → `KeyboardSessionTests.severalCornixKeepLastUsed`, `LayoutCacheTests.saveWithoutMarkingKeepsLastUsed`
 - Cache then refresh → `KeyboardSessionTests.cacheThenNoRewrite`
 - Changed layout → `KeyboardSessionTests.changedLayoutSaved`
 - Read fails → `KeyboardSessionTests.readFailureKeepsLayout`

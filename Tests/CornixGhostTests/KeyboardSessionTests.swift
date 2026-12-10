@@ -199,4 +199,139 @@ private final class Recorder {
         #expect(source.sentCount == sent)
         #expect(recorder.updates.count == updates)
     }
+
+    // MARK: Races (a FakeVialDevice holds one reply until the test releases it)
+
+    /// Opens a device that blocks at request `index` on the first open; later opens are normal.
+    private func blockFirstDevice(at index: Int) {
+        var first = true
+        source.setDevice {
+            defer { first = false }
+            return try FakeVialDevice.cornix(fault: first ? .block(at: index) : nil)
+        }
+    }
+
+    private func blockedDevice() async -> FakeVialDevice {
+        for _ in 0..<400 where source.openCount == 0 { try? await Task.sleep(for: .milliseconds(5)) }
+        let device = source.opened[0]
+        await device.waitUntilBlocked()
+        return device
+    }
+
+    /// Lets a cancelled job that was released finish; it must deliver and save nothing.
+    private func letStaleJobEnd() async { try? await Task.sleep(for: .milliseconds(100)) }
+
+    private func otherUIDLayout() throws -> VialLayout {
+        let base = try fixtureLayout()
+        return VialLayout(uid: "0123456789abcdef", name: base.name, firmware: base.firmware, rows: base.rows, cols: base.cols,
+                          keymap: base.keymap, customKeycodes: base.customKeycodes, kle: base.kle)
+    }
+
+    @Test func entropyLaunchMidRead() async throws {
+        blockFirstDevice(at: 1)
+        let session = makeSession()
+        session.start()
+        source.plug()
+        let device = await blockedDevice()
+        entropy.set(true)
+        await session.flush()
+        device.release()
+        await letStaleJobEnd()
+        await session.settle()
+        #expect(recorder.layouts.isEmpty)
+        #expect(cache.lastUsedUID() == nil)
+        #expect(source.closeCount == 1)
+        #expect(recorder.states.last == .pausedForEntropy)
+    }
+
+    @Test func unplugMidRead() async throws {
+        blockFirstDevice(at: 1)
+        let session = makeSession()
+        session.start()
+        source.plug()
+        let device = await blockedDevice()
+        source.unplug()
+        await session.flush()
+        device.release()
+        await letStaleJobEnd()
+        await session.settle()
+        #expect(recorder.layouts.isEmpty)
+        #expect(cache.lastUsedUID() == nil)
+        #expect(source.closeCount == 1)
+        #expect(recorder.states.last == .notConnected)
+    }
+
+    @Test func reloadWhileJobRuns() async throws {
+        blockFirstDevice(at: 1)
+        let session = makeSession()
+        session.start()
+        source.plug()
+        let device = await blockedDevice()
+        session.reload()
+        await session.flush()
+        device.release()
+        await session.settle()
+        #expect(recorder.layouts == [try fixtureLayout()])
+        #expect(cache.lastUsed() == (try fixtureLayout()))
+        #expect(recorder.states == [.notConnected, .usb])
+    }
+
+    @Test func cornixReplacesOtherBoard() async throws {
+        let session = makeSession()
+        session.start()
+        source.plug(id: "1", product: "Some Keeb")
+        await session.settle()
+        #expect(cache.lastUsedUID() == nil)
+        source.plug(id: "2", product: "Cornix LP")
+        await session.settle()
+        #expect(source.openCount == 2)
+        #expect(source.closeCount == 1)
+        #expect(cache.lastUsed() == (try fixtureLayout()))
+    }
+
+    @Test func closingOtherBoardRestoresLastUsed() async throws {
+        let remembered = try otherUIDLayout()
+        try cache.save(remembered)
+        let session = makeSession()
+        session.start()
+        source.plug(product: "Some Keeb")
+        await session.settle()
+        #expect(recorder.layouts.last == (try fixtureLayout()))
+        source.unplug()
+        await session.settle()
+        #expect(recorder.layouts.last == remembered)
+        #expect(cache.lastUsedUID() == remembered.uid)
+    }
+
+    @Test func severalCornixKeepLastUsed() async throws {
+        let remembered = try otherUIDLayout()
+        try cache.save(remembered)
+        blockFirstDevice(at: 0)
+        let session = makeSession()
+        session.start()
+        source.plug(id: "1")
+        let device = await blockedDevice()
+        source.plug(id: "2")
+        await session.flush() // both boards are attached before the first identify returns
+        device.release()
+        await session.settle()
+        #expect(cache.lastUsedUID() == remembered.uid)
+        #expect(cache.load(uid: Fixtures.uid) == (try fixtureLayout()))
+        #expect(recorder.layouts.last == (try fixtureLayout()))
+    }
+
+    @Test func knownUIDKeepsConnection() async throws {
+        let session = makeSession()
+        session.start()
+        source.plug(id: "1")
+        await session.settle()
+        #expect(cache.lastUsedUID() == Fixtures.uid)
+        source.plug(id: "2") // same UID is now last used and known for board 1: no switch
+        await session.settle()
+        #expect(source.openCount == 1)
+        source.unplug(id: "1")
+        await session.settle()
+        #expect(source.openCount == 2)
+        #expect(recorder.states.last == .usb)
+    }
 }
