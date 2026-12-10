@@ -118,23 +118,6 @@ enum HotkeyAction: String, CaseIterable, Codable {
     var hotkeyID: UInt32 { UInt32((Self.allCases.firstIndex(of: self) ?? 0) + 1) }
 }
 
-/// The show/hide shortcut used to be picked from these. Only read to carry an old choice over.
-enum HotkeyPreset: String {
-    case controlOptionCommandG, optionCommandG, controlOptionSpace, hyperG, mehG, f19, off
-
-    var shortcut: Shortcut? {
-        switch self {
-        case .controlOptionCommandG: return HotkeyAction.toggleGhost.defaultShortcut
-        case .optionCommandG: return Shortcut(keyCode: UInt32(kVK_ANSI_G), modifiers: UInt32(optionKey | cmdKey), keyName: "G")
-        case .controlOptionSpace: return Shortcut(keyCode: UInt32(kVK_Space), modifiers: UInt32(controlKey | optionKey), keyName: "Space")
-        case .hyperG: return .hyper(kVK_ANSI_G, "G")
-        case .mehG: return Shortcut(keyCode: UInt32(kVK_ANSI_G), modifiers: Hyper.meh, keyName: "G")
-        case .f19: return Shortcut(keyCode: UInt32(kVK_F19), modifiers: 0, keyName: "F19")
-        case .off: return nil
-        }
-    }
-}
-
 /// System-wide shortcuts through Carbon's RegisterEventHotKey (no permissions needed).
 /// Reports both press and release so the show/hide shortcut can tell a tap from a hold.
 final class HotkeyManager {
@@ -142,7 +125,7 @@ final class HotkeyManager {
     /// Shortcuts another app already holds, so the Shortcuts window can say so.
     private(set) var failed: Set<HotkeyAction> = []
 
-    private static let signature = OSType(0x5647_4854) // 'VGHT'
+    private static let signature = OSType(0x4347_4854) // 'CGHT'
     private var refs: [UInt32: EventHotKeyRef] = [:]
     private var handlerRef: EventHandlerRef?
 

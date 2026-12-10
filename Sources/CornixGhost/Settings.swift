@@ -25,10 +25,7 @@ final class Settings: ObservableObject {
         static let scale = "scale"
         static let ghostVisible = "ghostVisible"
         static let displayMode = "displayMode"
-        static let hotkey = "hotkey" // old single show/hide preset, read once to carry it over
         static let shortcuts = "shortcuts"
-        static let windowOrigin = "windowOrigin"
-        static let hudOrigin = "hudOrigin"
         static let placement = "placement"
         static let hudPlacement = "hudPlacement"
         static let screenID = "screenID"
@@ -57,8 +54,6 @@ final class Settings: ObservableObject {
                 guard let action = HotkeyAction(rawValue: raw) else { continue }
                 result[action] = shortcut
             }
-        } else if let raw = defaults.string(forKey: Key.hotkey), let preset = HotkeyPreset(rawValue: raw) {
-            result[.toggleGhost] = preset.shortcut // keep the show/hide hotkey picked before shortcuts were editable
         }
         return result
     }
@@ -68,26 +63,13 @@ final class Settings: ObservableObject {
         if let data = try? JSONEncoder().encode(saved) { defaults.set(data, forKey: Key.shortcuts) }
     }
 
-    /// Where the keyboard ghost sat before placements (0.7.1 and older): screen coordinates.
-    /// Read once to carry the position over, then removed.
-    var windowOrigin: CGPoint? {
-        get { point(forKey: Key.windowOrigin) }
-        set { setPoint(newValue, forKey: Key.windowOrigin) }
-    }
-
-    /// The same for the HUD.
-    var hudOrigin: CGPoint? {
-        get { point(forKey: Key.hudOrigin) }
-        set { setPoint(newValue, forKey: Key.hudOrigin) }
-    }
-
-    /// Where the keyboard ghost sits on its screen; nil until it is placed.
+    /// Where the ghost sits on its screen; nil until it is placed.
     var placement: Placement? {
         get { placement(forKey: Key.placement) }
         set { setPlacement(newValue, forKey: Key.placement) }
     }
 
-    /// Where the HUD sits; it has its own place, so switching modes doesn't move the keyboard ghost.
+    /// Where the HUD sits; it has its own place, so switching modes doesn't move the ghost.
     var hudPlacement: Placement? {
         get { placement(forKey: Key.hudPlacement) }
         set { setPlacement(newValue, forKey: Key.hudPlacement) }
@@ -115,19 +97,6 @@ final class Settings: ObservableObject {
     private func setPlacement(_ placement: Placement?, forKey key: String) {
         if let placement {
             defaults.set(["anchor": placement.anchor.rawValue, "marginX": placement.marginX, "marginY": placement.marginY], forKey: key)
-        } else {
-            defaults.removeObject(forKey: key)
-        }
-    }
-
-    private func point(forKey key: String) -> CGPoint? {
-        guard let a = defaults.array(forKey: key) as? [Double], a.count == 2 else { return nil }
-        return CGPoint(x: a[0], y: a[1])
-    }
-
-    private func setPoint(_ p: CGPoint?, forKey key: String) {
-        if let p {
-            defaults.set([Double(p.x), Double(p.y)], forKey: key)
         } else {
             defaults.removeObject(forKey: key)
         }

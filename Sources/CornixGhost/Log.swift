@@ -1,8 +1,8 @@
 import Foundation
 
-/// Tiny stderr logger. Run with `VG_DEBUG=1` to see HID traffic and layout loading.
+/// Tiny stderr logger. Run with `CG_DEBUG=1` to see placement and hotkey diagnostics.
 enum Log {
-    static let enabled = ProcessInfo.processInfo.environment["VG_DEBUG"] != nil
+    static let enabled = ProcessInfo.processInfo.environment["CG_DEBUG"] != nil
 
     private static let clock: DateFormatter = {
         let f = DateFormatter()

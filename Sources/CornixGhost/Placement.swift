@@ -55,7 +55,7 @@ struct Placement: Equatable {
     var marginX: Double
     var marginY: Double
 
-    /// Where the keyboard ghost sits until it is moved.
+    /// Where the ghost sits until it is moved.
     static let ghostDefault = Placement(anchor: .bottom, marginX: 0, marginY: 40)
     /// Where the HUD sits until it is moved.
     static let hudDefault = Placement(anchor: .bottom, marginX: 0, marginY: 60)

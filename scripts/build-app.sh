@@ -16,7 +16,9 @@ for arch in arm64 x86_64; do
   swift build -c release --triple "$arch-apple-macosx"
   SLICES+=("$(swift build -c release --triple "$arch-apple-macosx" --show-bin-path)/CornixGhost")
 done
-UNIVERSAL="$(mktemp -d)/CornixGhost"
+WORK_DIR="$(mktemp -d)"
+trap 'rm -rf "$WORK_DIR"' EXIT
+UNIVERSAL="$WORK_DIR/CornixGhost"
 lipo -create "${SLICES[@]}" -output "$UNIVERSAL"
 
 APP="build/Cornix Ghost.app"
@@ -24,7 +26,11 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$UNIVERSAL" "$APP/Contents/MacOS/CornixGhost"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
-[[ -f Resources/AppIcon.icns ]] && cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+if [[ ! -f Resources/AppIcon.icns ]]; then
+  echo "error: Resources/AppIcon.icns is missing; run scripts/render-icon.sh first" >&2
+  exit 1
+fi
+cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$APP/Contents/Info.plist"

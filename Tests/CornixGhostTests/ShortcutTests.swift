@@ -39,12 +39,4 @@ import Testing
         let back = try JSONDecoder().decode([String: Shortcut].self, from: JSONEncoder().encode(shortcuts))
         #expect(back == shortcuts)
     }
-
-    @Test func oldPresetsStillResolve() {
-        #expect(HotkeyPreset.controlOptionCommandG.shortcut == HotkeyAction.toggleGhost.defaultShortcut)
-        #expect(HotkeyPreset(rawValue: "hyperG")?.shortcut?.title == "Hyper G")
-        #expect(HotkeyPreset(rawValue: "f19")?.shortcut?.modifiers == 0)
-        #expect(HotkeyPreset.off.shortcut == nil)
-        #expect(HotkeyPreset(rawValue: "somethingElse") == nil)
-    }
 }

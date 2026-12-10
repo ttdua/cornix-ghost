@@ -125,7 +125,7 @@ final class OverlayController: NSObject {
     private let host: NSHostingView<GhostView>
     private let dragView = DragCatcherView()
     private var bag = Set<AnyCancellable>()
-    /// The HUD and the keyboard ghost are different sizes and each keep their own position.
+    /// The HUD and the ghost are different sizes and each keeps its own position.
     private var showsHUD = false
     /// Set while we move the panel ourselves, so the move isn't taken for the user's.
     private var isPlacing = false
@@ -163,7 +163,6 @@ final class OverlayController: NSObject {
         dragView.onResizeEnded = { [weak self] in self?.resizeStart = nil }
 
         showsHUD = GhostView.showsHUD(model: model, settings: settings)
-        carryOverOldPositions()
         applySize()
         applyVisible(settings.ghostVisible)
 
@@ -199,7 +198,7 @@ final class OverlayController: NSObject {
 
     // MARK: Anchors
 
-    /// Where the window on screen now (the keyboard ghost or the HUD) sits.
+    /// Where the window on screen now (the ghost or the HUD) sits.
     var placement: Placement {
         get { (showsHUD ? settings.hudPlacement : settings.placement) ?? (showsHUD ? .hudDefault : .ghostDefault) }
         set {
@@ -294,31 +293,7 @@ final class OverlayController: NSObject {
         return .nearest(to: local, in: area(of: screen))
     }
 
-    /// Versions up to 0.7.1 saved screen coordinates. Turn them into placements once, so an
-    /// update leaves the ghost where it was.
-    private func carryOverOldPositions() {
-        if settings.placement == nil, let origin = settings.windowOrigin {
-            let size = GhostMetrics(scale: settings.scale).contentSize
-            let frame = NSRect(origin: origin, size: size)
-            if let screen = Self.screen(under: frame) {
-                settings.placement = Self.placement(of: frame, on: screen)
-                if screen != NSScreen.screens.first, settings.screenID == nil {
-                    settings.screenID = Self.id(of: screen)
-                    settings.screenName = screen.localizedName
-                }
-            }
-        }
-        if settings.hudPlacement == nil, let origin = settings.hudOrigin {
-            let frame = NSRect(origin: origin, size: HUDMetrics(scale: settings.scale).contentSize)
-            if let screen = Self.screen(under: frame) {
-                settings.hudPlacement = Self.placement(of: frame, on: screen)
-            }
-        }
-        settings.windowOrigin = nil
-        settings.hudOrigin = nil
-    }
-
-    /// Switch the panel between the keyboard ghost and the HUD: new size, and that one's own position.
+    /// Switch the panel between the ghost and the HUD: new size, and that one's own position.
     private func updatePresentation() {
         let hud = GhostView.showsHUD(model: model, settings: settings)
         guard hud != showsHUD else { return }
@@ -328,7 +303,7 @@ final class OverlayController: NSObject {
         isPlacing = false
         place()
         panel.invalidateCursorRects(for: dragView)
-        Log.debug("Ghost now shows the \(hud ? "HUD" : "keyboard") at \(panel.frame)")
+        Log.debug("Ghost now shows the \(hud ? "HUD" : "panel") at \(panel.frame)")
     }
 
     // MARK: Modes
