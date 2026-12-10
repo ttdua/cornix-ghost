@@ -10,9 +10,9 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 `GhostVisibility`: status text "Paused", `pausedBadgeText(_:)`, reload and placeholder rules for `pausedManually`; tests
-- [ ] 2.2 `GhostView`: paused badge under the layer name
-- [ ] 2.3 `AppDelegate`: Pause / Resume menu item (always enabled) and `isManuallyPaused` toggling `session.setPaused`
+- [x] 2.1 `GhostVisibility`: status text "Paused", `pausedBadgeText(_:)`, reload and placeholder rules for `pausedManually`; tests
+- [x] 2.2 `GhostView`: paused badge under the layer name
+- [x] 2.3 `AppDelegate`: Pause / Resume menu item (always enabled) and `isManuallyPaused` toggling `session.setPaused`
 
 ## 3. Docs
 
