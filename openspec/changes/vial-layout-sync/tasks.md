@@ -16,8 +16,8 @@ Blocked by: 1
 
 Blocked by: none
 
-- [ ] 3.1 `LayoutCache.date(uid:)` from file modification time; save only when changed
-- [ ] 3.2 `Settings.hideWhenUnplugged` (default false)
+- [x] 3.1 `LayoutCache.date(uid:)` from file modification time; save only when changed
+- [x] 3.2 `Settings.hideWhenUnplugged` (default false)
 
 ## 4. Session
 

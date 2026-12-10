@@ -20,7 +20,7 @@ On every connect and reconnect the session SHALL identify the keyboard, show the
 
 #### Scenario: Cache then refresh
 - **WHEN** a keyboard with a cached layout connects and its layout is unchanged
-- **THEN** the cached layout shows immediately, no redraw follows and the cache file is not rewritten
+- **THEN** the cached layout shows immediately, no redraw follows and the layout file is not rewritten
 
 #### Scenario: Changed layout
 - **WHEN** the keyboard's layout differs from the cache

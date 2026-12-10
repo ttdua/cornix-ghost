@@ -38,6 +38,8 @@
 
 Found in Task 2 and folded into the rows above: `ExchangeGate.run` takes an `accepts` matcher and returns the reply bytes (echo matching for `11`/`12` needs it); `VialTransportError.writeFailed` for a failed `IOHIDDeviceSetReport`; `VialDeviceSource` is class-bound so `onEvent` is settable (setting it replays `.attached` for present devices); `VialClient` takes a per-exchange timeout. `VialDescriptor.id` is the IORegistry entry ID. `VialTransport` lives for the app's lifetime.
 
+Found in Task 3: `LayoutCache.saveIfChanged(_:) throws -> Bool` (saves only an absent or different layout; never rewrites an unchanged layout file; repairs `last-used` when it points elsewhere).
+
 ---
 
 ## Task 1: Vial protocol codec — implements 1
