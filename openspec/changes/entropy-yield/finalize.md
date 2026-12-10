@@ -11,7 +11,7 @@
 - **Branch**: `feat/entropy-yield`
 - **Base branch**: `main`
 - **Final state**: `pr-updated`
-- **PR URL**: `N/A (no PR yet; see PR comment)`
+- **PR URL**: `https://github.com/ttdua/cornix-ghost/pull/10`
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## PR comment
 
-- **PR comment status**: `skipped (no PR)`
+- **PR comment status**: `posted`
 
 ---
 
@@ -44,4 +44,4 @@
 
 ## Next step
 
-Open a PR from `feat/entropy-yield` into `main` if none exists. Before merging, run the by-hand acceptance of issue #4 on the real Cornix (open Entropy while the app runs: paused, badge visible, Entropy edits work; quit Entropy: edited keymap within seconds; Pause / Resume). After approval, run `/opsx-archive` on this feature branch, push the archive commits, then merge the PR (`gh pr merge --squash --delete-branch` or GitHub UI).
+Wait for PR #10 code review. Before merging, run the by-hand acceptance of issue #4 on the real Cornix (open Entropy while the app runs: paused, badge visible, Entropy edits work; quit Entropy: edited keymap within seconds; Pause / Resume). After approval, run `/opsx-archive` on this feature branch, push the archive commits, then merge the PR (`gh pr merge --squash --delete-branch` or GitHub UI).
