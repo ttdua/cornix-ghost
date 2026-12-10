@@ -1,7 +1,7 @@
 import Foundation
 
 enum ConnectionState: Equatable, Sendable {
-    case notConnected, usb, bluetooth, pausedForEntropy
+    case notConnected, usb, bluetooth, pausedForEntropy, pausedManually
 }
 
 enum SessionUpdate: Equatable, Sendable {
@@ -21,10 +21,11 @@ final class KeyboardSession: @unchecked Sendable {
     private var events: AsyncStream<SessionEvent>.Continuation?
 
     init(devices: VialDeviceSource, cache: LayoutCache, entropy: EntropyWatcher,
-         deliver: @escaping @MainActor (SessionUpdate) -> Void) {
+         deliver: @escaping @MainActor (SessionUpdate) -> Void,
+         beforeYield: @escaping @Sendable (VialDevice) async -> Void = { _ in }) {
         self.devices = devices
         self.entropy = entropy
-        core = SessionCore(devices: devices, cache: cache, entropy: entropy, deliver: deliver)
+        core = SessionCore(devices: devices, cache: cache, entropy: entropy, deliver: deliver, beforeYield: beforeYield)
     }
 
     func start() {
@@ -43,6 +44,9 @@ final class KeyboardSession: @unchecked Sendable {
 
     /// Forces a read; ignored unless a keyboard is connected and the session is not paused.
     func reload() { send(.reload) }
+
+    /// Manual pause, same effect as the Entropy gate. Not persisted: a new run starts unpaused.
+    func setPaused(_ paused: Bool) { send(.pause(paused)) }
 
     func stop() {
         entropy.onChange = nil
@@ -79,6 +83,7 @@ private enum SessionEvent: Sendable {
     case device(VialTransportEvent)
     case entropy(Bool)
     case reload
+    case pause(Bool)
     case barrier(CheckedContinuation<Void, Never>)
     case flush(CheckedContinuation<Void, Never>)
 }
@@ -99,10 +104,12 @@ private actor SessionCore {
     private let cache: LayoutCache
     private let entropy: EntropyWatcher
     private let deliver: @MainActor (SessionUpdate) -> Void
+    private let beforeYield: @Sendable (VialDevice) async -> Void
 
     private var attached: [VialDescriptor] = []
     private var knownUIDs: [String: String] = [:]
     private var entropyRunning = false
+    private var manualPause = false
     private var connection: Connection?
     private var job: Task<Void, Never>?
     private var generation = 0
@@ -110,11 +117,13 @@ private actor SessionCore {
     private var lastState: ConnectionState?
 
     init(devices: VialDeviceSource, cache: LayoutCache, entropy: EntropyWatcher,
-         deliver: @escaping @MainActor (SessionUpdate) -> Void) {
+         deliver: @escaping @MainActor (SessionUpdate) -> Void,
+         beforeYield: @escaping @Sendable (VialDevice) async -> Void) {
         self.devices = devices
         self.cache = cache
         self.entropy = entropy
         self.deliver = deliver
+        self.beforeYield = beforeYield
     }
 
     func handle(_ event: SessionEvent) async {
@@ -138,6 +147,10 @@ private actor SessionCore {
             await evaluate()
         case .reload:
             reload()
+        case .pause(let paused):
+            guard paused != manualPause else { return }
+            manualPause = paused
+            await evaluate()
         case .barrier(let continuation):
             await job?.value
             continuation.resume()
@@ -153,9 +166,9 @@ private actor SessionCore {
     // MARK: Connection
 
     private func evaluate() async {
-        if entropyRunning {
-            await closeConnection()
-            await setState(.pausedForEntropy)
+        if entropyRunning || manualPause {
+            await yield()
+            await setState(entropyRunning ? .pausedForEntropy : .pausedManually)
             return
         }
         // Rule 1 of the choice needs a UID: only boards identified earlier in this run have one.
@@ -198,8 +211,14 @@ private actor SessionCore {
         if !closed.cacheable, let remembered = cache.lastUsed() { await show(remembered) }
     }
 
+    /// Closes the device for a pause: the hook sees it open first.
+    private func yield() async {
+        if let device = connection?.device { await beforeYield(device) }
+        await closeConnection()
+    }
+
     private func reload() {
-        guard !entropyRunning, let connection else { return }
+        guard !entropyRunning, !manualPause, let connection else { return }
         job?.cancel()
         generation += 1
         startJob(device: connection.device, knownUID: connection.uid)

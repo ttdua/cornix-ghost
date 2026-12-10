@@ -23,6 +23,7 @@ enum GhostVisibility {
         case .bluetooth: "Keyboard: Bluetooth"
         case .notConnected: "Keyboard: Not connected"
         case .pausedForEntropy: "Paused — Entropy is open"
+        case .pausedManually: "Paused"
         }
     }
 }
