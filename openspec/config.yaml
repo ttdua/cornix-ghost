@@ -1,6 +1,17 @@
 schema: superspec
 language: en
 
+context: |
+  Cornix Ghost: macOS-only menu-bar overlay for the Cornix LP (Vial firmware), forked from Voyager Ghost
+  (https://gitlab.com/tbulva/voyager-ghost, MIT). Approved design: docs/design.md; spike probe and
+  real-keyboard fixtures: spike/.
+  Swift 5 language mode, macOS 14 minimum, SwiftPM, AppKit + SwiftUI, IOKit, Compression. No third-party
+  dependencies. Keep Voyager Ghost's MIT copyright notice next to ours.
+  Performance budget for every change: idle under 30 MiB physical footprint and ~0% CPU; HID work off the
+  main thread; a key change redraws only the affected keys; no timers or animations while nothing changes.
+  Never write to the keyboard's keymap. Never touch the keyboard while Entropy (com.ergohaven.entropy) runs.
+  Cornix Studio (GPL-2.0) may be read for protocol facts only; copy no code from it.
+
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
 # Include constraints an agent cannot infer by reading the code.

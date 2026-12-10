@@ -41,6 +41,21 @@ the desk and Bluetooth when away.
 - Interfering with Entropy (corrupted reads/writes, stolen unlock) — worse than showing nothing.
 - Leaving the keyboard unlocked after the app quits (Vial's unlock also allows keymap writes).
 - Needing Input Monitoring / Accessibility permission for the core feature.
+- Stutter or background cost: an always-on overlay that shows up in Activity Monitor or makes typing feel
+  laggy has failed, however correct it is.
+
+## Performance budget
+
+Applies to every change; the last change verifies it on the real keyboard (`footprint`, Activity Monitor).
+
+- Idle (cached mode, or live with no keys moving): **under 30 MiB** physical footprint, **~0 % CPU**.
+- HID traffic (open, exchange, polling) runs off the main thread; the main thread only receives diffs
+  (layer changed, key set changed, connection state changed).
+- A key press or release redraws only the affected key views, never the whole keyboard; per-key state is
+  observed per key, not through one model that invalidates every key view.
+- No timer, `TimelineView` or animation runs when nothing changes; animations start on an event and stop
+  when they settle.
+- Polling stops entirely while the ghost is hidden, the Mac sleeps or the screen is locked.
 
 ## Constraints and spike findings
 
@@ -76,6 +91,10 @@ VID `0xE118` PID `0x0001`) with the throwaway probe `spike/vial-probe.swift`:
   would be written from scratch, for cross-platform reach the user doesn't need.
 - C. New Tauri app — rejected: reuses nothing, the click-through overlay is still custom, a webview is heavy
   for an always-on app.
+- D. Rust + GPUI / gpui-kit — rejected: Hello World settles at ~56 MiB vs ~15–18 MiB for AppKit/SwiftUI
+  (LegendApp framework-benchmarks, M4); click-through always-on-top overlay, status item and global
+  hotkeys are not in its API (objc2 + extra crates); reuses none of Voyager Ghost; pre-1.0 API churn. Its
+  rendering edge doesn't matter for ~50 keys.
 
 ## Design
 
