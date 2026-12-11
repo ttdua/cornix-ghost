@@ -114,7 +114,8 @@ import Testing
         let keyboardID = VialProtocol.keyboardIDCommand()
         let lateBlock = [UInt8](repeating: 0xAA, count: 32)
         let idReply = [UInt8](repeating: 0xBB, count: 32)
-        let timeout = Duration.milliseconds(60)
+        // 250 ms is the longest quarantine (`min(timeout, 250 ms)`): a wide margin for slow CI runners.
+        let timeout = Duration.milliseconds(250)
         let log = SendLog()
 
         await #expect(throws: VialTransportError.timeout) {
