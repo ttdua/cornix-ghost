@@ -72,11 +72,6 @@ struct KeyView: View, Equatable {
         lhs.key == rhs.key && lhs.resolved == rhs.resolved && lhs.unit == rhs.unit && lhs.origin == rhs.origin
     }
 
-    /// Explicit lines are kept; a single token never wraps, so it scales down instead.
-    static func lineLimit(for legend: String) -> Int {
-        min(max(legend.split(separator: "\n", omittingEmptySubsequences: false).count, 1), 3)
-    }
-
     /// Opacity of the face and caption of a dimmed key (one that falls through from a lower layer).
     static let dimmedFaceOpacity = 0.5
 

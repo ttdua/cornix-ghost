@@ -99,6 +99,7 @@ import Testing
         let layout = try VialLayout.decode(definition: Fixtures.definition(), keymap: Fixtures.keymap(), uid: Fixtures.uid)
         let keys = try KLEGeometry.keys(fromKLE: layout.kle)
         var checked = 0
+        var truncated: [Double: Set<String>] = [0.6: [], 1.0: []]
         for layer in 0..<layout.layerCount {
             for key in keys {
                 let resolved = LayerResolver.resolve(layout: layout, layer: layer, row: key.row, col: key.col) { "L\($0)" }
@@ -115,21 +116,26 @@ import Testing
                     for (source, fit) in sources {
                         #expect(fit.size >= 6, "layer \(layer) \(key.row),\(key.col) @\(scale)")
                         #expect(source.isEmpty || !fit.text.isEmpty)
+                        if fit.truncated { truncated[scale, default: []].insert(source) }
                         checked += 1
                     }
                 }
             }
         }
         #expect(checked > 0)
+        // Chords have no short form: an ellipsis at scale 0.6 is accepted; at 1.0 nothing is cut.
+        #expect(truncated[0.6] == ["⇧⌘4", "⇧⌘5", "⇧⌥←", "⇧⌥→", "⌃⌘␣"])
+        #expect(truncated[1.0] == [])
     }
 
     @Test func fallbackHexFloor() {
-        let wide = KLEKey(row: 0, col: 0, x: 0, y: 0, w: 1, h: 1, angle: 0, originX: 0, originY: 0)
+        let unitKey = KLEKey(row: 0, col: 0, x: 0, y: 0, w: 1, h: 1, angle: 0, originX: 0, originY: 0)
         let fallback = ResolvedKey(face: .text("0x7E40"), caption: nil, dimmed: false, tintLayer: nil, ownLayer: nil,
                                    isFallback: true, badge: nil)
-        let fits = KeyView.legendFits(for: fallback, key: wide, unit: 20)
+        let fits = KeyView.legendFits(for: fallback, key: unitKey, unit: 20)
         #expect(fits.face.count == 1)
-        #expect(fits.face.allSatisfy { $0.size >= 6 })
+        // Base 0.17 * 20 = 3.4 is raised to the floor, so a fitting legend is drawn at exactly 6.
+        #expect(fits.face.allSatisfy { $0.size == 6 })
     }
 
     @Test func dimmedOpacity() {
