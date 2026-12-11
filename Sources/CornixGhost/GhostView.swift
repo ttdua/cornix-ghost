@@ -80,7 +80,9 @@ private extension GhostView {
         if let bounds = model.keyBounds {
             ZStack(alignment: .topLeading) {
                 KeyBoardView(keys: model.keys, resolved: model.resolvedKeys, pressStates: model.keyPressStates,
-                             bounds: bounds, unit: unit)
+                             bounds: bounds, unit: unit, model: model,
+                             glow: GlowStyle(colorMode: settings.keyColorMode, shownLayer: model.layerIndex,
+                                             boardWidth: bounds.width))
                 LayerBadge(model: model, unlock: unlock, unit: unit, compact: true)
                     .frame(width: model.centreGap * unit, height: unit * 2)
                     .overlay(alignment: .bottom) { pausedPill(unit: unit) }
@@ -135,6 +137,7 @@ private extension GhostView {
 }
 
 /// The layer name, centred on the panel; the unlock hint while the flow runs; while editing, the drag and resize hints.
+/// The compact form (keys shown) has no layer name: the legends and tints already tell the layer apart.
 struct LayerBadge: View {
     @ObservedObject var model: GhostModel
     let unlock: UnlockPromptState
@@ -149,9 +152,9 @@ struct LayerBadge: View {
                 .minimumScaleFactor(0.4)
                 .multilineTextAlignment(.center)
                 .foregroundColor(.white.opacity(0.9))
-        } else {
-            let size = unit * (compact ? 0.26 : 0.36)
-            UnlockHintOr(state: unlock, layout: { model.layout }, fontSize: compact ? size * 1.45 : size) {
+        } else if !compact {
+            let size = unit * 0.36
+            UnlockHintOr(state: unlock, layout: { model.layout }, fontSize: size) {
                 Text(model.layerName)
                     .font(.system(size: size, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
@@ -159,7 +162,11 @@ struct LayerBadge: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.4)
             }
-            .padding(unit * (compact ? 0.05 : 0.2))
+            .padding(unit * 0.2)
+        } else {
+            // Keys shown: no layer name, but the unlock hint still appears in the gap while the flow runs.
+            UnlockHintOr(state: unlock, layout: { model.layout }, fontSize: unit * 0.26 * 1.45) { EmptyView() }
+                .padding(unit * 0.05)
         }
     }
 }
