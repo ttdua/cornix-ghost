@@ -14,6 +14,8 @@ final class GhostModel: ObservableObject {
     @Published var isEditing = false
     /// Hotkey held: show the ghost at full strength, whatever the mode.
     @Published var isPeeking = false
+    /// The pointer is over the overlay; set by the window layer.
+    @Published var isPointerOver = false
     /// What the keyboard session reports; drives the menu status and Hide When Unplugged.
     @Published var connection: ConnectionState = .notConnected
     /// The keyboard layout; setting it recomputes `keys` and keeps `layerIndex` in range.

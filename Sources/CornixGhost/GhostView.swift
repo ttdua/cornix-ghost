@@ -27,7 +27,7 @@ struct GhostMetrics {
     }
 }
 
-/// The ghost: a glass panel with the layer badge centred on it.
+/// The ghost: the key board with the layer badge centred on it; no panel behind it.
 struct GhostView: View {
     @ObservedObject var model: GhostModel
     @ObservedObject var settings: Settings
@@ -46,15 +46,16 @@ struct GhostView: View {
         return GhostMetrics(scale: settings.scale, bounds: model.keyBounds).contentSize
     }
 
-    /// Editing and peeking show the ghost at full strength.
-    private var effectiveOpacity: Double {
-        model.isEditing || model.isPeeking ? max(settings.opacity, 0.9) : settings.opacity
+    private var overlayOpacity: Double {
+        OverlayOpacity.value(setting: settings.opacity, hovered: model.isPointerOver,
+                             editing: model.isEditing, peeking: model.isPeeking)
     }
 
     var body: some View {
         if Self.showsHUD(model: model, settings: settings) {
             HUDView(model: model, settings: settings, unlock: unlock)
-                .opacity(effectiveOpacity)
+                .opacity(overlayOpacity)
+                .animation(.easeOut(duration: OverlayOpacity.fadeDuration), value: overlayOpacity)
         } else {
             panel
         }
@@ -65,10 +66,10 @@ struct GhostView: View {
         let radius = m.unit * 0.4
         return panelContent(unit: m.unit)
             .frame(width: m.boardSize.width, height: m.boardSize.height)
-            .background(GlassPanel(radius: radius))
             .padding(m.padding)
             .background(EditChrome(isEditing: model.isEditing, radius: radius))
-            .opacity(effectiveOpacity)
+            .opacity(overlayOpacity)
+            .animation(.easeOut(duration: OverlayOpacity.fadeDuration), value: overlayOpacity)
             .frame(width: m.contentSize.width, height: m.contentSize.height, alignment: .topLeading)
     }
 }
@@ -82,7 +83,8 @@ private extension GhostView {
                 KeyBoardView(keys: model.keys, resolved: model.resolvedKeys, pressStates: model.keyPressStates,
                              bounds: bounds, unit: unit, model: model,
                              glow: GlowStyle(colorMode: settings.keyColorMode, shownLayer: model.layerIndex,
-                                             boardWidth: bounds.width))
+                                             boardWidth: bounds.width),
+                             settings: settings)
                 LayerBadge(model: model, unlock: unlock, unit: unit, compact: true)
                     .frame(width: model.centreGap * unit, height: unit * 2)
                     .overlay(alignment: .bottom) { pausedPill(unit: unit) }
