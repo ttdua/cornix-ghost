@@ -31,6 +31,7 @@ struct GhostMetrics {
 struct GhostView: View {
     @ObservedObject var model: GhostModel
     @ObservedObject var settings: Settings
+    let unlock: UnlockPromptState
 
     /// The HUD replaces the panel, except while peeking: holding the hotkey shows the panel.
     static func showsHUD(model: GhostModel, settings: Settings) -> Bool {
@@ -52,7 +53,7 @@ struct GhostView: View {
 
     var body: some View {
         if Self.showsHUD(model: model, settings: settings) {
-            HUDView(model: model, settings: settings)
+            HUDView(model: model, settings: settings, unlock: unlock)
                 .opacity(effectiveOpacity)
         } else {
             panel
@@ -80,14 +81,14 @@ private extension GhostView {
             ZStack(alignment: .topLeading) {
                 KeyBoardView(keys: model.keys, resolved: model.resolvedKeys, pressStates: model.keyPressStates,
                              bounds: bounds, unit: unit)
-                LayerBadge(model: model, unit: unit, compact: true)
+                LayerBadge(model: model, unlock: unlock, unit: unit, compact: true)
                     .frame(width: model.centreGap * unit, height: unit * 2)
                     .overlay(alignment: .bottom) { pausedPill(unit: unit) }
                     .offset(x: (model.centreGapMinX - bounds.minX) * unit, y: 0)
             }
         } else {
             VStack(spacing: unit * 0.15) {
-                LayerBadge(model: model, unit: unit, compact: false)
+                LayerBadge(model: model, unlock: unlock, unit: unit, compact: false)
                 pausedBadge(unit: unit, size: 0.3)
                 if GhostVisibility.showsPlaceholder(layout: model.layout, connection: model.connection) {
                     Text(GhostVisibility.placeholderText)
@@ -133,9 +134,10 @@ private extension GhostView {
     }
 }
 
-/// The layer name, centred on the panel; while editing, the drag and resize hints.
+/// The layer name, centred on the panel; the unlock hint while the flow runs; while editing, the drag and resize hints.
 struct LayerBadge: View {
     @ObservedObject var model: GhostModel
+    let unlock: UnlockPromptState
     let unit: CGFloat
     /// Small label in the gap between the halves, instead of the large centred name.
     let compact: Bool
@@ -148,13 +150,16 @@ struct LayerBadge: View {
                 .multilineTextAlignment(.center)
                 .foregroundColor(.white.opacity(0.9))
         } else {
-            Text(model.layerName)
-                .font(.system(size: unit * (compact ? 0.26 : 0.36), weight: .bold, design: .rounded))
-                .foregroundColor(.white)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.4)
-                .padding(unit * (compact ? 0.05 : 0.2))
+            let size = unit * (compact ? 0.26 : 0.36)
+            UnlockHintOr(state: unlock, layout: { model.layout }, fontSize: compact ? size * 1.45 : size) {
+                Text(model.layerName)
+                    .font(.system(size: size, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.4)
+            }
+            .padding(unit * (compact ? 0.05 : 0.2))
         }
     }
 }

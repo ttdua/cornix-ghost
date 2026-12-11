@@ -26,24 +26,44 @@ import Testing
         let coordinator = LiveCoordinator { _ in }
         await coordinator.beginUnlock()
         await coordinator.lockForYield()
-        #expect(await coordinator.lockNow())
+        #expect(await coordinator.quitNow())
         #expect(await coordinator.mayBeUnlocked == false)
     }
 
-    @Test func silentLiveEntrySetsMayBeUnlockedAndLockClearsIt() async throws {
+    @Test func silentLiveEntrySetsMayBeUnlockedAndQuitKeepsItUnlocked() async throws {
         let (coordinator, device, client) = try make(status: padded([1, 0]))
         await coordinator.connected(client: client, rows: 8, cols: 7, transport: .bluetooth)
         #expect(await settled { await coordinator.mayBeUnlocked })
-        #expect(await coordinator.lockNow())
+        #expect(await coordinator.quitNow())
+        // The keyboard stays unlocked on quit, so the next launch goes live without a hold.
+        #expect(!device.sent.contains(VialProtocol.lockCommand()))
+    }
+
+    @Test func quitWithLockOptionLocksAfterSilentLiveEntry() async throws {
+        let (coordinator, device, client) = try make(status: padded([1, 0]))
+        await coordinator.connected(client: client, rows: 8, cols: 7, transport: .bluetooth)
+        #expect(await settled { await coordinator.mayBeUnlocked })
+        #expect(await coordinator.quitNow(lockKeyboard: true))
         #expect(device.sent.contains(VialProtocol.lockCommand()))
         #expect(await coordinator.mayBeUnlocked == false)
     }
 
-    @Test func lockedAtConnectOwesNoLock() async throws {
+    @Test func quitDuringAutoUnlockSendsLock() async throws {
         let (coordinator, device, client) = try make(status: padded([0, 0, 1, 1], fill: 0xFF))
+        device.setLive(.init(status: padded([0, 0, 1, 1], fill: 0xFF), polls: [padded([0, 1, 6])]))
         await coordinator.connected(client: client, rows: 8, cols: 7, transport: .bluetooth)
         #expect(await coordinator.mayBeUnlocked == false)
-        #expect(await coordinator.lockNow())
+        #expect(await settled { device.sent.contains(VialProtocol.unlockStartCommand()) })
+        #expect(await coordinator.quitNow())
+        #expect(device.sent.contains(VialProtocol.lockCommand()))
+    }
+
+    @Test func suspendedConnectDoesNotAutoUnlock() async throws {
+        let (coordinator, device, client) = try make(status: padded([0, 0, 1, 1], fill: 0xFF))
+        await coordinator.setSuspended(.hidden, true)
+        await coordinator.connected(client: client, rows: 8, cols: 7, transport: .bluetooth)
+        #expect(!device.sent.contains(VialProtocol.unlockStartCommand()))
+        #expect(await coordinator.quitNow())
         #expect(!device.sent.contains(VialProtocol.lockCommand()))
     }
 
@@ -78,7 +98,7 @@ import Testing
         LiveCoordinator(timing: timing) { await gate.deliver($0) }
     }
 
-    @Test func quitSeesSilentLiveEntryWhileForwardIsBlocked() async throws {
+    @Test func quitDoesNotLockAfterSilentLiveEntryWhileForwardIsBlocked() async throws {
         let gate = Gate()
         let coordinator = blockedCoordinator(gate)
         // First connect is locked: its `.cached` sits in the blocked forward.
@@ -88,8 +108,8 @@ import Testing
         let second = try make(status: padded([1, 0]))
         let done = Task { await coordinator.connected(client: second.2, rows: 8, cols: 7, transport: .bluetooth) }
         #expect(await settled { await coordinator.mayBeUnlocked })
-        #expect(await coordinator.lockNow())
-        #expect(second.1.sent.contains(VialProtocol.lockCommand()))
+        #expect(await coordinator.quitNow())
+        #expect(!second.1.sent.contains(VialProtocol.lockCommand()))
         gate.release()
         await done.value
     }
@@ -142,7 +162,7 @@ import Testing
 
     @Test func connectedAfterQuitStartsNothing() async throws {
         let coordinator = LiveCoordinator(timing: timing) { _ in }
-        _ = await coordinator.lockNow()
+        _ = await coordinator.quitNow()
         let (_, device, client) = try make(status: padded([1, 0]))
         await coordinator.connected(client: client, rows: 8, cols: 7, transport: .bluetooth)
         #expect(device.sent.isEmpty)
@@ -172,11 +192,19 @@ import Testing
         #expect(pending.all == [true, false])
     }
 
-    @Test func lockedAtConnectSignalsNoPendingLock() async throws {
-        let (coordinator, pending, _, client) = try signalled(status: padded([0, 0, 1, 1], fill: 0xFF))
+    @Test func declinedAutoFlowKeepsUnlockAvailable() async throws {
+        let (coordinator, pending, device, client) = try signalled(status: padded([0, 0, 1, 1], fill: 0xFF))
+        device.setLive(.init(status: padded([0, 0, 1, 1], fill: 0xFF), polls: [padded([0, 0, 0])]))
         await coordinator.connected(client: client, rows: 8, cols: 7, transport: .bluetooth)
-        try await Task.sleep(for: .milliseconds(50))
+        #expect(await settled { device.sent.contains(VialProtocol.unlockPollCommand()) })
         #expect(!pending.all.contains(true))
+        #expect(await coordinator.mayBeUnlocked == false)
+        // Unlock… is available again once the flow has ended: it then sends a second `FE 06`.
+        let start = VialProtocol.unlockStartCommand()
+        #expect(await settled {
+            await coordinator.beginUnlock()
+            return device.sent.filter { $0 == start }.count >= 2
+        })
     }
 
     @Test func failedPollKeepsLockPendingSignalled() async throws {

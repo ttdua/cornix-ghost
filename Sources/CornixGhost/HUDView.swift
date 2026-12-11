@@ -18,6 +18,7 @@ struct HUDMetrics {
 struct HUDView: View {
     @ObservedObject var model: GhostModel
     @ObservedObject var settings: Settings
+    let unlock: UnlockPromptState
 
     var body: some View {
         let m = HUDMetrics(scale: settings.scale)
@@ -25,13 +26,13 @@ struct HUDView: View {
         let shape = RoundedRectangle(cornerRadius: unit * 0.45, style: .continuous)
 
         VStack(spacing: unit * 0.04) {
-            Text(model.layerName)
-                .font(.system(size: unit * 0.6, weight: .bold, design: .rounded))
-                .foregroundColor(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.4)
-                .id(model.layerName)
-                .transition(.opacity.combined(with: .scale(scale: 0.92)))
+            if model.isEditing {
+                layerName(unit: unit)
+            } else {
+                UnlockHintOr(state: unlock, layout: { model.layout }, fontSize: unit * 0.4) {
+                    layerName(unit: unit)
+                }
+            }
             if model.isEditing {
                 Text("Drag · scroll to resize · double-click to lock")
                     .font(.system(size: unit * 0.2, weight: .medium, design: .rounded))
@@ -50,5 +51,15 @@ struct HUDView: View {
         .padding(unit * 0.15)
         .frame(width: m.contentSize.width, height: m.contentSize.height)
         .background(EditChrome(isEditing: model.isEditing, radius: unit * 0.4))
+    }
+
+    private func layerName(unit: CGFloat) -> some View {
+        Text(model.layerName)
+            .font(.system(size: unit * 0.6, weight: .bold, design: .rounded))
+            .foregroundColor(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.4)
+            .id(model.layerName)
+            .transition(.opacity.combined(with: .scale(scale: 0.92)))
     }
 }
