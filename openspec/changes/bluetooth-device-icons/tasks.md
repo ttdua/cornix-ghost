@@ -21,3 +21,10 @@ Blocked by: 1
 Blocked by: 1
 
 - [x] 3.1 Confirm the delta spec matches the final behaviour (no change expected to the living specs until archive)
+
+## 4. Profile colour on the cap
+
+Blocked by: 1, 2
+
+- [x] 4.1 Tint the cap by the profile colour in place of the layer tint, remove the dot overlay (`KeyView`) and test it (`KeyRenderTests`)
+- [x] 4.2 Render at scales 0.6 and 1.0 and check the result

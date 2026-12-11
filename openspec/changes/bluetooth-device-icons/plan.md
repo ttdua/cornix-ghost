@@ -3,7 +3,7 @@
 > Executed via `/opsx-apply`, which chooses the executor.
 > Spec reference: this change's `specs/` and `design.md`.
 
-**Goal:** Show Cornix custom keycodes, `Power` and mouse keys as a drawn Bluetooth glyph with a profile dot, a power icon and a mouse icon with captions.
+**Goal:** Show Cornix custom keycodes, `Power` and mouse keys as a drawn Bluetooth glyph with a profile colour, a power icon and a mouse icon with captions.
 
 **Architecture:** The legend layer gains an optional `ProfileDot` badge and three `KeyIcon` cases, resolved by custom keycode `name` and carried to `ResolvedKey`. `KeyView` draws a `BluetoothGlyph` shape with a fixed colour dot, or an SF Symbol for power and mouse.
 
@@ -34,7 +34,7 @@
 
 Files: `Sources/CornixGhost/KeycodeLegends.swift`, `KeycodeTables.swift`, `LayerResolver.swift`, `KeyIconSymbol.swift`, `KeyView.swift` (minimal unwrap only; `UnlockPrompt.swift` reads `icon.label` and needs no edit), `Tests/CornixGhostTests/KeycodeLegendsTests.swift`, `KeycodeGoldenTests.swift`, `LayerResolverTests.swift`.
 
-- [ ] **Step 1:** Write failing tests in `KeycodeLegendsTests`: BT0/BT1/BT2 → `.icon(.bluetooth)` with badge green/red/blue; NEXT_BT/PREV_BT/CLR_BT captions `→ ← ✕` and no badge; SWITCH `USB\nBLE`; CLR_PEER `Peer` + `✕`; lookup by name at a shifted index; unknown name keeps `shortName`; index out of range still hex; `0x00A5` power icon; `0x00D3` mouse icon caption `3`; a loop over all of `0xCD–0xDF` checks the mouse icon and the caption table; `LT(1,KC_BTN1)` shows the mouse icon with the layer caption and no number; wrapped `LCTL(KC_PWR)` and `LCTL(KC_BTN1)` are not hex fallbacks. Replace the old tests `customKeycodeShowsShortName`, `multiLineShortNameKeepsBothLines` (build a `FOO` custom keycode by hand), `fixtureCustomKeyOnLayerThree` and the `Btn3`/`Power` lines of `mediaAndSystemKeys`.
+- [ ] **Step 1:** Write failing tests in `KeycodeLegendsTests`: BT0/BT1/BT2 → `.icon(.bluetooth)` with badge green/red/blue and no caption; NEXT_BT/PREV_BT/CLR_BT captions `→ ← ✕` and no badge; SWITCH `USB\nBLE`; CLR_PEER `Peer` + `✕`; lookup by name at a shifted index; unknown name keeps `shortName`; index out of range still hex; `0x00A5` power icon; `0x00D3` mouse icon caption `3`; a loop over all of `0xCD–0xDF` checks the mouse icon and the caption table; `LT(1,KC_BTN1)` shows the mouse icon with the layer caption and no number; wrapped `LCTL(KC_PWR)` and `LCTL(KC_BTN1)` are not hex fallbacks. Replace the old tests `customKeycodeShowsShortName`, `multiLineShortNameKeepsBothLines` (build a `FOO` custom keycode by hand), `fixtureCustomKeyOnLayerThree` and the `Btn3`/`Power` lines of `mediaAndSystemKeys`.
 - [ ] **Step 2:** Run `swift test --filter KeycodeLegendsTests`; expect failures.
 - [ ] **Step 3:** Add `ProfileDot`, the three `KeyIcon` cases and labels, `Legend.badge`; make `KeyIconSymbol.name(for:)` optional (`power`, `computermouse`, nil for bluetooth), add a minimal unwrap in `KeyView.face` so the build compiles, and update `LayerResolverTests.iconSymbolsExist` to skip `.bluetooth` and cover `.power` and `.mouse`.
 - [ ] **Step 4:** Add `cornixLegend(named:)` and use it in `customKey` (`custom[index].name`, fall back to `shortName` text); keep the hex fallback for out-of-range.
@@ -72,6 +72,20 @@ Files: `openspec/changes/bluetooth-device-icons/specs/keycode-legends/spec.md` (
 
 ---
 
+## Task 4: Profile colour on the cap (apply iteration 2) — implements 4
+
+**Covers:** 4.1, 4.2
+**Difficulty:** Easy
+**Blocked by:** Task 1, Task 2
+
+Files: `Sources/CornixGhost/KeyView.swift`, `Tests/CornixGhostTests/KeyRenderTests.swift`.
+
+- [x] **Step 1:** Update tests first: BT0–2 legends stay glyph + badge with no caption (existing tests); golden entries unchanged; `KeyRenderTests.profileColourReplacesLayerTint` (a `KeyView.tint(for:)` helper returns red for a BT1 key whatever `tintLayer`/`ownLayer`, and the layer colour for a key without badge).
+- [x] **Step 2:** `KeyView`: add `static func tint(for: ResolvedKey) -> Color?` (badge colour, else layer tint); use it for cap fill and border; remove the dot overlay and its `Glyph` dot constants; keep the glyph.
+- [x] **Step 3:** Render with `CORNIX_DUMP_KEYS=1` at 0.6 and 1.0, view the PNGs; `swift build`, `swift test`; commit `feat: tint Bluetooth keys by profile colour`.
+
+---
+
 ## Scenario → test
 
 - Basic and modified keys, Shifted symbols, Shift with another modifier, Layer keys carry a target, Layer key shows the layer name, Transparent and none, Custom keycode out of range, Tap and hold keys, Wrapped icon keys, Icon keys, Media and system keys, Unknown keycode, Layer key tint → existing tests, unchanged
@@ -79,7 +93,7 @@ Files: `openspec/changes/bluetooth-device-icons/specs/keycode-legends/spec.md` (
 - Other Cornix custom keycodes → `KeycodeLegendsTests.cornixActionKeys`
 - Lookup by name → `KeycodeLegendsTests.lookupIsByNameNotIndex`
 - Multi-line short name → `KeycodeLegendsTests.unknownCustomNameKeepsShortName`
-- Profile dot ignores layer tint → `LayerResolverTests.profileDotIgnoresLayer`
+- Profile colour replaces layer tint → `LayerResolverTests.profileDotIgnoresLayer` and `KeyRenderTests.profileColourReplacesLayerTint`
 - Power and mouse keys → `KeycodeLegendsTests.powerAndMouseKeys`
 - Mouse key captions → `KeycodeLegendsTests.mouseCaptions`
 - Layer 0 positions, Layer key tint → existing `KeycodeLegendsTests`

@@ -6,9 +6,9 @@ Custom keycodes of the Cornix firmware (`BT0`–`BT2`, `NEXT_BT`, `CLR_BT`, `SWI
 
 **Custom keycode faces**
 - From: every custom keycode shows `customKeycodes[n].shortName` as text.
-- To: a keycode named `BT0`/`BT1`/`BT2` shows a drawn Bluetooth glyph plus a green/red/blue dot; `NEXT_BT`, `PREV_BT`, `CLR_BT` show the glyph with caption `→`, `←`, `✕`; `SWITCH` shows `USB`/`BLE` on two lines; `CLR_PEER` shows `Peer` with caption `✕`. Matching is by `name`, not index; an unknown name keeps its `shortName`.
+- To: a keycode named `BT0`/`BT1`/`BT2` shows a drawn Bluetooth glyph on a green/red/blue key colour for the profile; `NEXT_BT`, `PREV_BT`, `CLR_BT` show the glyph with caption `→`, `←`, `✕`; `SWITCH` shows `USB`/`BLE` on two lines; `CLR_PEER` shows `Peer` with caption `✕`. Matching is by `name`, not index; an unknown name keeps its `shortName`.
 - Reason: icons are faster to read than `Next\nBT`; name lookup keeps other firmware with the same names working.
-- Impact: non-breaking; legend data gains an optional profile dot.
+- Impact: non-breaking; legend data gains an optional profile colour, used as the cap tint.
 
 **Power and mouse keys**
 - From: `KC_PWR` shows `Power`; `KC_BTN1-8`, `KC_MS_*`, `KC_WH_*`, `KC_MS_ACCEL0-2` show `Btn3`, `Ms↑`, `Wh↑`, `Acl0`.
