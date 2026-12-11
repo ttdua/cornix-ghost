@@ -1,10 +1,73 @@
 import Foundation
 
-/// What a key shows: text, whether it is `KC_TRNS`, and the layer it switches to, if any.
+/// Icon ids drawn by the view; `label` is the plain-text name used where no icon can be shown.
+enum KeyIcon: Equatable {
+    case shift, control, option, command, capsLock, backspace, delete, enter, tab, escape, space
+    case arrowUp, arrowDown, arrowLeft, arrowRight, home, end, pageUp, pageDown
+    case playPause, next, previous, stop, volumeUp, volumeDown, mute, brightnessUp, brightnessDown
+    case eject, printScreen
+    case layerMomentary, layerToggle, layerTo, layerDefault, layerOneShot, layerTapToggle
+
+    var label: String {
+        switch self {
+        case .shift: return "Shift"
+        case .control: return "Control"
+        case .option: return "Option"
+        case .command: return "Command"
+        case .capsLock: return "Caps Lock"
+        case .backspace: return "Backspace"
+        case .delete: return "Delete"
+        case .enter: return "Enter"
+        case .tab: return "Tab"
+        case .escape: return "Esc"
+        case .space: return "Space"
+        case .arrowUp: return "Up"
+        case .arrowDown: return "Down"
+        case .arrowLeft: return "Left"
+        case .arrowRight: return "Right"
+        case .home: return "Home"
+        case .end: return "End"
+        case .pageUp: return "Page Up"
+        case .pageDown: return "Page Down"
+        case .playPause: return "Play/Pause"
+        case .next: return "Next"
+        case .previous: return "Previous"
+        case .stop: return "Stop"
+        case .volumeUp: return "Volume Up"
+        case .volumeDown: return "Volume Down"
+        case .mute: return "Mute"
+        case .brightnessUp: return "Brightness Up"
+        case .brightnessDown: return "Brightness Down"
+        case .eject: return "Eject"
+        case .printScreen: return "Print Screen"
+        case .layerMomentary, .layerToggle, .layerTo, .layerDefault, .layerOneShot, .layerTapToggle: return "Layer"
+        }
+    }
+}
+
+/// Layer operation of a layer key (`MO`, `TG`, `TO`, `DF`, `OSL`, `TT`) or layer-tap (`lt`).
+enum LayerOp: Equatable { case mo, tg, to, df, osl, tt, lt }
+
+/// What a key shows: a face, an optional caption, the layer it switches to and how, and two flags.
 struct Legend: Equatable {
-    var text: String
+    enum Face: Equatable {
+        case text(String)
+        case icon(KeyIcon)
+    }
+
+    var face: Face
+    var caption: String? = nil
     var isTransparent = false
-    var targetLayer: Int?
+    var targetLayer: Int? = nil
+    var layerOp: LayerOp? = nil
+    /// The face is the hex form of a keycode that has no legend.
+    var isFallback = false
+
+    /// The text of a text face; empty for an icon.
+    var text: String {
+        if case .text(let string) = face { return string }
+        return ""
+    }
 }
 
 /// Maps QMK v6 keycodes to legends. Ranges not handled here fall back to the hex form.
@@ -26,62 +89,88 @@ enum KeycodeLegends {
         static let layerKeyStride: UInt16 = 0x20
     }
 
-    /// Layer-key families in `Range.layerKeys`, indexed by `(code - base) / layerKeyStride`.
-    private static let layerKeyNames = ["TO", "MO", "DF", "TG", "OSL", "OSM", "TT"]
-    private static let oneShotModIndex = layerKeyNames.firstIndex(of: "OSM")
+    /// Layer-key families in `Range.layerKeys`, indexed by `(code - base) / layerKeyStride`; nil is one-shot mods.
+    private static let layerKeyFamilies: [(op: LayerOp, icon: KeyIcon)?] = [
+        (.to, .layerTo), (.mo, .layerMomentary), (.df, .layerDefault), (.tg, .layerToggle),
+        (.osl, .layerOneShot), nil, (.tt, .layerTapToggle),
+    ]
+
+    private static let shiftOnly: Set<UInt16> = [0x02, 0x12]
+    private static let modifierIcons: [(bit: UInt16, icon: KeyIcon)] = [
+        (0x01, .control), (0x02, .shift), (0x04, .option), (0x08, .command),
+    ]
 
     static func legend(for code: UInt16, custom: [CustomKeycode]) -> Legend {
         switch code {
-        case 0x0000: return Legend(text: "")
-        case 0x0001: return Legend(text: "", isTransparent: true)
+        case 0x0000: return Legend(face: .text(""))
+        case 0x0001: return Legend(face: .text(""), isTransparent: true)
         case 0x0002...0x00FF: return basic(code)
         case Range.mods: return modified(code)
         case Range.modTap: return tapKey(code, layer: nil)
         case Range.layerTap: return tapKey(code, layer: Int((code >> 8) & Bits.layerTapLayerMask))
         case Range.layerKeys: return layerKey(code)
-        case Range.macro: return Legend(text: "M\(code - Range.macro.lowerBound)")
+        case Range.macro: return Legend(face: .text("M\(code - Range.macro.lowerBound)"))
         case Range.kb: return customKey(code, custom: custom)
         default: return hex(code)
         }
     }
 
     private static func hex(_ code: UInt16) -> Legend {
-        Legend(text: String(format: "0x%04X", code))
+        Legend(face: .text(String(format: "0x%04X", code)), isFallback: true)
     }
 
+    /// Face of an unwrapped basic key: its icon if it has one, else its text. Nil for an unknown key.
+    private static func face(_ code: UInt16) -> Legend.Face? {
+        if let icon = KeycodeTables.icon(code) { return .icon(icon) }
+        return KeycodeTables.basic(code).map { .text($0) }
+    }
+
+    /// Right-hand modifier keys keep the `R` marker as a caption.
     private static func basic(_ code: UInt16) -> Legend {
-        KeycodeTables.basic(code).map { Legend(text: $0) } ?? hex(code)
+        guard let face = face(code) else { return hex(code) }
+        let rightHand = (0xE4...0xE7).contains(code)
+        return Legend(face: face, caption: rightHand ? "R" : nil)
     }
 
-    /// `LGUI(x)` style wrappers: modifier symbols followed by the basic key.
+    /// `LGUI(x)` style wrappers: a lone Shift shows the shifted symbol, otherwise modifier symbols and the key.
     private static func modified(_ code: UInt16) -> Legend {
-        guard
-            let mods = KeycodeTables.modifiers((code >> 8) & Bits.modMask),
-            let key = KeycodeTables.basic(code & Bits.byteMask)
-        else { return hex(code) }
-        return Legend(text: mods + key)
+        let key = code & Bits.byteMask
+        let mods = (code >> 8) & Bits.modMask
+        if shiftOnly.contains(mods), let symbol = KeycodeTables.shifted(key) {
+            return Legend(face: .text(symbol))
+        }
+        guard let symbols = KeycodeTables.modifiers(mods), let text = KeycodeTables.basic(key) else { return hex(code) }
+        return Legend(face: .text(symbols + text))
     }
 
-    /// Mod-tap and layer-tap show the tap key; layer-tap also carries its layer.
+    /// Mod-tap shows the tap key with the hold modifiers as caption; layer-tap shows it with its layer.
     private static func tapKey(_ code: UInt16, layer: Int?) -> Legend {
-        guard let key = KeycodeTables.basic(code & Bits.byteMask) else { return hex(code) }
-        return Legend(text: key, targetLayer: layer)
+        guard let face = face(code & Bits.byteMask) else { return hex(code) }
+        if let layer {
+            return Legend(face: face, targetLayer: layer, layerOp: .lt)
+        }
+        return Legend(face: face, caption: KeycodeTables.modifiers((code >> 8) & Bits.modMask))
     }
 
     private static func layerKey(_ code: UInt16) -> Legend {
         let operand = code & Bits.modMask
         let index = Int((code - Range.layerKeys.lowerBound) / Bits.layerKeyStride)
-        guard index < layerKeyNames.count else { return hex(code) }
-        if index == oneShotModIndex {
-            guard let mods = KeycodeTables.modifiers(operand) else { return hex(code) }
-            return Legend(text: mods)
-        }
-        return Legend(text: "\(layerKeyNames[index])(\(operand))", targetLayer: Int(operand))
+        guard layerKeyFamilies.indices.contains(index) else { return hex(code) }
+        guard let family = layerKeyFamilies[index] else { return oneShotMods(code, operand) }
+        return Legend(face: .icon(family.icon), targetLayer: Int(operand), layerOp: family.op)
+    }
+
+    /// One modifier shows its icon (right-hand adds the `R` caption); several show their symbols.
+    private static func oneShotMods(_ code: UInt16, _ operand: UInt16) -> Legend {
+        guard let symbols = KeycodeTables.modifiers(operand) else { return hex(code) }
+        let held = modifierIcons.filter { operand & $0.bit != 0 }
+        guard held.count == 1 else { return Legend(face: .text(symbols)) }
+        return Legend(face: .icon(held[0].icon), caption: operand & 0x10 != 0 ? "R" : nil)
     }
 
     private static func customKey(_ code: UInt16, custom: [CustomKeycode]) -> Legend {
         let index = Int(code - Range.kb.lowerBound)
         guard custom.indices.contains(index) else { return hex(code) }
-        return Legend(text: custom[index].shortName)
+        return Legend(face: .text(custom[index].shortName))
     }
 }
