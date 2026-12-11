@@ -108,9 +108,9 @@ jobs:
           fi
       - name: Create or update release
         run: |
-          # The releases API lists drafts too; `gh release view` does not.
+          # The releases API lists drafts too, so it is the authoritative lookup.
           existing="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
-            --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .draft" | head -n 1)"
+            --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .draft" | sort -u | sed -n 1p)"
           if [[ -n "$existing" ]]; then
             echo "Release $GITHUB_REF_NAME exists (draft=$existing); updating."
             gh release upload "$GITHUB_REF_NAME" assets/* --clobber
