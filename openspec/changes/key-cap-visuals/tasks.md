@@ -18,9 +18,9 @@ Blocked by: 1
 
 Blocked by: 1, 2
 
-- [ ] 3.1 Redraw `KeyView` as a dark cap with border and layer tint, no tint on transparent keys
-- [ ] 3.2 Replace `PressHighlight` with `KeyGlowView` (bloom, shadow, fade, ripple), paused when inactive
-- [ ] 3.3 Apply the colour mode (layer colours, rainbow by position) and held-layer-key target colour
+- [x] 3.1 Redraw `KeyView` as a dark cap with border and layer tint, no tint on transparent keys
+- [x] 3.2 Replace `PressHighlight` with `KeyGlowView` (bloom, shadow, fade, ripple), paused when inactive
+- [x] 3.3 Apply the colour mode (layer colours, rainbow by position) and held-layer-key target colour
 
 ## 4. Layer pill and menu
 
