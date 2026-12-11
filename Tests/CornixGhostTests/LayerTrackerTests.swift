@@ -109,26 +109,74 @@ import Testing
     }
 
     @Test func toClears() {
-        let map = Self.keymap([[Self.tg(1), Self.osl(2), Self.to(3)], [1, 1, 1], [1, 1, 1]])
+        // a: TG(2), b: OSL(3), c: TO(1)
+        let map = Self.keymap([[Self.tg(2), Self.osl(3), Self.to(1)], [1, 1, 1], [1, 1, 1], [1, 1, 1]])
         var t = LayerTracker()
         t.apply(pressed: [Self.a], at: Self.at(0), keymap: map)
         t.apply(pressed: [], at: Self.at(1), keymap: map)
         t.apply(pressed: [Self.b], at: Self.at(2), keymap: map)
         t.apply(pressed: [], at: Self.at(3), keymap: map)
-        #expect(t.activeLayer == 2)
+        #expect(t.activeLayer == 3)
         t.apply(pressed: [Self.c], at: Self.at(4), keymap: map)
-        #expect(t.activeLayer == 3)
+        #expect(t.activeLayer == 1)
         t.apply(pressed: [], at: Self.at(5), keymap: map)
-        #expect(t.activeLayer == 3)
+        #expect(t.activeLayer == 1)
     }
 
     @Test func toLeavesHeldMomentary() {
-        let map = Self.keymap([[Self.mo(1), Self.to(3), 5], [1, 1, 1]])
+        let map = Self.keymap([[Self.mo(2), Self.to(1), 5], [1, 1, 1], [1, 1, 1]])
         var t = LayerTracker()
         t.apply(pressed: [Self.a], at: Self.at(0), keymap: map)
         t.apply(pressed: [Self.a, Self.b], at: Self.at(1), keymap: map)
+        #expect(t.activeLayer == 2)
         t.apply(pressed: [Self.b], at: Self.at(2), keymap: map)
+        #expect(t.activeLayer == 1)
+    }
+
+    @Test func transparentEverywhereFallsToBase() {
+        // DF(2) active; c is KC_TRNS on 2 and MO(3) on 0.
+        let map = Self.keymap([[Self.df(2), 4, Self.mo(3)], [1, 1, 1], [1, 1, 1]])
+        var t = LayerTracker()
+        t.apply(pressed: [Self.a], at: Self.at(0), keymap: map)
+        t.apply(pressed: [], at: Self.at(1), keymap: map)
+        #expect(t.activeLayer == 2)
+        t.apply(pressed: [Self.c], at: Self.at(2), keymap: map)
         #expect(t.activeLayer == 3)
+        t.apply(pressed: [], at: Self.at(3), keymap: map)
+        #expect(t.activeLayer == 2)
+    }
+
+    @Test func oneShotModIgnored() {
+        let osm: UInt16 = 0x52A1
+        let map = Self.keymap([[Self.osl(1), osm, 5], [1, osm, 1]])
+        var t = LayerTracker()
+        t.apply(pressed: [Self.a], at: Self.at(0), keymap: map)
+        t.apply(pressed: [], at: Self.at(1), keymap: map)
+        t.apply(pressed: [Self.b], at: Self.at(2), keymap: map)
+        t.apply(pressed: [], at: Self.at(3), keymap: map)
+        #expect(t.activeLayer == 1)
+    }
+
+    @Test func oneShotConsumedByLayerKey() {
+        let map = Self.keymap([[Self.osl(1), 4, 5], [1, Self.mo(2), 1], [1, 1, 1]])
+        var t = LayerTracker()
+        t.apply(pressed: [Self.a], at: Self.at(0), keymap: map)
+        t.apply(pressed: [], at: Self.at(1), keymap: map)
+        t.apply(pressed: [Self.b], at: Self.at(2), keymap: map)
+        #expect(t.activeLayer == 2)
+        t.apply(pressed: [], at: Self.at(3), keymap: map)
+        #expect(t.activeLayer == 0)
+    }
+
+    @Test func oneShotConsumedByWrappedModifier() {
+        let lguiC: UInt16 = 0x0806
+        let map = Self.keymap([[Self.osl(1), 4, 5], [1, lguiC, 1]])
+        var t = LayerTracker()
+        t.apply(pressed: [Self.a], at: Self.at(0), keymap: map)
+        t.apply(pressed: [], at: Self.at(1), keymap: map)
+        t.apply(pressed: [Self.b], at: Self.at(2), keymap: map)
+        t.apply(pressed: [], at: Self.at(3), keymap: map)
+        #expect(t.activeLayer == 0)
     }
 
     @Test func oneShotUntilKeyReleased() {
@@ -195,12 +243,12 @@ import Testing
     }
 
     @Test func layerTapInterrupted() {
-        let map = Self.keymap([[Self.lt(1, Self.kcA), 4, 5], [1, Self.kcA, 1]])
+        let map = Self.keymap([[Self.lt(1, Self.kcA), 4, 5], [1, Self.mo(3), 1]])
         var t = LayerTracker()
         t.apply(pressed: [Self.a], at: Self.at(0), keymap: map)
         t.apply(pressed: [Self.a, Self.b], at: Self.at(50), keymap: map)
-        #expect(t.activeLayer == 1)
         #expect(t.pressLayer(of: Self.b) == 1)
+        #expect(t.activeLayer == 3) // b resolved on layer 1 as MO(3)
     }
 
     @Test func tapToggleFiveTaps() {
@@ -293,15 +341,19 @@ import Testing
     }
 
     @Test func fixtureHeldKeyKeepsLayer() throws {
-        let map = try LayerActionFixtureTests.keymap()
+        var map = try LayerActionFixtureTests.keymap()
+        map[0][3][0] = LayerTrackerTests.mo(2) // KC_TRNS on layer 1 falls through to this
         var t = LayerTracker()
         t.apply(pressed: [Self.mo1], at: LayerTrackerTests.at(0), keymap: map)
         t.apply(pressed: [Self.mo1, Self.q, Self.ctrl], at: LayerTrackerTests.at(5), keymap: map)
         #expect(t.pressLayer(of: Self.q) == 1)
         #expect(t.pressLayer(of: Self.ctrl) == 1)
+        #expect(t.activeLayer == 2) // ctrl fell through KC_TRNS to MO(2)
         t.apply(pressed: [Self.q, Self.ctrl], at: LayerTrackerTests.at(10), keymap: map)
-        #expect(t.activeLayer == 0)
+        #expect(t.activeLayer == 2)
         #expect(t.pressLayer(of: Self.q) == 1)
+        t.apply(pressed: [Self.q], at: LayerTrackerTests.at(12), keymap: map)
+        #expect(t.activeLayer == 0)
         t.apply(pressed: [], at: LayerTrackerTests.at(15), keymap: map)
         #expect(t.pressLayer(of: Self.q) == nil)
     }

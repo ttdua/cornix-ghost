@@ -22,13 +22,14 @@ struct LayerStack {
     /// The highest of the default layer and every layer that is on.
     var activeLayer: Int { onLayers[0] }
 
-    /// Resolves `position` through the on layers from the top, falling through `KC_TRNS`.
+    /// Resolves `position` through the on layers from the top, falling through `KC_TRNS`, then to layer 0.
     func resolve(_ position: MatrixPosition, in keymap: [[[UInt16]]]) -> UInt16? {
         for layer in onLayers {
             guard let code = Self.code(at: position, layer: layer, in: keymap) else { continue }
             if code != Self.transparent { return code }
         }
-        return nil
+        // QMK falls back to the base layer when every layer that is on is transparent.
+        return Self.code(at: position, layer: 0, in: keymap).flatMap { $0 == Self.transparent ? nil : $0 }
     }
 
     private static func code(at position: MatrixPosition, layer: Int, in keymap: [[[UInt16]]]) -> UInt16? {

@@ -107,7 +107,7 @@ struct LayerTracker {
     private mutating func release(_ position: MatrixPosition, at now: Instant) {
         guard let press = presses.removeValue(forKey: position), let code = press.code else { return }
         guard let action = LayerAction.decode(code), isInLayout(action) else {
-            consumeOneShot(afterReleasing: code)
+            if !LayerAction.isModifier(code) { consumeOneShot() }
             return
         }
         applyRelease(action, at: position, now: now)
@@ -125,12 +125,11 @@ struct LayerTracker {
             break
         }
         if case .oneShot = action { return }
-        consumeOneShot(afterReleasing: nil)
+        consumeOneShot()
     }
 
-    /// A released non-modifier key (nil stands for a layer key) ends a pending one-shot layer.
-    private mutating func consumeOneShot(afterReleasing code: UInt16?) {
-        if let code, LayerAction.isModifier(code) { return }
+    /// A released non-modifier key, layer keys included, ends a pending one-shot layer.
+    private mutating func consumeOneShot() {
         stack.oneShot = nil
     }
 }
