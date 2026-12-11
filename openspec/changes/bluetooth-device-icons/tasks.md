@@ -2,11 +2,11 @@
 
 Blocked by: none
 
-- [ ] 1.1 Add `ProfileDot`, `KeyIcon.bluetooth/power/mouse` (with labels) and `Legend.badge`; carry `badge` through `ResolvedKey` in `LayerResolver`
-- [ ] 1.2 Add the Cornix name→legend table and look up `custom[index].name` in `customKey`; unknown names keep `shortName`
-- [ ] 1.3 Map `KC_PWR` to the power icon and mouse keys (`0xCD–0xDF`) to the mouse icon with captions
-- [ ] 1.4 Unit tests: name lookup, colour mapping, power and mouse captions, unknown name, out-of-range index
-- [ ] 1.5 Update the golden list and fixture tests (BT0–2, CLR_BT, SWITCH, CLR_PEER, Power, Btn3)
+- [x] 1.1 Add `ProfileDot`, `KeyIcon.bluetooth/power/mouse` (with labels) and `Legend.badge`; carry `badge` through `ResolvedKey` in `LayerResolver`
+- [x] 1.2 Add the Cornix name→legend table and look up `custom[index].name` in `customKey`; unknown names keep `shortName`
+- [x] 1.3 Map `KC_PWR` to the power icon and mouse keys (`0xCD–0xDF`) to the mouse icon with captions
+- [x] 1.4 Unit tests: name lookup, colour mapping, power and mouse captions, unknown name, out-of-range index
+- [x] 1.5 Update the golden list and fixture tests (BT0–2, CLR_BT, SWITCH, CLR_PEER, Power, Btn3)
 
 ## 2. Drawing
 
