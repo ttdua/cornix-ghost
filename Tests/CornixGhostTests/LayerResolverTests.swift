@@ -60,11 +60,11 @@ import Testing
         #expect(r.caption == nil && r.tintLayer == 1)
     }
 
-    @Test func toggleKeyKeepsLayerName() {
-        let tg1: UInt16 = 0x5261
-        let l = Self.layout([tg1, Self.keyQ])
+    @Test(arguments: [0x5201, 0x5241, 0x5261, 0x5281, 0x52C1] as [UInt16])
+    func nonMomentaryLayerKeysKeepLayerName(code: UInt16) {
+        let l = Self.layout([code, Self.keyQ])
         let r = LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0) { $0 == 1 ? "Nav" : "x" }
-        #expect(r.caption == "Nav")
+        #expect(r.caption == "Nav" && r.tintLayer == 1)
     }
 
     @Test func modTapCaptionStaysHoldModifier() {
