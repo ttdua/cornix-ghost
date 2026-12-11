@@ -37,29 +37,18 @@ import Testing
 
     // MARK: No device UI
 
-    private func input(_ connection: ConnectionState = .usb, date: Date? = Date(timeIntervalSince1970: 0),
-                       paused: Bool = false, mode: LiveMode = .cached) -> KeyboardMenu.Input {
-        KeyboardMenu.Input(connection: connection, layoutDate: date, isManuallyPaused: paused, hideWhenUnplugged: true,
+    private func input(_ connection: ConnectionState = .usb, paused: Bool = false, mode: LiveMode = .cached) -> KeyboardMenu.Input {
+        KeyboardMenu.Input(connection: connection, isManuallyPaused: paused, hideWhenUnplugged: true,
                            lockKeyboardOnQuit: false, liveMode: mode, lockPending: false)
     }
 
     @Test func keyboardItemsAreExactlyTheAllowedOnes() throws {
         let items = KeyboardMenu.items(input())
-        try #require(items.count == 7)
-        #expect(items.map(\.title) == [
-            "Keyboard: USB", LayoutDateFormatter.text(for: Date(timeIntervalSince1970: 0)), "Reload Layout", "Pause",
-            "Hide When Unplugged", "Lock Keyboard on Quit", unlock,
-        ])
-        #expect(items.map(\.action) == [nil, nil, .reload, .togglePause, .toggleHideWhenUnplugged, .toggleLockOnQuit, .unlockLive])
-        #expect(items[4].isOn == true)
-        #expect(items[5].isOn == false)
-        #expect(items[0].isEnabled == false && items[1].isEnabled == false)
-    }
-
-    @Test func noLayoutDateWithoutCache() {
-        #expect(KeyboardMenu.items(input(date: nil)).map(\.title) == [
-            "Keyboard: USB", "Reload Layout", "Pause", "Hide When Unplugged", "Lock Keyboard on Quit", unlock,
-        ])
+        try #require(items.count == 5)
+        #expect(items.map(\.title) == ["Reload Layout", "Pause", "Hide When Unplugged", "Lock Keyboard on Quit", unlock])
+        #expect(items.map(\.action) == [.reload, .togglePause, .toggleHideWhenUnplugged, .toggleLockOnQuit, .unlockLive])
+        #expect(items[2].isOn == true)
+        #expect(items[3].isOn == false)
     }
 
     @Test func pausedMenuShowsResumeAndDisablesLiveAndReload() {

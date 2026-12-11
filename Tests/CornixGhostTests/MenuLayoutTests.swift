@@ -127,4 +127,9 @@ import Testing
         let ids = children(of: MenuLayout.topLevel(hasLayout: true), "Display").compactMap(\.id)
         #expect(ids == DisplayMode.allCases.map { ItemID.display($0) } + [.baseGhost])
     }
+
+    @Test func launchAtLoginOnlyFromAppBundle() {
+        #expect(MenuLayout.showsLaunchAtLogin(bundleExtension: "app"))
+        #expect(!MenuLayout.showsLaunchAtLogin(bundleExtension: ""))
+    }
 }

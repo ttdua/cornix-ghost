@@ -17,7 +17,6 @@ enum KeyboardMenu {
 
     struct Input {
         var connection: ConnectionState
-        var layoutDate: Date?
         var isManuallyPaused: Bool
         var hideWhenUnplugged: Bool
         var lockKeyboardOnQuit: Bool
@@ -25,13 +24,9 @@ enum KeyboardMenu {
         var lockPending: Bool
     }
 
-    /// Status, layout date (when cached), Reload Layout, Pause/Resume, Hide When Unplugged, Lock Keyboard on Quit, Live keys; nothing else.
+    /// Reload Layout, Pause/Resume, Hide When Unplugged, Lock Keyboard on Quit, Live keys; nothing else.
     static func items(_ input: Input) -> [Item] {
-        var items = [Item(title: GhostVisibility.statusText(input.connection), isEnabled: false)]
-        if let date = input.layoutDate {
-            items.append(Item(title: LayoutDateFormatter.text(for: date), isEnabled: false))
-        }
-        items.append(Item(title: MenuTitles.reloadLayout, isEnabled: GhostVisibility.reloadEnabled(input.connection), action: .reload))
+        var items = [Item(title: MenuTitles.reloadLayout, isEnabled: GhostVisibility.reloadEnabled(input.connection), action: .reload)]
         items.append(Item(title: input.isManuallyPaused ? MenuTitles.resume : MenuTitles.pause, action: .togglePause))
         items.append(Item(title: MenuTitles.hideWhenUnplugged, isOn: input.hideWhenUnplugged, action: .toggleHideWhenUnplugged))
         items.append(Item(title: MenuTitles.lockKeyboardOnQuit, isOn: input.lockKeyboardOnQuit, action: .toggleLockOnQuit))

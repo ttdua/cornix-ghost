@@ -46,6 +46,9 @@ enum MenuLayout {
 
     static let connectOnceLine = MenuTitles.connectOnce
 
+    /// Launch at Login needs a registered app bundle, so it is offered only when running from a `.app`.
+    static func showsLaunchAtLogin(bundleExtension: String) -> Bool { bundleExtension == "app" }
+
     /// Status lines, Show Ghost and Reset Layer, the submenus, Shortcuts…, app items; the second line is the
     /// cached layout's date, or the connect-once line while no layout is cached.
     static func topLevel(hasLayout: Bool) -> [Entry] {
