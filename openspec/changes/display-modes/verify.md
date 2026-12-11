@@ -1,31 +1,42 @@
 # Verify Receipt
 
 **Change**: `display-modes`
-**Iteration**: `1` (copied from apply.md)
-**Verified at**: `2026-12-11 17:23`
+**Iteration**: `2` (copied from apply.md)
+**Verified at**: `2026-12-11 18:11`
 **Worktree**: `/Users/naicoi/Projects/oss/cornix-ghost.display-modes` (branch `display-modes`)
-**Commit range**: `093adb0..6f1ce7d` (15 commits including this receipt's predecessor commits)
+**Commit range**: `093adb0..c249a08` (23 commits, before this receipt)
 
 ## Overall Decision
 
-**PASS_WITH_WARNINGS**: no CRITICAL issue, fresh tests green, but check 3/4 evidence for hardware, visual and measurement scenarios is not verified (Task 6.2 not run).
+**PASS_WITH_WARNINGS**: no CRITICAL issue, fresh tests green, the structural and evidence checks pass. Task 6.2 (recorded per-mode hand check, pointer-move and typing CPU) is not complete, so it is recorded as not verified.
 
-## Fresh run
+## Fresh run (this invocation)
 
-- `swift build` (cwd: worktree): exit 0, 0 `warning:` lines (incremental build; a clean compile was not repeated).
-- `swift test` (cwd: worktree): exit 0, **499 tests passed**.
-- `openspec validate display-modes`: exit 0, 1 of 1 passed. `--strict` exits 1 only on 3 "requirement text is long (>500 chars)" warnings (Display modes, Key board visibility rules, Hover fade).
-- `rg GlassPanel Sources`: no hits.
-- `rg -n "Timer|TimelineView|DispatchSourceTimer" Sources`: 13 hits, all pre-existing; none added by `git diff 093adb0..HEAD`.
+- `swift build --scratch-path /tmp/dm-clean-build` (clean compile, cwd: worktree): exit 0, **0 warnings** (independent verifier); my own `touch` + `swift build`: 0 warnings.
+- `swift test` (cwd: worktree): exit 0, **494 tests passed**.
+- `openspec validate display-modes`: exit 0, valid. 4 warnings: requirement text over 500 characters (Display modes, Key board visibility rules, Lit key shows its legend, Hover fade).
+- `rg dimOnBase|KeyActivity|anyKeyHeld|usesDim|GlassPanel Sources Tests`: no hits.
+- Timers: `git diff 093adb0..HEAD -- Sources` adds no `Timer`, `TimelineView` or `DispatchSourceTimer`.
 
 ## Checks
 
-1. **Structural validation**: PASS (non-strict). Strict warnings listed above.
-2. **Task completion**: 13 of 14 ticked. Open: 6.2 (hand check on the Cornix and footprint/CPU measurements), reason: needs the keyboard and a running app; left for the user. Recorded, not counted as complete.
-3. **Requirement evidence**: PASS for every ADDED/MODIFIED requirement. Evidence: DisplayMode/migration `Settings.swift:5-41,183-187`; cap levels `DisplayPolicy.swift:25-42`; cap layer + 0.25 s fade `KeyView.swift:164-190`; glow outside cap level `KeyView.swift:146-160`; any-key-held `KeyActivity.swift`, `GhostModel.swift:56,108,192`; opacity `OverlayOpacity.swift`, `GhostView.swift:50-70`, `HUDView.swift:52-60`; hover `HoverMonitor.swift`, `OverlayController.swift:167,337-357`; menu `DisplayMenu.swift`, `AppDelegate.swift:158-180`; shortcut `ShortcutActions.swift:72`; no panel background (`GlassPanel` removed). The MODIFIED "Keyboard-dependent features deferred" and "Overlay controls" are reflected in the menu (7 items).
-4. **Scenario coverage**: every test named in plan.md exists and asserts its scenario (verifier confirmed per file). Fresh test run recorded above. Scenarios with **no automated test** (hand-check only, not verified): display-modes "Release", "Idle does nothing", "Empty board", "Status still visible", live-keys "Light Show on the base layer" and "Idle in Light Show", overlay-app-shell "No background or border", "HUD mode"/"Display mode picker" rendering, "No timers or animation when idle", "Idle footprint", "Live idle footprint", "Still pointer is free", and the real pointer-enter/leave opacity wiring.
-5. **Design and contract coherence**: matched. Contract entries (DisplayMode, Settings.showBaseGhost/dimOnBase, DisplayPolicy, OverlayOpacity, KeyActivity, GhostModel.isPointerOver, HoverMonitor, KeyView.tint, DisplayMenu, stored displayMode) compared with the code; deviations in apply.md (`showsBoard` without `editing`, `KeyBoardView.settings`, `Input: Equatable`, `applyEditing` peek guard) match the code. Design names `capsLevel`/`isHeld` were stale and are fixed in 6f1ce7d. design.md says the panel is never ordered out for an empty board: true; it is still ordered out when the ghost is hidden or unplugged, which is a separate case.
-6. **Clean tree**: clean at `5890921`; the range is recorded above.
+1. **Structural validation**: PASS (4 length warnings).
+2. **Task completion**: 15 of 16 ticked. Open: **6.2**, reason: needs the keyboard and a person. Partly done by the user on the real Cornix (typing and ripple legends on a hidden base, hover fade, opacity: "khá ổn rồi"); the recorded per-mode walkthrough and the pointer-move/typing CPU are not done. Not counted as complete.
+3. **Requirement evidence**: PASS. Cap level 0/1 `DisplayPolicy.swift:21-42`; lit-key legend `KeyGlow.swift:39-44`, `KeyGlowView.swift:51-55`; Display menu 5+1 and `autoenablesItems = false` `AppDelegate.swift:158`, `DisplayMenu.swift:16`; hover `HoverMonitor.swift`, `OverlayController.swift`; opacity `OverlayOpacity.swift`, `GhostView.swift`, `HUDView.swift`; migration `Settings.swift`.
+4. **Scenario coverage**: PARTIAL. 57 scenarios in the three delta specs. Plan Scenario → test names were corrected to existing tests in c249a08's parent commit (`DisplayPolicyTests`, `SettingsTests.baseGhostDefault`, `KeyGlowTests.capOpacity…`/`pulseFraction…`). Hand-check only, not verified by tests: lit-key legend on screen, Release, Idle does nothing, Empty board, Status still visible, Cached mode stepping, footprint and CPU scenarios under the pointer and while typing.
+5. **Design and contract coherence**: PASS with a note. Code, spec and design.md agree. plan.md keeps iteration 1 text (Contracts rows, Tasks 1–3); these are marked superseded and the "Iteration 2" section lists the removed and new contracts. apply.md "Contract deviations" matches the code.
+6. **Clean tree**: clean; range recorded above.
+
+## Performance (budget: idle under 30 MiB, ~0 % CPU)
+
+Measured here on arm64, release build, Cornix attached, nothing pressed, Entropy not running:
+
+| | CPU, mean over 90 s | phys_footprint |
+|---|---|---|
+| `main` | 3.3 % | 22 MB |
+| `display-modes` | 4.4 % | 22 MB |
+
+Footprint is within budget. The CPU is the off-main HID polling thread (`PollLoop`, `VialTransport`), present on `main` too; the spec reports it instead of budgeting it to zero. The difference (about 1 point) is within the noise of a single run (runs of the same binary ranged 4 to 35 % while other builds ran). Earlier higher numbers came from the universal build running as x86_64 under Rosetta and from start-up. **Not measured:** CPU while the pointer moves over the overlay (HoverMonitor) and while typing/ripples run.
 
 ## Issues
 
@@ -33,15 +44,15 @@
 None.
 
 ### WARNING
-- **Task 6.2 not run** (visual match, five modes, hover/edit/peek, footprint under 30 MiB, ~0 % CPU idle, CPU while moving the pointer). Recommendation: run it on the Cornix before finalize and record numbers in finalize.md.
-- **Display submenu enablement** (`autoenablesItems = false`, fixed in 89e8646) is only unit-tested as pure data; check by hand that the two toggles grey out outside their modes.
+- **6.2 not complete**: record a per-mode walkthrough and measure the CPU while moving the pointer and while typing, then tick 6.2.
+- **Build is still universal** (`scripts/build-app.sh`, `overlay-app-shell` "Build and tests", CI release) although the user supports arm64 only. Out of scope here; needs its own change.
+- The four long requirement texts can be split if `openspec validate --strict` is ever required.
 
 ### SUGGESTION
-- `HoverMonitorTests.stillPointerNoCalls` only checks that `start()` makes no call; add a case that sends `handleMove` with an unchanged pointer twice.
-- `HoverMonitor` could call `handleMove()` once on `start()`, so a pointer resting over the overlay fades without a move (spec "Still pointer" allows the current behaviour).
-- Three requirement texts exceed 500 characters; split if `--strict` is ever required.
-- The clean-compile zero-warning claim was not re-verified (incremental build).
+- `HoverMonitor.start()` could call `handleMove()` once, so a pointer already resting on the overlay fades without moving.
+- `HoverMonitorTests.stillPointerNoCalls` only proves `start()` makes no call; add two equal `handleMove` calls.
+- Tick the `- [ ]` step boxes in plan.md, or leave them: tasks.md is the official status.
 
 ## Next step
 
-`/opsx-continue` (worktree as working directory) to create the finalize artifact, then `/opsx-archive`. Do 6.2 first.
+`/opsx-continue` (worktree as working directory) to create finalize, then `/opsx-archive`. Finish 6.2 first if you want it ticked.
