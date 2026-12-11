@@ -25,7 +25,7 @@ Change 'live-keys' is valid   (exit 0, run in /Users/naicoi/Projects/oss/cornix-
 |---|---|---|
 | 5.3 Hand-check on the Cornix over USB and BLE | Done on USB and Bluetooth (see "Hand check" below). Not done: a clean measurement of footprint and CPU while live with no keys moving (cached mode: 18 MB, 0 % CPU; live: one 26 MB reading, CPU samples not valid). | No for the code; the user decides whether to measure it before finalize or note it in the PR. |
 
-### Hand check (task 5.3), build of ce96bce, USB, Cornix LP (Vial protocol 6)
+### Hand check (task 5.3), Cornix LP (Vial protocol 6). USB rows: build ce96bce. Bluetooth rows: build bef9b5b (includes the quit-lock fix)
 
 | Item | Result | Evidence |
 |---|---|---|
