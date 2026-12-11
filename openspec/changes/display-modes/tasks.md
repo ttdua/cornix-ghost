@@ -24,8 +24,8 @@ Blocked by: 1, 2
 
 Blocked by: 1, 2, 3
 
-- [ ] 4.1 Add `isPointerOver` to `GhostModel` and `HoverMonitor` (global `mouseMoved` monitor installed only while the panel is on screen and not editing, publishing on change only), wired in `OverlayController`
-- [ ] 4.2 Test `HoverMonitor` with an injected event source and rect: publishes only on a flip, removed when editing or hidden
+- [x] 4.1 Add `isPointerOver` to `GhostModel` and `HoverMonitor` (global `mouseMoved` monitor installed only while the panel is on screen and not editing, publishing on change only), wired in `OverlayController`
+- [x] 4.2 Test `HoverMonitor` with an injected event source and rect: publishes only on a flip, removed when editing or hidden
 
 ## 5. Menu, shortcut and persistence
 
