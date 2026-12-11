@@ -102,17 +102,17 @@ import Testing
     }
 
     @Test func hudEditShowsNoBoard() {
-        #expect(DisplayPolicy.showsBoard(mode: .hud, peeking: false, editing: true) == false)
+        #expect(DisplayPolicy.showsBoard(mode: .hud, peeking: false) == false)
         #expect(DisplayPolicy.capLevel(input(.hud, editing: true)) == 0)
     }
 
     @Test func hudPeekShowsBoard() {
-        #expect(DisplayPolicy.showsBoard(mode: .hud, peeking: true, editing: false) == true)
+        #expect(DisplayPolicy.showsBoard(mode: .hud, peeking: true) == true)
         #expect(DisplayPolicy.capLevel(input(.hud, peeking: true)) == 1)
     }
 
     @Test func hudIdleShowsNoBoard() {
-        #expect(DisplayPolicy.showsBoard(mode: .hud, peeking: false, editing: false) == false)
+        #expect(DisplayPolicy.showsBoard(mode: .hud, peeking: false) == false)
         #expect(DisplayPolicy.capLevel(input(.hud, onBase: false, anyKeyHeld: true)) == 0)
     }
 

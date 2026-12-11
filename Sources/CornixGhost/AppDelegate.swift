@@ -155,6 +155,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func displayMenu() -> NSMenuItem {
         let parent = NSMenuItem(title: "Display", action: nil, keyEquivalent: "")
         let sub = NSMenu()
+        sub.autoenablesItems = false // the two settings are disabled outside their modes
         let entries = DisplayMenu.items(mode: settings.displayMode, showBaseGhost: settings.showBaseGhost, dimOnBase: settings.dimOnBase)
         for entry in entries {
             switch entry.kind {

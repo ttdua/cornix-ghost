@@ -17,13 +17,13 @@ enum DisplayPolicy {
     static let fadeDuration = 0.25
 
     /// Whether the board is drawn at all. HUD draws only the pill, except while peeking.
-    static func showsBoard(mode: DisplayMode, peeking: Bool, editing: Bool) -> Bool {
+    static func showsBoard(mode: DisplayMode, peeking: Bool) -> Bool {
         mode != .hud || peeking
     }
 
     /// Opacity of the cap layer, 0 when the board is hidden.
     static func capLevel(_ input: Input) -> Double {
-        guard showsBoard(mode: input.mode, peeking: input.peeking, editing: input.editing) else { return 0 }
+        guard showsBoard(mode: input.mode, peeking: input.peeking) else { return 0 }
         if input.peeking || input.editing { return 1 }
         switch input.mode {
         case .fullLayout:
