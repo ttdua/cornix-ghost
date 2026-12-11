@@ -1,7 +1,8 @@
 /// Short forms of legends too long for a key cap at the smallest scale; see `LegendFit`.
 enum LegendAbbreviations {
-    /// Full text to short text, for names longer than 7 characters. Fixture chords (`⇧⌘4`, `⇧⌥←`, `⌃⌘␣`, ...)
-    /// overflow at scale 0.6 but have no unambiguous short form, so they truncate.
+    /// Measured on the fixture (every layer, unit 20, scale 0.6): 5 legends overflow even after shrinking:
+    /// `⇧⌘4`, `⇧⌘5`, `⇧⌥←`, `⇧⌥→`, `⌃⌘␣`. None has a short form, so they truncate.
+    /// The entries below cover long plain-text names from `KeyIcon.label`, longer than 7 characters.
     private static let table: [String: String] = [
         "Brightness Up": "BrUp",
         "Brightness Down": "BrDn",

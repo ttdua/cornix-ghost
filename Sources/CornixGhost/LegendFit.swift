@@ -16,6 +16,8 @@ enum LegendFit {
     private static let widthMargin: CGFloat = 0.96
     /// Lowest size as a share of the base size, before the floor applies.
     private static let shrinkRatio: CGFloat = 0.7
+    /// Halves the size interval 12 times: a precision of about 0.005 pt on a 6 to 12 pt range.
+    private static let bisectionSteps = 12
 
     /// Full text at base; else shrunk to no less than `lowest`; else the short form under the same rule;
     /// else the full text at `lowest`, truncated. A base below the floor is raised to it.
@@ -40,13 +42,17 @@ enum LegendFit {
         }
     }
 
-    /// `base` if the text fits at it; else the size that makes it exactly fit, when that is at least `lowest`.
-    /// Text width is close to linear in point size, so one proportional step is enough.
+    /// `base` if the text fits at it; else the largest size in `[lowest, base]` that fits, found by bisection.
+    /// Width is not exactly linear in point size (glyph hinting), so a proportional step can overshoot.
     private static func fittingSize(_ text: String, available: CGFloat, base: CGFloat, lowest: CGFloat) -> CGFloat? {
-        let width = measure(text, size: base)
-        if width <= available { return base }
-        let size = base * available / width
-        return size >= lowest ? size : nil
+        if measure(text, size: base) <= available { return base }
+        guard measure(text, size: lowest) <= available else { return nil }
+        var fits = lowest, overflows = base
+        for _ in 0..<bisectionSteps {
+            let mid = (fits + overflows) / 2
+            if measure(text, size: mid) <= available { fits = mid } else { overflows = mid }
+        }
+        return fits
     }
 
     /// Width of `text` in the cap font: system, rounded design, medium weight.
