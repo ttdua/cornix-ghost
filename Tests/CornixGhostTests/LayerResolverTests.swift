@@ -87,8 +87,8 @@ import Testing
 
     @Test func profileDotIgnoresLayer() {
         let custom = ["BT0", "BT1"].map { CustomKeycode(name: $0, title: $0, shortName: $0) }
-        let l = Self.layout([0x7E01, 0x7E01], customKeycodes: custom)
-        for layer in 0...1 {
+        let l = Self.layout([0x7E01, 0x7E01, 0x7E01, 0x7E01], customKeycodes: custom)
+        for layer in [0, 3] {
             #expect(LayerResolver.resolve(layout: l, layer: layer, row: 0, col: 0, layerName: Self.name).badge == .red)
         }
     }
