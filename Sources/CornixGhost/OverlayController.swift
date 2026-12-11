@@ -118,6 +118,7 @@ final class DragCatcherView: NSView {
     }()
 }
 
+@MainActor
 final class OverlayController: NSObject {
     let panel = OverlayPanel()
     private let model: GhostModel

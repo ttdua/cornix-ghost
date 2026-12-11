@@ -22,6 +22,8 @@
 | `LayerHoldTimer` | new | `@MainActor final class LayerHoldTimer { init(now: @escaping () -> ContinuousClock.Instant, sleep: @escaping (Duration) async throws -> Void, fire: @escaping (ContinuousClock.Instant) -> Void); func schedule(deadline: ContinuousClock.Instant?); var isPending: Bool { get } }` — on wake calls `fire(deadline)` | no |
 | `KeycodeLegends.Range` | modified | `private` → `internal`, no value change | no |
 | `KeyboardMenu`-adjacent constant `MenuTitles.resetLayer` | new | `static let resetLayer = "Reset Layer"` used by `AppDelegate` | no |
+| `GhostModel.init` | modified | `init(settings:now:sleep:)` with defaults (`.now`, `Task.sleep`); `GhostModel` is now `@MainActor` (reason: owns `LayerHoldTimer`; `ShortcutActions`, `AppDelegate`, `OverlayController`, `SuspensionObserver` annotated too) | no |
+| `LayerLegends` | new | `enum LayerLegends { static func resolve(layout:keys:layer:tracker:) -> [ResolvedKey] }` — held keys at their press layer | no |
 | `GhostModel.step(by:)` | modified | no-op while `liveMode == .live` | no |
 | `GhostModel.resetLayer()` | modified | `tracker.resetLayers()`, layer 0, both modes; `.cached`, pause and layout change use `resetAll()` | no |
 | `HotkeyAction.baseLayer` title/detail | modified | title "Reset layer", ID unchanged | no |

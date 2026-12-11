@@ -13,6 +13,7 @@ enum AppInfo {
     }
 }
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let settings = Settings.shared
     private lazy var model = GhostModel(settings: settings)

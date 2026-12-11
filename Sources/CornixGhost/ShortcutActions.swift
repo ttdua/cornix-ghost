@@ -1,6 +1,7 @@
 import Foundation
 
 /// Runs what a global shortcut asks for. Kept out of `AppDelegate` so the dispatch can be tested.
+@MainActor
 final class ShortcutActions {
     /// A shorter hold of the show/hide shortcut is a tap (toggle); a longer one only peeks.
     static let tapThreshold: TimeInterval = 0.35
