@@ -15,7 +15,7 @@ What works now:
 - Menu-bar app with no Dock icon.
 - Edit mode (drag and resize), nine screen anchors, screen choice, size presets, opacity.
 - Five display modes: Full Layout, Only Off the Base Layer, Light Show, Light Show + Off-Base Layers (default) and HUD (layer name only). No panel background; the ghost fades to 10 % while the pointer hovers over it.
-- Display settings: *Show base layer ghost* (Light Show modes) and *Dim on base layer* (Full Layout).
+- Display settings: *Show base layer ghost* (Light Show modes).
 - Global hotkeys and a Shortcuts window.
 - Layout and QMK v6 legends from the cached layout, transparent keys shown dimmed, per-layer colors.
 - Layer stepping (next, previous) when not live, Reset Layer by hotkey or menu, and optional layer names.

@@ -147,7 +147,7 @@ struct KeyBoardView: View {
         let origin = CGPoint(x: bounds.minX, y: bounds.minY)
         ZStack(alignment: .topLeading) {
             KeyCapLayer(keys: keys, resolved: resolved, unit: unit, origin: origin, settings: settings,
-                        activity: model.activity, onBase: model.layerIndex == 0,
+                        onBase: model.layerIndex == 0,
                         peeking: model.isPeeking, editing: model.isEditing)
             // Above every cap and outside their fade: a press draws with no cap beneath and is never hidden by a neighbour.
             ForEach(pressStates.indices, id: \.self) { i in
@@ -161,23 +161,22 @@ struct KeyBoardView: View {
     }
 }
 
-/// The caps at the opacity the display mode asks for. Only this view observes `activity`, so a press while another
-/// key is held re-evaluates nothing above it.
+/// The caps at the opacity the display mode asks for. Level is 0 or 1; only hover and the Opacity setting scale the
+/// whole overlay.
 private struct KeyCapLayer: View {
     let keys: [KLEKey]
     let resolved: [ResolvedKey]
     let unit: CGFloat
     let origin: CGPoint
     @ObservedObject var settings: Settings
-    @ObservedObject var activity: KeyActivity
     let onBase: Bool
     let peeking: Bool
     let editing: Bool
 
     var body: some View {
         let level = DisplayPolicy.capLevel(.init(
-            mode: settings.displayMode, onBase: onBase, anyKeyHeld: activity.anyHeld, peeking: peeking,
-            editing: editing, showBaseGhost: settings.showBaseGhost, dimOnBase: settings.dimOnBase))
+            mode: settings.displayMode, onBase: onBase, peeking: peeking,
+            editing: editing, showBaseGhost: settings.showBaseGhost))
         ZStack(alignment: .topLeading) {
             ForEach(keys.indices, id: \.self) { i in
                 KeyView(key: keys[i], resolved: resolved[i], unit: unit, origin: origin)

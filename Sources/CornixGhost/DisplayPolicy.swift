@@ -4,13 +4,10 @@ enum DisplayPolicy {
         let mode: DisplayMode
         /// The shown layer is the base layer (layer 0).
         let onBase: Bool
-        /// Any key is held now; a fading tail does not count.
-        let anyKeyHeld: Bool
         /// The show/hide hotkey is held.
         let peeking: Bool
         let editing: Bool
         let showBaseGhost: Bool
-        let dimOnBase: Bool
     }
 
     /// Cap-layer opacity change duration, in seconds.
@@ -21,27 +18,22 @@ enum DisplayPolicy {
         mode != .hud || peeking
     }
 
-    /// Opacity of the cap layer, 0 when the board is hidden.
+    /// Opacity of the cap layer: 0 or 1 (a pressed key draws its own cap regardless). 0 when the board is hidden.
     static func capLevel(_ input: Input) -> Double {
         guard showsBoard(mode: input.mode, peeking: input.peeking) else { return 0 }
         if input.peeking || input.editing { return 1 }
         switch input.mode {
         case .fullLayout:
-            if !input.onBase || input.anyKeyHeld { return 1 }
-            return input.dimOnBase ? dimmedLevel : 1
+            return 1
         case .onlyOffBase:
             return input.onBase ? 0 : 1
         case .lightShow:
-            return input.showBaseGhost ? baseGhostLevel : 0
+            return input.showBaseGhost ? 1 : 0
         case .lightShowLayers:
-            if input.onBase { return input.showBaseGhost ? baseGhostLevel : 0 }
-            return offBaseGhostLevel
+            if input.onBase { return input.showBaseGhost ? 1 : 0 }
+            return 1
         case .hud:
             return 0
         }
     }
-
-    private static let dimmedLevel = 0.25
-    private static let baseGhostLevel = 0.12
-    private static let offBaseGhostLevel = 0.3
 }

@@ -25,9 +25,6 @@ enum DisplayMode: String, CaseIterable {
     /// Light Show modes draw the base layer's keys as a faint ghost when `showBaseGhost` is on.
     var usesBaseGhost: Bool { self == .lightShow || self == .lightShowLayers }
 
-    /// Full Layout dims the base layer when `dimOnBase` is on.
-    var usesDim: Bool { self == .fullLayout }
-
     var next: DisplayMode {
         let modes = Self.allCases
         return modes[(modes.firstIndex(of: self)! + 1) % modes.count]
@@ -59,7 +56,6 @@ final class Settings: ObservableObject {
         static let lockKeyboardOnQuit = "lockKeyboardOnQuit"
         static let displayMode = "displayMode"
         static let showBaseGhost = "showBaseGhost"
-        static let dimOnBase = "dimOnBase"
         static let shortcuts = "shortcuts"
         static let placement = "placement"
         static let hudPlacement = "hudPlacement"
@@ -82,8 +78,6 @@ final class Settings: ObservableObject {
     @Published var displayMode: DisplayMode { didSet { defaults.set(displayMode.rawValue, forKey: Key.displayMode) } }
     /// Light Show modes: draw the base layer's keys as a faint ghost.
     @Published var showBaseGhost: Bool { didSet { defaults.set(showBaseGhost, forKey: Key.showBaseGhost) } }
-    /// Full Layout: dim the base layer's keys while idle.
-    @Published var dimOnBase: Bool { didSet { defaults.set(dimOnBase, forKey: Key.dimOnBase) } }
     /// Pulses a wave to neighbouring keys on each press.
     @Published var ripples: Bool { didSet { defaults.set(ripples, forKey: Key.ripples) } }
     @Published var keyColorMode: KeyColorMode { didSet { defaults.set(keyColorMode.rawValue, forKey: Key.keyColorMode) } }
@@ -184,7 +178,6 @@ final class Settings: ObservableObject {
         displayMode = mode
         defaults.set(mode.rawValue, forKey: Key.displayMode)
         showBaseGhost = defaults.bool(forKey: Key.showBaseGhost)
-        dimOnBase = defaults.object(forKey: Key.dimOnBase) as? Bool ?? true
         ripples = defaults.bool(forKey: Key.ripples)
         keyColorMode = KeyColorMode(rawValue: defaults.string(forKey: Key.keyColorMode) ?? "") ?? .layerColors
         shortcuts = Self.loadShortcuts(defaults)

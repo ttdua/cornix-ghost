@@ -155,8 +155,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func displayMenu() -> NSMenuItem {
         let parent = NSMenuItem(title: "Display", action: nil, keyEquivalent: "")
         let sub = NSMenu()
-        sub.autoenablesItems = false // the two settings are disabled outside their modes
-        let entries = DisplayMenu.items(mode: settings.displayMode, showBaseGhost: settings.showBaseGhost, dimOnBase: settings.dimOnBase)
+        sub.autoenablesItems = false // the setting is disabled outside their modes
+        let entries = DisplayMenu.items(mode: settings.displayMode, showBaseGhost: settings.showBaseGhost)
         for entry in entries {
             switch entry.kind {
             case .mode(let mode):
@@ -166,8 +166,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case .baseGhost:
                 sub.addItem(.separator())
                 sub.addItem(toggleItem(entry, #selector(toggleBaseGhost)))
-            case .dim:
-                sub.addItem(toggleItem(entry, #selector(toggleDimOnBase)))
             }
         }
         parent.submenu = sub
@@ -315,7 +313,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func toggleBaseGhost() { settings.showBaseGhost.toggle() }
-    @objc private func toggleDimOnBase() { settings.dimOnBase.toggle() }
 
     @objc private func nextLayer() { model.step(by: 1) }
     @objc private func previousLayer() { model.step(by: -1) }

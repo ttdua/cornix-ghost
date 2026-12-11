@@ -88,11 +88,10 @@ import Testing
         }
     }
 
-    @Test func baseGhostAndDimDefaults() throws {
+    @Test func baseGhostDefault() throws {
         try withDefaults { defaults in
             let settings = Settings(defaults: defaults)
             #expect(settings.showBaseGhost == false)
-            #expect(settings.dimOnBase == true)
         }
     }
 
@@ -100,10 +99,8 @@ import Testing
         try withDefaults { defaults in
             let first = Settings(defaults: defaults)
             first.showBaseGhost = true
-            first.dimOnBase = false
             let reloaded = Settings(defaults: defaults)
             #expect(reloaded.showBaseGhost == true)
-            #expect(reloaded.dimOnBase == false)
         }
     }
 

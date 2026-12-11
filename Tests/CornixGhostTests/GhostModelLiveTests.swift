@@ -76,43 +76,6 @@ import Testing
         }
     }
 
-    /// Counts changes of `model.activity.anyHeld` after the initial value.
-    @MainActor private final class ActivityCounter {
-        var changes = 0
-        private var bag = Set<AnyCancellable>()
-        init(_ ghost: GhostModel) {
-            ghost.activity.$anyHeld.dropFirst().sink { [unowned self] _ in changes += 1 }.store(in: &bag)
-        }
-    }
-
-    @Test func anyHeldChangesOnFirstPressAndLastRelease() {
-        let model = makeModel()
-        let activity = ActivityCounter(model)
-        model.apply(.keys(pressed: [a]))
-        model.apply(.keys(pressed: []))
-        #expect(activity.changes == 2)
-        #expect(model.activity.anyHeld == false)
-    }
-
-    @Test func secondKeyWhileHeldDoesNotChangeAnyHeld() {
-        let model = makeModel()
-        model.apply(.keys(pressed: [a]))
-        let activity = ActivityCounter(model)
-        let counter = Counter(model)
-        model.apply(.keys(pressed: [a, s]))
-        #expect(activity.changes == 0)
-        #expect(counter.model == 0)
-    }
-
-    @Test func cachedResetsAnyHeld() {
-        let model = makeModel()
-        model.apply(.keys(pressed: [a]))
-        let activity = ActivityCounter(model)
-        model.apply(.cached)
-        #expect(model.activity.anyHeld == false)
-        #expect(activity.changes == 1)
-    }
-
     @Test func renamingLayerUpdatesCaptions() {
         let name = "GhostModelLiveTests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
