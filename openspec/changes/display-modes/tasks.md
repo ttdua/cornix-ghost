@@ -31,9 +31,9 @@ Blocked by: 1, 2, 3
 
 Blocked by: 1, 3, 4
 
-- [ ] 5.1 Display menu: five modes, `Show base layer ghost` and `Dim on base layer` items enabled per mode (`AppDelegate.swift`, menu helper with test)
-- [ ] 5.2 `nextDisplayMode` shortcut and `Hotkey.swift` detail text; HUD/board placement independence tests
-- [ ] 5.3 Update README, `docs/design.md` display mode wording
+- [x] 5.1 Display menu: five modes, `Show base layer ghost` and `Dim on base layer` items enabled per mode (`AppDelegate.swift`, menu helper with test)
+- [x] 5.2 `nextDisplayMode` shortcut and `Hotkey.swift` detail text; HUD/board placement independence tests
+- [x] 5.3 Update README, `docs/design.md` display mode wording
 
 ## 6. Verification by hand
 
