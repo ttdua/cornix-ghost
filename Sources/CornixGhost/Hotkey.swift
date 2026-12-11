@@ -104,7 +104,7 @@ enum HotkeyAction: String, CaseIterable, Codable {
         case .snapToPointer: return "Centres the ghost on the mouse pointer"
         case .opacityUp, .opacityDown: return "In steps of 10%"
         case .sizeUp, .sizeDown: return "In steps of 10%"
-        case .nextDisplayMode: return "Panel or HUD"
+        case .nextDisplayMode: return "Cycles the display modes"
         case .nextLayer, .previousLayer: return "Steps through the cached layout's layers, wrapping around"
         case .baseLayer: return "Clears the tracked layers and shows layer 0"
         case .unlockLive: return "Starts live keys; hold the keys the ghost shows"
