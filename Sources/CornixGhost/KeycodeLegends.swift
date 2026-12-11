@@ -5,7 +5,7 @@ enum KeyIcon: Equatable {
     case shift, control, option, command, capsLock, backspace, delete, enter, tab, escape, space
     case arrowUp, arrowDown, arrowLeft, arrowRight, home, end, pageUp, pageDown
     case playPause, next, previous, stop, volumeUp, volumeDown, mute, brightnessUp, brightnessDown
-    case eject, printScreen
+    case eject, printScreen, bluetooth, power, mouse
     case layerMomentary, layerToggle, layerTo, layerDefault, layerOneShot, layerTapToggle
 
     var label: String {
@@ -40,10 +40,16 @@ enum KeyIcon: Equatable {
         case .brightnessDown: return "Brightness Down"
         case .eject: return "Eject"
         case .printScreen: return "Print Screen"
+        case .bluetooth: return "Bluetooth"
+        case .power: return "Power"
+        case .mouse: return "Mouse"
         case .layerMomentary, .layerToggle, .layerTo, .layerDefault, .layerOneShot, .layerTapToggle: return "Layer"
         }
     }
 }
+
+/// Profile colour of a Bluetooth key; drawn in a fixed colour, whatever the layer tint.
+enum ProfileDot: Equatable { case green, red, blue }
 
 /// Layer operation of a layer key (`MO`, `TG`, `TO`, `DF`, `OSL`, `TT`) or layer-tap (`lt`).
 enum LayerOp: Equatable { case mo, tg, to, df, osl, tt, lt }
@@ -62,6 +68,8 @@ struct Legend: Equatable {
     var layerOp: LayerOp? = nil
     /// The face is the hex form of a keycode that has no legend.
     var isFallback = false
+    /// Profile dot drawn over a Bluetooth glyph.
+    var badge: ProfileDot? = nil
 
     /// The text of a text face; empty for an icon.
     var text: String {
@@ -115,6 +123,20 @@ enum KeycodeLegends {
         }
     }
 
+    /// Legend of a Cornix firmware custom keycode by its `name`, or nil when the name is not in the table.
+    static func cornixLegend(named name: String) -> Legend? { cornixLegends[name] }
+
+    private static let cornixLegends: [String: Legend] = [
+        "BT0": Legend(face: .icon(.bluetooth), badge: .green),
+        "BT1": Legend(face: .icon(.bluetooth), badge: .red),
+        "BT2": Legend(face: .icon(.bluetooth), badge: .blue),
+        "NEXT_BT": Legend(face: .icon(.bluetooth), caption: "→"),
+        "PREV_BT": Legend(face: .icon(.bluetooth), caption: "←"),
+        "CLR_BT": Legend(face: .icon(.bluetooth), caption: "✕"),
+        "SWITCH": Legend(face: .text("USB\nBLE")),
+        "CLR_PEER": Legend(face: .text("Peer"), caption: "✕"),
+    ]
+
     private static func hex(_ code: UInt16) -> Legend {
         Legend(face: .text(String(format: "0x%04X", code)), isFallback: true)
     }
@@ -125,11 +147,11 @@ enum KeycodeLegends {
         return KeycodeTables.basic(code).map { .text($0) }
     }
 
-    /// Right-hand modifier keys keep the `R` marker as a caption.
+    /// Right-hand modifier keys keep the `R` marker as a caption; mouse keys carry their button, arrow or `Acl` caption.
     private static func basic(_ code: UInt16) -> Legend {
         guard let face = face(code) else { return hex(code) }
         let rightHand = (0xE4...0xE7).contains(code)
-        return Legend(face: face, caption: rightHand ? "R" : nil)
+        return Legend(face: face, caption: rightHand ? "R" : KeycodeTables.mouseCaption(code))
     }
 
     /// `LGUI(x)` style wrappers: a lone Shift shows the shifted symbol, otherwise modifier symbols and the key.
@@ -171,6 +193,7 @@ enum KeycodeLegends {
     private static func customKey(_ code: UInt16, custom: [CustomKeycode]) -> Legend {
         let index = Int(code - Range.kb.lowerBound)
         guard custom.indices.contains(index) else { return hex(code) }
-        return Legend(face: .text(custom[index].shortName))
+        let keycode = custom[index]
+        return cornixLegend(named: keycode.name) ?? Legend(face: .text(keycode.shortName))
     }
 }

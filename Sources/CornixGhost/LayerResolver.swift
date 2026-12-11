@@ -11,6 +11,8 @@ struct ResolvedKey: Equatable {
     var ownLayer: Int?
     /// The face is the hex form of an unknown keycode.
     var isFallback: Bool
+    /// Profile dot of a Bluetooth key, independent of the layer tint.
+    var badge: ProfileDot?
 
     /// The text of a text face; empty for an icon.
     var text: String {
@@ -20,7 +22,7 @@ struct ResolvedKey: Equatable {
 }
 
 enum LayerResolver {
-    private static let empty = ResolvedKey(face: .text(""), caption: nil, dimmed: false, tintLayer: nil, ownLayer: nil, isFallback: false)
+    private static let empty = ResolvedKey(face: .text(""), caption: nil, dimmed: false, tintLayer: nil, ownLayer: nil, isFallback: false, badge: nil)
 
     /// Out-of-range layer, row or column gives an empty key. `layerName` names the target of a layer key.
     static func resolve(layout: VialLayout, layer: Int, row: Int, col: Int,
@@ -35,7 +37,7 @@ enum LayerResolver {
             return ResolvedKey(face: legend.face, caption: caption, dimmed: index != layer,
                                tintLayer: legend.targetLayer,
                                ownLayer: index == layer && layer > 0 ? layer : nil,
-                               isFallback: legend.isFallback)
+                               isFallback: legend.isFallback, badge: legend.badge)
         }
         return empty
     }

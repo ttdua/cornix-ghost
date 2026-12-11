@@ -80,9 +80,13 @@ struct KeyView: View, Equatable {
     @ViewBuilder private var face: some View {
         switch resolved.face {
         case .icon(let icon):
-            Image(systemName: KeyIconSymbol.name(for: icon))
-                .font(.system(size: unit * 0.28, weight: .medium))
-                .foregroundColor(.white)
+            if icon == .bluetooth {
+                bluetoothFace
+            } else if let symbol = KeyIconSymbol.name(for: icon) {
+                Image(systemName: symbol)
+                    .font(.system(size: unit * 0.28, weight: .medium))
+                    .foregroundColor(.white)
+            }
         case .text(let text):
             Text(text)
                 .font(.system(size: unit * (resolved.isFallback ? 0.17 : 0.26), weight: .medium, design: .rounded))
@@ -99,8 +103,32 @@ struct KeyView: View, Equatable {
         resolved.dimmed ? nil : (resolved.tintLayer ?? resolved.ownLayer)
     }
 
+    /// The Bluetooth rune, white and centred; the profile is shown by the cap tint, not by a mark on the face.
+    private var bluetoothFace: some View {
+        let side = max(unit * 0.34, 11) // floor in points: the rune turns blobby below this at scale 0.6
+        return BluetoothGlyph()
+            .stroke(.white, style: StrokeStyle(lineWidth: max(side * 0.1, 1.1), lineCap: .round, lineJoin: .round))
+            .frame(width: side * 0.7, height: side)
+            .padding(side * 0.12)
+    }
+
+    /// Cap tint: the profile colour of a Bluetooth key (on every layer), else the layer colour from `tint(for:)`.
+    /// A dimmed key falls through from a lower layer and stays untinted.
+    static func capTint(for resolved: ResolvedKey) -> Color? {
+        if let badge = resolved.badge, !resolved.dimmed { return color(for: badge) }
+        return tint(for: resolved).map(LayerPalette.color(for:))
+    }
+
+    static func color(for dot: ProfileDot) -> Color {
+        switch dot {
+        case .green: return Color(red: 0.25, green: 0.85, blue: 0.4)
+        case .red: return Color(red: 0.95, green: 0.3, blue: 0.3)
+        case .blue: return Color(red: 0.3, green: 0.6, blue: 1.0)
+        }
+    }
+
     var body: some View {
-        let tint = Self.tint(for: resolved).map(LayerPalette.color(for:))
+        let tint = Self.capTint(for: resolved)
         let radius = unit * 0.12
         let inset = unit * 0.04
         ZStack {

@@ -7,7 +7,7 @@ Turns QMK v6 keycodes into short key legends, with the target layer of layer key
 ## Requirements
 
 ### Requirement: QMK v6 keycode legends
-`KeycodeLegends` SHALL map a QMK v6 `UInt16` keycode, with the layout's custom keycodes, to a `Legend` made of a face (text or icon), an optional caption, an optional target layer with its layer operation, a transparency flag and a fallback flag, so that layer, tint and transparency are available as data to the view and to tests. The legend SHALL show what the key sends. It SHALL cover basic keys, modified keys (`LGUI(x)` and the other modifier wrappers), `MO/TG/TO/TT/OSL/DF/LT` layer keys, mod-tap, one-shot mods, `KC_TRNS`, `KC_NO`, media and system keys, `QK_MACRO_n`, and `QK_KB_n` mapped to `customKeycodes[n].shortName`. A keycode wrapped only in left or right Shift SHALL show the shifted character when the key has one (US layout). Unwrapped Shift, Ctrl, Alt, Cmd, Caps Lock, Backspace, Delete, Enter, Tab, Esc, Space, the arrows, Home, End, PgUp, PgDn, media keys, Eject and Print Screen SHALL use an icon face. Layer keys other than `LT` SHALL use a layer icon face and the layer operation, and the layer name SHALL be supplied as their caption by the resolver; `LT` SHALL show its tap key with the layer name as caption. Mod-tap SHALL show its tap key with the hold modifier symbols as caption; the face of a tap key follows the same rule as an unwrapped key, so `LT(1,KC_SPC)` shows the Space icon. Right-hand modifier keys SHALL keep the `R` distinction as a caption `R`. A one-shot with more than one modifier SHALL show the modifier text (`⇧⌃`). An unrecognised keycode MUST map to its hex form (for example `0x7F00`) flagged as fallback, which the view draws small and dimmed. The `MO(1)` text expectation of the former "Layer keys carry a target" scenario is replaced on purpose by the icon, operation and target expectation of the scenario of the same name.
+`KeycodeLegends` SHALL map a QMK v6 `UInt16` keycode, with the layout's custom keycodes, to a `Legend` made of a face (text or icon), an optional caption, an optional target layer with its layer operation, a transparency flag and a fallback flag, so that layer, tint and transparency are available as data to the view and to tests. The legend SHALL show what the key sends. It SHALL cover basic keys, modified keys (`LGUI(x)` and the other modifier wrappers), `MO/TG/TO/TT/OSL/DF/LT` layer keys, mod-tap, one-shot mods, `KC_TRNS`, `KC_NO`, media and system keys, `QK_MACRO_n`, and `QK_KB_n` mapped through `customKeycodes[n]`: a custom keycode whose `name` is in the Cornix table below SHALL show that table's legend, any other custom keycode SHALL show its `shortName` text as the firmware defines it (the four-character text limit applies to the app's own tables, not to firmware-defined names). A keycode wrapped only in left or right Shift SHALL show the shifted character when the key has one (US layout). Unwrapped Shift, Ctrl, Alt, Cmd, Caps Lock, Backspace, Delete, Enter, Tab, Esc, Space, the arrows, Home, End, PgUp, PgDn, media keys, Eject and Print Screen SHALL use an icon face. `KC_PWR` SHALL use a power icon face. Each mouse key (`KC_MS_*`, `KC_BTN1-8`, `KC_WH_*`, `KC_MS_ACCEL0-2`) SHALL use a mouse icon face with a caption: the button number `1`–`8`, an arrow `↑↓←→` for cursor and wheel keys, or `Acl0`–`Acl2`. The Cornix table, keyed by custom keycode `name` and not by index, SHALL be: `BT0`, `BT1`, `BT2` with a Bluetooth glyph face and a profile colour (green, red, blue); `NEXT_BT`, `PREV_BT`, `CLR_BT` with the glyph and caption `→`, `←`, `✕`; `SWITCH` with the text `USB` and `BLE` on two lines; `CLR_PEER` with the text `Peer` and caption `✕`. The profile colour is legend data separate from the face; the view SHALL use it as the tint of the key cap (fill and border), in place of the layer tint, so a profile key keeps its colour on every layer. A key without a profile colour keeps the layer tint. Layer keys other than `LT` SHALL use a layer icon face and the layer operation, and the layer name SHALL be supplied as their caption by the resolver; `LT` SHALL show its tap key with the layer name as caption. Mod-tap SHALL show its tap key with the hold modifier symbols as caption; the face of a tap key follows the same rule as an unwrapped key, so `LT(1,KC_SPC)` shows the Space icon. Right-hand modifier keys SHALL keep the `R` distinction as a caption `R`. A one-shot with more than one modifier SHALL show the modifier text (`⇧⌃`). An unrecognised keycode MUST map to its hex form (for example `0x7F00`) flagged as fallback, which the view draws small and dimmed. The text expectations of the former "Custom keycode" and "Multi-line short name" scenarios and the `Btn3`/`Power` text of the mouse and power keys are replaced on purpose by the icon expectations of the scenarios below. The `MO(1)` text expectation of the former "Layer keys carry a target" scenario is replaced on purpose by the icon, operation and target expectation of the scenario of the same name.
 
 #### Scenario: Basic and modified keys
 - **WHEN** the keycodes for `Q`, `A` and `LGUI(C)` are mapped
@@ -30,12 +30,32 @@ Turns QMK v6 keycodes into short key legends, with the target layer of layer key
 - **THEN** the caption is `Nav`, and with no name set it is `Layer 1`
 
 #### Scenario: Custom keycode
-- **WHEN** `0x7E00` is mapped with the fixture's custom keycodes
-- **THEN** the legend is `BT0`
+- **WHEN** `0x7E00`, `0x7E01` and `0x7E02` are mapped with the fixture's custom keycodes
+- **THEN** each has the Bluetooth glyph face, no caption and the profile colour green, red and blue
+
+#### Scenario: Other Cornix custom keycodes
+- **WHEN** `NEXT_BT`, `PREV_BT`, `CLR_BT`, `SWITCH` and `CLR_PEER` are mapped
+- **THEN** the legends are the glyph with caption `→`, the glyph with caption `←`, the glyph with caption `✕`, the two-line text `USB\nBLE`, and the text `Peer` with caption `✕`, and none has a profile colour
+
+#### Scenario: Lookup by name
+- **WHEN** a keycode named `BT1` is mapped at a different index than in the fixture
+- **THEN** it still has the glyph and the red profile colour
 
 #### Scenario: Multi-line short name
-- **WHEN** `QK_KB_3` (short name `Next\nBT`) is mapped
-- **THEN** the legend keeps both lines
+- **WHEN** a custom keycode named `FOO` with short name `Next\nBT` is mapped
+- **THEN** its legend is the text `Next\nBT` with both lines kept, because a name outside the Cornix table keeps its `shortName` as the firmware defines it
+
+#### Scenario: Profile colour replaces layer tint
+- **WHEN** a `BT1` key is resolved on layer 0 and on layer 3
+- **THEN** its profile colour is red in both cases and the cap tint is red, whatever the layer tint; a key without a profile colour keeps the layer tint
+
+#### Scenario: Power and mouse keys
+- **WHEN** `KC_PWR`, `KC_BTN3`, `KC_MS_UP`, `KC_WH_LEFT` and `KC_MS_ACCEL1` are mapped
+- **THEN** the faces are the power icon, then the mouse icon four times, and the captions are no caption, `3`, `↑`, `←` and `Acl1`
+
+#### Scenario: Mouse key captions
+- **WHEN** `KC_BTN1` to `KC_BTN8`, `KC_MS_UP/DOWN/LEFT/RIGHT`, `KC_WH_UP/DOWN/LEFT/RIGHT` and `KC_MS_ACCEL0` to `KC_MS_ACCEL2` are mapped
+- **THEN** the captions are `1` to `8`, `↑↓←→`, `↑↓←→` and `Acl0` to `Acl2`, in that order, each with the mouse icon
 
 #### Scenario: Transparent and none
 - **WHEN** `KC_TRNS` and `KC_NO` are mapped
@@ -65,6 +85,7 @@ Turns QMK v6 keycodes into short key legends, with the target layer of layer key
 - **WHEN** a keycode outside every known range is mapped
 - **THEN** its legend is the hex form of the keycode (for example `0x7F00`), flagged as fallback, and nothing crashes
 
+
 ### Requirement: Fixture legends
 Mapping the fixture keymap SHALL give the legends the user's keyboard shows, and every distinct keycode used by the fixture keymap SHALL have an entry in a checked-in golden list with its expected legend. No keycode of the fixture SHALL map to a hex fallback.
 
@@ -74,7 +95,7 @@ Mapping the fixture keymap SHALL give the legends the user's keyboard shows, and
 
 #### Scenario: Custom key on layer 3
 - **WHEN** layer 3 position `(3,2)` of the fixture is resolved
-- **THEN** it is `0x7E00` and its legend is `BT0`
+- **THEN** it is `0x7E00` and its legend is the Bluetooth glyph with the green profile colour
 
 #### Scenario: Golden list covers the fixture
 - **WHEN** the distinct keycodes of the fixture keymap are collected

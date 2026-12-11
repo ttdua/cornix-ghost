@@ -11,21 +11,21 @@ import Testing
     static func name(_ layer: Int) -> String { "Layer \(layer)" }
 
     /// One key per layer at (0,0).
-    static func layout(_ codes: [UInt16]) -> VialLayout {
+    static func layout(_ codes: [UInt16], customKeycodes: [CustomKeycode] = []) -> VialLayout {
         VialLayout(uid: "u", name: "", firmware: "", rows: 1, cols: 1,
-                   keymap: codes.map { [[$0]] }, customKeycodes: [], kle: Data("[]".utf8))
+                   keymap: codes.map { [[$0]] }, customKeycodes: customKeycodes, kle: Data("[]".utf8))
     }
 
     @Test func transparentFallsToLowerLayer() {
         let l = Self.layout([Self.keyQ, Self.trns])
         #expect(LayerResolver.resolve(layout: l, layer: 1, row: 0, col: 0, layerName: Self.name)
-            == ResolvedKey(face: .text("Q"), caption: nil, dimmed: true, tintLayer: nil, ownLayer: nil, isFallback: false))
+            == ResolvedKey(face: .text("Q"), caption: nil, dimmed: true, tintLayer: nil, ownLayer: nil, isFallback: false, badge: nil))
     }
 
     @Test func opaqueKeyNotDimmed() {
         let l = Self.layout([Self.keyQ, Self.trns])
         #expect(LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0, layerName: Self.name)
-            == ResolvedKey(face: .text("Q"), caption: nil, dimmed: false, tintLayer: nil, ownLayer: nil, isFallback: false))
+            == ResolvedKey(face: .text("Q"), caption: nil, dimmed: false, tintLayer: nil, ownLayer: nil, isFallback: false, badge: nil))
     }
 
     @Test func twoTransparentLayersFallToZero() {
@@ -37,7 +37,7 @@ import Testing
     @Test func allTransparentIsEmpty() {
         let l = Self.layout([Self.trns, Self.trns])
         #expect(LayerResolver.resolve(layout: l, layer: 1, row: 0, col: 0, layerName: Self.name)
-            == ResolvedKey(face: .text(""), caption: nil, dimmed: false, tintLayer: nil, ownLayer: nil, isFallback: false))
+            == ResolvedKey(face: .text(""), caption: nil, dimmed: false, tintLayer: nil, ownLayer: nil, isFallback: false, badge: nil))
     }
 
     @Test func layerKeyTints() {
@@ -77,16 +77,25 @@ import Testing
             .escape, .space, .arrowUp, .arrowDown, .arrowLeft, .arrowRight, .home, .end, .pageUp, .pageDown,
             .playPause, .next, .previous, .stop, .volumeUp, .volumeDown, .mute, .brightnessUp, .brightnessDown,
             .eject, .printScreen, .layerMomentary, .layerToggle, .layerTo, .layerDefault, .layerOneShot,
-            .layerTapToggle]
+            .layerTapToggle, .power, .mouse]
         for icon in icons {
-            #expect(NSImage(systemSymbolName: KeyIconSymbol.name(for: icon), accessibilityDescription: nil) != nil,
-                    "\(icon)")
+            let name = KeyIconSymbol.name(for: icon)
+            #expect(name.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) } != nil, "\(icon)")
+        }
+        #expect(KeyIconSymbol.name(for: .bluetooth) == nil)
+    }
+
+    @Test func profileDotIgnoresLayer() {
+        let custom = ["BT0", "BT1"].map { CustomKeycode(name: $0, title: $0, shortName: $0) }
+        let l = Self.layout([0x7E01, 0x7E01, 0x7E01, 0x7E01], customKeycodes: custom)
+        for layer in [0, 3] {
+            #expect(LayerResolver.resolve(layout: l, layer: layer, row: 0, col: 0, layerName: Self.name).badge == .red)
         }
     }
 
     @Test func outOfRangeIsEmpty() {
         let l = Self.layout([Self.keyQ])
-        let empty = ResolvedKey(face: .text(""), caption: nil, dimmed: false, tintLayer: nil, ownLayer: nil, isFallback: false)
+        let empty = ResolvedKey(face: .text(""), caption: nil, dimmed: false, tintLayer: nil, ownLayer: nil, isFallback: false, badge: nil)
         #expect(LayerResolver.resolve(layout: l, layer: 5, row: 0, col: 0, layerName: Self.name) == empty)
         #expect(LayerResolver.resolve(layout: l, layer: -1, row: 0, col: 0, layerName: Self.name) == empty)
         #expect(LayerResolver.resolve(layout: l, layer: 0, row: 3, col: 0, layerName: Self.name) == empty)

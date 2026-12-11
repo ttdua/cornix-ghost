@@ -1,6 +1,6 @@
-/// SF Symbol names for `KeyIcon`; all exist on macOS 14.
+/// SF Symbol names for `KeyIcon`; all exist on macOS 14. Nil for an icon that is drawn (`.bluetooth`).
 enum KeyIconSymbol {
-    static func name(for icon: KeyIcon) -> String {
+    static func name(for icon: KeyIcon) -> String? {
         switch icon {
         case .shift: return "shift"
         case .control: return "control"
@@ -32,6 +32,9 @@ enum KeyIconSymbol {
         case .brightnessDown: return "sun.min.fill"
         case .eject: return "eject.fill"
         case .printScreen: return "camera.viewfinder"
+        case .bluetooth: return nil
+        case .power: return "power"
+        case .mouse: return "computermouse"
         case .layerMomentary: return "square.3.layers.3d"
         case .layerToggle: return "square.3.layers.3d.top.filled"
         case .layerTo: return "square.3.layers.3d.down.right"

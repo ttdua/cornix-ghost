@@ -49,14 +49,65 @@ import Testing
         #expect(legend(0x5283) == Legend(face: .icon(.layerOneShot), targetLayer: 3, layerOp: .osl))
     }
 
-    @Test func customKeycodeShowsShortName() throws {
-        let custom = try fixtureLayout().customKeycodes
-        #expect(legend(0x7E00, custom: custom).text == "BT0")
+    private func custom(_ names: [String]) -> [CustomKeycode] {
+        names.map { CustomKeycode(name: $0, title: $0, shortName: $0) }
     }
 
-    @Test func multiLineShortNameKeepsBothLines() throws {
+    @Test func bluetoothProfilesHaveGlyphAndDot() throws {
         let custom = try fixtureLayout().customKeycodes
-        #expect(legend(0x7E03, custom: custom).text == "Next\nBT")
+        let expected: [(UInt16, ProfileDot)] = [(0x7E00, .green), (0x7E01, .red), (0x7E02, .blue)]
+        for (code, dot) in expected {
+            #expect(legend(code, custom: custom) == Legend(face: .icon(.bluetooth), badge: dot), "code \(code)")
+        }
+    }
+
+    @Test func cornixActionKeys() throws {
+        let custom = try fixtureLayout().customKeycodes
+        #expect(legend(0x7E03, custom: custom) == Legend(face: .icon(.bluetooth), caption: "→"))
+        #expect(legend(0x7E04, custom: custom) == Legend(face: .icon(.bluetooth), caption: "←"))
+        #expect(legend(0x7E05, custom: custom) == Legend(face: .icon(.bluetooth), caption: "✕"))
+        #expect(legend(0x7E06, custom: custom) == Legend(face: .text("USB\nBLE")))
+        #expect(legend(0x7E07, custom: custom) == Legend(face: .text("Peer"), caption: "✕"))
+    }
+
+    @Test func lookupIsByNameNotIndex() {
+        let shifted = custom(["X", "Y", "BT1"])
+        #expect(legend(0x7E02, custom: shifted) == Legend(face: .icon(.bluetooth), badge: .red))
+        #expect(legend(0x7E00, custom: shifted) == Legend(face: .text("X")))
+    }
+
+    @Test func unknownCustomNameKeepsShortName() {
+        let foo = [CustomKeycode(name: "FOO", title: "Foo", shortName: "Next\nBT")]
+        #expect(legend(0x7E00, custom: foo) == Legend(face: .text("Next\nBT")))
+    }
+
+    @Test func powerAndMouseKeys() {
+        #expect(legend(0x00A5) == Legend(face: .icon(.power)))
+        #expect(legend(0x00D3) == Legend(face: .icon(.mouse), caption: "3"))
+        #expect(legend(0x00CD) == Legend(face: .icon(.mouse), caption: "↑"))
+        #expect(legend(0x00DB) == Legend(face: .icon(.mouse), caption: "←"))
+        #expect(legend(0x00DE) == Legend(face: .icon(.mouse), caption: "Acl1"))
+    }
+
+    @Test func mouseCaptions() {
+        let captions = (1...8).map(String.init) + ["↑", "↓", "←", "→", "↑", "↓", "←", "→", "Acl0", "Acl1", "Acl2"]
+        let codes: [UInt16] = Array(0xD1...0xD8) + Array(0xCD...0xD0) + Array(0xD9...0xDC) + Array(0xDD...0xDF)
+        for (code, caption) in zip(codes, captions) {
+            #expect(legend(code) == Legend(face: .icon(.mouse), caption: caption), "code \(code)")
+            #expect(KeycodeTables.mouseCaption(code) == caption)
+        }
+        #expect(KeycodeTables.mouseCaption(0xCC) == nil)
+        #expect(KeycodeTables.mouseCaption(0xE0) == nil)
+    }
+
+    @Test func mouseKeyUnderLayerTapKeepsLayerCaptionOnly() {
+        // LT(1,KC_BTN1): the caption slot is the layer name, so the button number is dropped
+        #expect(legend(0x41D1) == Legend(face: .icon(.mouse), targetLayer: 1, layerOp: .lt))
+    }
+
+    @Test func wrappedPowerAndMouseKeysAreNotHex() {
+        #expect(!legend(0x01A5).isFallback && legend(0x01A5).text == "⌃Power")
+        #expect(!legend(0x01D1).isFallback && legend(0x01D1).text == "⌃Btn1")
     }
 
     @Test func macroKeycodeShowsMacroNumber() {
@@ -112,8 +163,6 @@ import Testing
         for (code, icon) in expected {
             #expect(icon == self.icon(code), "code \(code)")
         }
-        #expect(legend(0x00D3) == Legend(face: .text("Btn3")))
-        #expect(legend(0x00A5) == Legend(face: .text("Power")))
     }
 
     @Test func unknownKeycodeIsFlaggedHex() {
@@ -144,6 +193,6 @@ import Testing
         let layout = try fixtureLayout()
         let code = layout.keymap[3][3][2]
         #expect(code == 0x7E00)
-        #expect(legend(code, custom: layout.customKeycodes) == Legend(face: .text("BT0")))
+        #expect(legend(code, custom: layout.customKeycodes) == Legend(face: .icon(.bluetooth), badge: .green))
     }
 }
