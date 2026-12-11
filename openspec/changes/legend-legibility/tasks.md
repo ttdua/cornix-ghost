@@ -2,8 +2,8 @@
 
 Blocked by: none
 
-- [ ] 1.1 Add `LegendFit` (pure fit function: shrink, short form, truncate, per-line) with unit tests
-- [ ] 1.2 Add the `LegendAbbreviations` table, chosen by measuring fixture legends at scale 0.6
+- [x] 1.1 Add `LegendFit` (pure fit function: shrink, short form, truncate, per-line) with unit tests
+- [x] 1.2 Add the `LegendAbbreviations` table, chosen by measuring fixture legends at scale 0.6
 
 ## 2. KeyView integration
 
