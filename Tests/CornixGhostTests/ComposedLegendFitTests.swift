@@ -24,21 +24,24 @@ import Testing
         NSAttributedString(string: text, attributes: [.font: font(size: size)]).size().width
     }
 
-    /// Distinct modified codes whose legend is a composed one (not fallback, has a caption).
-    static func composedCodes(_ layout: VialLayout) -> [UInt16] {
-        var seen = Set<UInt16>()
-        for layer in layout.keymap { for row in layer { for code in row where (0x0100...0x1FFF).contains(code) {
-            let legend = KeycodeLegends.legend(for: code, custom: layout.customKeycodes)
-            if !legend.isFallback, legend.caption != nil { seen.insert(code) }
-        } } }
-        return seen.sorted()
+    /// Distinct modified codes used on any layer whose legend is not the hex fallback: composed legends
+    /// (with a caption) and lone-Shift symbol faces (without one).
+    private static func modifiedCodes(_ layout: VialLayout) -> [UInt16] {
+        let used = layout.keymap.flatMap { $0.flatMap { $0 } }
+        let modified = Set(used.filter { (0x0100...0x1FFF).contains($0) })
+        return modified.sorted().filter { !KeycodeLegends.legend(for: $0, custom: layout.customKeycodes).isFallback }
+    }
+
+    private static func composedCodes(_ layout: VialLayout) -> [UInt16] {
+        modifiedCodes(layout).filter { KeycodeLegends.legend(for: $0, custom: layout.customKeycodes).caption != nil }
     }
 
     @Test func composedLegendsFitTheCap() throws {
         let layout = try Self.layout()
         let fixtureCodes = Self.composedCodes(layout)
         #expect(fixtureCodes.count >= 14, "fixture yields \(fixtureCodes.count) composed codes")
-        for code in fixtureCodes + [0x1F04, 0x0E04] {
+        let allCodes = Self.modifiedCodes(layout) + [0x1F04, 0x0E04]
+        for code in allCodes {
             let legend = KeycodeLegends.legend(for: code, custom: layout.customKeycodes)
             #expect(!legend.isFallback, "code \(String(code, radix: 16))")
             for scale in Self.scales {
@@ -50,8 +53,13 @@ import Testing
                         let w = Self.width(String(line), size: unit * 0.26)
                         #expect(w <= limit, "face \(text) code \(String(code, radix: 16)) scale \(scale): \(w) > \(limit)")
                     }
-                case .icon:
-                    break
+                case .icon(let icon):
+                    // Drawn icons (Bluetooth) have no symbol name; every other icon must resolve to a real SF Symbol.
+                    if let name = KeyIconSymbol.name(for: icon) {
+                        #expect(NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil, "symbol \(name)")
+                    } else {
+                        #expect(icon == .bluetooth)
+                    }
                 }
                 if let caption = legend.caption {
                     let w = Self.width(caption, size: unit * 0.15)
