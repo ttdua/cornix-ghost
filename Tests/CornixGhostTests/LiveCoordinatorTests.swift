@@ -188,9 +188,14 @@ import Testing
         device.setLive(.init(status: padded([0, 0, 1, 1], fill: 0xFF), polls: [padded([0, 0, 0])]))
         await coordinator.connected(client: client, rows: 8, cols: 7, transport: .bluetooth)
         #expect(await settled { device.sent.contains(VialProtocol.unlockPollCommand()) })
-        try await Task.sleep(for: .milliseconds(50))
         #expect(!pending.all.contains(true))
         #expect(await coordinator.mayBeUnlocked == false)
+        // Unlock… is available again once the flow has ended: it then sends a second `FE 06`.
+        let start = VialProtocol.unlockStartCommand()
+        #expect(await settled {
+            await coordinator.beginUnlock()
+            return device.sent.filter { $0 == start }.count >= 2
+        })
     }
 
     @Test func failedPollKeepsLockPendingSignalled() async throws {

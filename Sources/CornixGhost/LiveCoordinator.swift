@@ -120,7 +120,8 @@ actor LiveCoordinator {
         guard token == id else { return }
         // Set from the result, not from the events: a quit may run before they are observed.
         switch result {
-        case .live: mayBeUnlocked = true
+        // A lock that already completed (quit) must not owe a second one.
+        case .live: if !locking { mayBeUnlocked = true }
         // No event observed since the call means the flow is still running; otherwise `observe` already knows its state.
         case .unlocking: if observed == seen, mode == .cached { mode = .unlocking }
         case .cached: break
