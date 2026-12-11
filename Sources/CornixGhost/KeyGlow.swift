@@ -34,10 +34,15 @@ enum KeyGlow {
         return level * pow(remaining, 1.6)
     }
 
-    /// Opacity of a key's own cap and legend while its press glow is `press`: 1 from the press level
-    /// at which a held key starts (0.55), then fading to 0 with the release fade.
-    static func capOpacity(press: Double) -> Double {
-        min(1, max(press, 0) / 0.55)
+    /// Opacity of a key's own cap and legend: 1 from the press level at which a held key starts (0.55),
+    /// fading with the release fade, or `pulseFraction` while a ripple passes; the larger of the two.
+    static func capOpacity(press: Double, pulseFraction: Double) -> Double {
+        max(min(1, max(press, 0) / 0.55), min(max(pulseFraction, 0), 1))
+    }
+
+    /// `pulse` at `now` as a fraction of its strength: 1 at its start, linear to 0 over `pulseDuration`.
+    static func pulseFraction(_ p: Pulse, now: TimeInterval) -> Double {
+        p.strength > 0 ? pulse(p, now: now) / p.strength : 0
     }
 
     /// Whether a key `distance` units from the press is within `reach`. Tolerates floating error from rotated

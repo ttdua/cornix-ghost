@@ -28,16 +28,37 @@ import Testing
     }
 
     @Test func capOpacityFollowsThePressLevel() {
-        #expect(KeyGlow.capOpacity(press: 0) == 0)
-        #expect(near(KeyGlow.capOpacity(press: 0.55), 1))
-        #expect(KeyGlow.capOpacity(press: 1) == 1)
-        let held = stride(from: 0.0, through: 1.0, by: 0.1).map { KeyGlow.capOpacity(press: KeyGlow.level(held: $0)) }
+        #expect(KeyGlow.capOpacity(press: 0, pulseFraction: 0) == 0)
+        #expect(near(KeyGlow.capOpacity(press: 0.55, pulseFraction: 0), 1))
+        #expect(KeyGlow.capOpacity(press: 1, pulseFraction: 0) == 1)
+        let held = stride(from: 0.0, through: 1.0, by: 0.1).map {
+            KeyGlow.capOpacity(press: KeyGlow.level(held: $0), pulseFraction: 0)
+        }
         #expect(held.allSatisfy { near($0, 1) })
         let fading = stride(from: 0.0, through: 0.9, by: 0.05).map {
-            KeyGlow.capOpacity(press: KeyGlow.fade(from: 1, age: $0))
+            KeyGlow.capOpacity(press: KeyGlow.fade(from: 1, age: $0), pulseFraction: 0)
         }
         #expect(zip(fading, fading.dropFirst()).allSatisfy { $0 >= $1 })
-        #expect(KeyGlow.capOpacity(press: KeyGlow.fade(from: 1, age: 0.9)) == 0)
+        #expect(KeyGlow.capOpacity(press: KeyGlow.fade(from: 1, age: 0.9), pulseFraction: 0) == 0)
+    }
+
+    @Test func capOpacityTakesTheMaxOfPressAndPulse() {
+        #expect(near(KeyGlow.capOpacity(press: 0, pulseFraction: 0.5), 0.5))
+        #expect(KeyGlow.capOpacity(press: 1, pulseFraction: 0) == 1)
+        #expect(near(KeyGlow.capOpacity(press: 0.55 * 0.3, pulseFraction: 0.5), 0.5))
+        #expect(near(KeyGlow.capOpacity(press: 0.55 * 0.8, pulseFraction: 0.5), 0.8))
+    }
+
+    @Test func pulseFractionIsStrengthIndependent() {
+        for strength in [0.3, 0.55] {
+            let p = Pulse(start: 1, strength: strength)
+            #expect(near(KeyGlow.pulseFraction(p, now: 1), 1))
+            #expect(near(KeyGlow.pulseFraction(p, now: 1.6), 0.5))
+            #expect(KeyGlow.pulseFraction(p, now: 0.9) == 0)
+            #expect(KeyGlow.pulseFraction(p, now: 2.2) == 0)
+            #expect(KeyGlow.pulseFraction(p, now: 5) == 0)
+        }
+        #expect(KeyGlow.pulseFraction(Pulse(start: 0, strength: 0), now: 0.1) == 0)
     }
 
     /// Reach is inclusive, with 1e-9 tolerance for a rotated key centre that is 4 units away up to floating error.
