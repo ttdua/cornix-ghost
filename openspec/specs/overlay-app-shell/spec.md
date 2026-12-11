@@ -83,15 +83,19 @@ The app SHALL provide edit mode, nine-anchor placement, per-screen choice with f
 - **THEN** next layer, previous layer and base layer appear in both
 
 ### Requirement: No ZSA-specific code
-`Sources/` SHALL contain no Oryx, Keymapp, Voyager, ZSA, Navigator or trackball code or text, except one comment crediting Voyager Ghost. The app MUST NOT link sqlite or check for updates, and MUST NOT communicate with a keyboard other than the Vial raw HID exchange of the `vial-protocol` capability (reads, unlock, lock and matrix state; never keymap writes).
+`Sources/` SHALL contain no Oryx, Keymapp, Voyager, ZSA, Navigator or trackball code or text, except one comment crediting Voyager Ghost and the Voyager Ghost licence notice shown in About. The app MUST NOT link sqlite, MUST NOT make a network request or check for updates itself (the Check for Updates… item only opens the GitHub Releases page in the browser), and MUST NOT communicate with a keyboard other than the Vial raw HID exchange of the `vial-protocol` capability (reads, unlock, lock and matrix state; never keymap writes).
 
 #### Scenario: Source grep
 - **WHEN** `rg -i 'oryx|keymapp|voyager|zsa|navigator|trackball' Sources/` is run
-- **THEN** it matches only the single credit comment
+- **THEN** it matches only the single credit comment and the Voyager Ghost licence notice of About
 
 #### Scenario: No network or HID
 - **WHEN** the app runs idle with no keyboard attached
 - **THEN** it opens no HID device and makes no network request (the scenario is intentionally narrowed to "no keyboard attached")
+
+#### Scenario: Update link only opens the browser
+- **WHEN** Check for Updates… is chosen
+- **THEN** the app only asks the system to open the Releases URL and makes no request itself
 
 ### Requirement: Build and tests
 `swift build` SHALL finish with zero warnings and `swift test` SHALL pass. `./scripts/build-app.sh` SHALL produce an universal `build/Cornix Ghost.app`, signed ad-hoc by `codesign --sign -` inside `build-app.sh` (no separate signing script). The tests SHALL include the placement and shortcut tests.
@@ -116,11 +120,11 @@ The repo SHALL have an MIT `LICENSE` with the copyright lines of Tomas Bulva fir
 - **THEN** it describes Cornix Ghost, links Voyager Ghost as the origin and gives build and run steps
 
 ### Requirement: Keyboard-dependent features deferred
-Idle dimming, hold-action and LED-color toggles SHALL NOT be present. Only the connection status, layout date, Reload Layout, Pause / Resume, Hide When Unplugged and Live keys items of the `keyboard-session` and `live-keys` capabilities, together with the Display menu's mode list and `Show base layer ghost`, are allowed among the keyboard-dependent menu items.
+Idle dimming, hold-action and LED-color toggles SHALL NOT be present. Only the connection status, layout date, Reload Layout, Pause / Resume, Hide When Unplugged, Live keys and Lock Keyboard on Quit items of the `keyboard-session` and `live-keys` capabilities, together with the Display menu's mode list and `Show base layer ghost`, are allowed among the keyboard-dependent menu items; the grouped menu of `app-menu-onboarding` places the last five in the Keyboard submenu.
 
 #### Scenario: No device UI
 - **WHEN** the menu is opened
-- **THEN** it has no idle-dimming, hold-action or LED-color items, and its keyboard items are exactly status, layout date, Reload Layout, Pause / Resume, Hide When Unplugged and Live keys
+- **THEN** it has no idle-dimming, hold-action or LED-color items, and its keyboard items are exactly the status lines and, in the Keyboard submenu, Reload Layout, Pause / Resume, Hide When Unplugged, Live keys and Lock Keyboard on Quit
 
 ### Requirement: Idle performance budget
 With the ghost idle, with or without a cached layout shown, the app SHALL use under 30 MiB physical footprint and about 0 % CPU, and MUST run no timer, polling or animation while nothing changes, in every display mode. The only timer is the one-shot hold timer of a held layer-tap key (see `layer-tracking`), which exists solely while such a key awaits its threshold and so never while idle. The pointer monitor of the hover fade is event-driven: it wakes the main thread per pointer movement while the overlay is on screen and costs nothing while the pointer is still; that cost is measured and reported, not budgeted to zero. Live mode with no key moving counts as idle for the main thread: it MUST stay at about 0 % CPU and publish nothing; the cost of the off-main polling thread is measured and reported, not budgeted to zero.
