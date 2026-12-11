@@ -15,7 +15,7 @@
 
 | Name | new / modified | Shape | public |
 |---|---|---|---|
-| `LayerAction` | new | `enum LayerAction: Equatable { case momentary(Int), toggle(Int), to(Int), defaultLayer(Int), oneShot(Int), layerTap(Int), tapToggle(Int); static func decode(_ code: UInt16) -> LayerAction? }`; `static func isModifier(_ code: UInt16) -> Bool` (`0xE0…0xE7`, `OSM`, mod wrappers) | no |
+| `LayerAction` | new | `enum LayerAction: Equatable { case momentary(Int), toggle(Int), to(Int), defaultLayer(Int), oneShot(Int), layerTap(Int), tapToggle(Int); static func decode(_ code: UInt16) -> LayerAction? }`; `static func isModifier(_ code: UInt16) -> Bool` (plain `0xE0…0xE7` and `OSM`; wrapped codes such as `LGUI(C)` are false); `decode` returns nil for `OSM` and non-layer keys | no |
 | `LayerStack` | new | `struct LayerStack { var defaultLayer: Int; var momentary: [MatrixPosition: Int]; var toggled: Set<Int>; var oneShot: Int?; var activeLayer: Int { get }; var layerCount: Int }` (layers `>= layerCount` ignored) | no |
 | `LayerTapTiming` | new | `struct LayerTapTiming { static let threshold = Duration.milliseconds(200); static let toggleTaps = 5; mutating func pressLT/TT…; var deadline: ContinuousClock.Instant? { get }; func due(at:) -> [MatrixPosition] }` | no |
 | `LayerTracker` | new | `struct LayerTracker { init(); var activeLayer: Int { get }; var deadline: ContinuousClock.Instant? { get }; func pressLayer(of: MatrixPosition) -> Int?; mutating func apply(pressed: Set<MatrixPosition>, at: ContinuousClock.Instant, keymap: [[[UInt16]]]); mutating func expire(at: ContinuousClock.Instant); mutating func resetLayers() /* keeps baseline */; mutating func resetAll() /* clears baseline too */ }` | no |
