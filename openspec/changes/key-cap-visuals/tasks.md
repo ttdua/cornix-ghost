@@ -2,9 +2,9 @@
 
 Blocked by: none
 
-- [ ] 1.1 Add `KeyGlow` (hold-time level, fade, ripple delay and strength, activity test) with unit tests
-- [ ] 1.2 Add `ripples` and `keyColorMode` to `Settings` with defaults and persistence tests
-- [ ] 1.3 Add `ownLayer` to `ResolvedKey`/`LayerResolver` and a transparent-key resolution test
+- [x] 1.1 Add `KeyGlow` (hold-time level, fade, ripple delay and strength, activity test) with unit tests
+- [x] 1.2 Add `ripples` and `keyColorMode` to `Settings` with defaults and persistence tests
+- [x] 1.3 Add `ownLayer` to `ResolvedKey`/`LayerResolver` and a transparent-key resolution test
 
 ## 2. Press state and ripple routing
 
