@@ -9,6 +9,6 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 Draw face, fallback hex and caption through `LegendFit` with the 6 pt floor and per-line stacking
-- [ ] 2.2 Raise dimmed face and caption opacity to 0.5
-- [ ] 2.3 Add the fixture legibility test (all layers, scales 0.6 and 1.0) and refresh the `dumpKeys` screenshot check for layers 3 and 4
+- [x] 2.1 Draw face, fallback hex and caption through `LegendFit` with the 6 pt floor and per-line stacking
+- [x] 2.2 Raise dimmed face and caption opacity to 0.5
+- [x] 2.3 Add the fixture legibility test (all layers, scales 0.6 and 1.0) and refresh the `dumpKeys` screenshot check for layers 3 and 4
