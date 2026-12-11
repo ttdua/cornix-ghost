@@ -51,6 +51,13 @@ struct HUDView: View {
         .padding(unit * 0.15)
         .frame(width: m.contentSize.width, height: m.contentSize.height)
         .background(EditChrome(isEditing: model.isEditing, radius: unit * 0.4))
+        .opacity(overlayOpacity)
+        .animation(.easeOut(duration: OverlayOpacity.fadeDuration), value: overlayOpacity)
+    }
+
+    private var overlayOpacity: Double {
+        OverlayOpacity.value(setting: settings.opacity, hovered: model.isPointerOver,
+                             editing: model.isEditing, peeking: model.isPeeking)
     }
 
     private func layerName(unit: CGFloat) -> some View {

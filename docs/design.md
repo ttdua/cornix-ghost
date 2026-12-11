@@ -25,8 +25,8 @@ the desk and Bluetooth when away.
 - Cache the layout per keyboard; show the cache instantly, refresh it from the keyboard in the background.
 - **Never compete with Entropy**: while Entropy runs, the overlay does not touch the keyboard.
 - Keep Voyager Ghost's overlay features: ghost/edit mode, nine-anchor placement, per-screen pinning with
-  fallback, size presets, HUD mode (layer name only), hotkeys + Shortcuts window, hide when unplugged, idle
-  dimming, menu-bar app with no Dock icon.
+  fallback, size presets, five display modes (Full Layout, Only Off the Base Layer, Light Show, Light Show + Off-Base Layers, HUD) with no panel background and a hover fade to 10 %, hotkeys + Shortcuts window, hide when unplugged,
+  menu-bar app with no Dock icon.
 
 ## Non-goals
 
@@ -204,7 +204,7 @@ Firmware does not report layers, so the overlay mirrors QMK's rules from the key
 
 ### Rendering
 
-`GhostView` keeps its look (glass keycaps, layer badge in the centre gap, idle dimming). Changes: geometry
+`GhostView` keeps its look (keycaps with no panel behind them, layer badge in the centre gap). Changes: geometry
 comes from `KLEGeometry` (rotated thumb keys drawn rotated); key colors come from a per-layer palette
 instead of Oryx LED colors; layer-switch keys take the color of their target layer; transparent keys show
 the lower layer's legend dimmed. Layer names default to "Layer n" with optional user names in Settings.

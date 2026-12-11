@@ -23,13 +23,13 @@ import Testing
             ResolvedKey(face: .icon(.bluetooth), caption: nil, dimmed: dimmed, tintLayer: tintLayer, ownLayer: ownLayer,
                         isFallback: false, badge: badge)
         }
-        #expect(KeyView.tint(for: key(badge: .red, tintLayer: nil, ownLayer: 3)) == KeyView.color(for: .red))
-        #expect(KeyView.tint(for: key(badge: .red, tintLayer: nil, ownLayer: nil)) == KeyView.color(for: .red))
-        #expect(KeyView.tint(for: key(badge: .blue, tintLayer: 2, ownLayer: nil)) == KeyView.color(for: .blue))
-        #expect(KeyView.tint(for: key(badge: nil, tintLayer: nil, ownLayer: 3)) == LayerPalette.color(for: 3))
-        #expect(KeyView.tint(for: key(badge: nil, tintLayer: nil, ownLayer: nil)) == nil)
+        #expect(KeyView.capTint(for: key(badge: .red, tintLayer: nil, ownLayer: 3)) == KeyView.color(for: .red))
+        #expect(KeyView.capTint(for: key(badge: .red, tintLayer: nil, ownLayer: nil)) == KeyView.color(for: .red))
+        #expect(KeyView.capTint(for: key(badge: .blue, tintLayer: 2, ownLayer: nil)) == KeyView.color(for: .blue))
+        #expect(KeyView.capTint(for: key(badge: nil, tintLayer: nil, ownLayer: 3)) == LayerPalette.color(for: 3))
+        #expect(KeyView.capTint(for: key(badge: nil, tintLayer: nil, ownLayer: nil)) == nil)
         // A key that falls through from a lower layer is dimmed and untinted, badge or not.
-        #expect(KeyView.tint(for: key(badge: .green, tintLayer: nil, ownLayer: nil, dimmed: true)) == nil)
+        #expect(KeyView.capTint(for: key(badge: .green, tintLayer: nil, ownLayer: nil, dimmed: true)) == nil)
     }
 
     /// Manual aid: `CORNIX_DUMP_KEYS=1 swift test --filter dumpKeys` writes PNGs and prints the folder.

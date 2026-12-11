@@ -97,6 +97,12 @@ struct KeyView: View, Equatable {
         }
     }
 
+    /// The layer whose colour tints the key: a layer key's target, else the shown layer for an own assignment;
+    /// none for a transparent key or a plain base legend.
+    static func tint(for resolved: ResolvedKey) -> Int? {
+        resolved.dimmed ? nil : (resolved.tintLayer ?? resolved.ownLayer)
+    }
+
     /// The Bluetooth rune, white and centred; the profile is shown by the cap tint, not by a mark on the face.
     private var bluetoothFace: some View {
         let side = max(unit * 0.34, 11) // floor in points: the rune turns blobby below this at scale 0.6
@@ -106,12 +112,11 @@ struct KeyView: View, Equatable {
             .padding(side * 0.12)
     }
 
-    /// Cap tint: the profile colour of a Bluetooth key (on every layer), else the layer colour of a key that is
-    /// not dimmed; a dimmed key falls through from a lower layer and stays untinted.
-    static func tint(for resolved: ResolvedKey) -> Color? {
+    /// Cap tint: the profile colour of a Bluetooth key (on every layer), else the layer colour from `tint(for:)`.
+    /// A dimmed key falls through from a lower layer and stays untinted.
+    static func capTint(for resolved: ResolvedKey) -> Color? {
         if let badge = resolved.badge, !resolved.dimmed { return color(for: badge) }
-        let layer = resolved.dimmed ? nil : (resolved.tintLayer ?? resolved.ownLayer)
-        return layer.map(LayerPalette.color(for:))
+        return tint(for: resolved).map(LayerPalette.color(for:))
     }
 
     static func color(for dot: ProfileDot) -> Color {
@@ -123,7 +128,7 @@ struct KeyView: View, Equatable {
     }
 
     var body: some View {
-        let tint = Self.tint(for: resolved)
+        let tint = Self.capTint(for: resolved)
         let radius = unit * 0.12
         let inset = unit * 0.04
         ZStack {
@@ -164,22 +169,49 @@ struct KeyBoardView: View {
     let unit: CGFloat
     let model: GhostModel
     let glow: GlowStyle
+    let settings: Settings
 
     var body: some View {
         let origin = CGPoint(x: bounds.minX, y: bounds.minY)
         ZStack(alignment: .topLeading) {
-            ForEach(keys.indices, id: \.self) { i in
-                KeyView(key: keys[i], resolved: resolved[i], unit: unit, origin: origin)
-                    .equatable()
-            }
-            // Above every cap, so a lit key's glow is never hidden under a later neighbour.
+            KeyCapLayer(keys: keys, resolved: resolved, unit: unit, origin: origin, settings: settings,
+                        onBase: model.layerIndex == 0,
+                        peeking: model.isPeeking, editing: model.isEditing)
+            // Above every cap and outside their fade: a press draws with no cap beneath and is never hidden by a neighbour.
             ForEach(pressStates.indices, id: \.self) { i in
                 if keys.indices.contains(i), resolved.indices.contains(i) {
-                    KeyGlowView(state: pressStates[i], model: model, key: keys[i], tintLayer: resolved[i].tintLayer,
+                    KeyGlowView(state: pressStates[i], model: model, key: keys[i], resolved: resolved[i], tintLayer: resolved[i].tintLayer,
                                 style: glow, unit: unit, origin: origin)
                 }
             }
         }
         .frame(width: bounds.width * unit, height: bounds.height * unit, alignment: .topLeading)
+    }
+}
+
+/// The caps at the opacity the display mode asks for. Level is 0 or 1; only hover and the Opacity setting scale the
+/// whole overlay.
+private struct KeyCapLayer: View {
+    let keys: [KLEKey]
+    let resolved: [ResolvedKey]
+    let unit: CGFloat
+    let origin: CGPoint
+    @ObservedObject var settings: Settings
+    let onBase: Bool
+    let peeking: Bool
+    let editing: Bool
+
+    var body: some View {
+        let level = DisplayPolicy.capLevel(.init(
+            mode: settings.displayMode, onBase: onBase, peeking: peeking,
+            editing: editing, showBaseGhost: settings.showBaseGhost))
+        ZStack(alignment: .topLeading) {
+            ForEach(keys.indices, id: \.self) { i in
+                KeyView(key: keys[i], resolved: resolved[i], unit: unit, origin: origin)
+                    .equatable()
+            }
+        }
+        .opacity(level)
+        .animation(.easeInOut(duration: DisplayPolicy.fadeDuration), value: level)
     }
 }
