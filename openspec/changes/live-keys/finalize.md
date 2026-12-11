@@ -11,7 +11,7 @@
 - **Branch**: `feat/live-keys`
 - **Base branch**: `main`
 - **Final state**: `pr-open`
-- **PR URL**: `pending`
+- **PR URL**: `https://github.com/ttdua/cornix-ghost/pull/11`
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## PR comment
 
-- **PR comment status**: `pending`
+- **PR comment status**: `posted`
 
 ---
 
