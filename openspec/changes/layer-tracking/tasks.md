@@ -9,11 +9,11 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 Implement `LayerStack` (default, momentary, toggled, one-shot sets; highest-layer rule; layers outside the layout ignored) with tests
-- [ ] 2.2 Implement `LayerTracker` core: press-time resolution through `KC_TRNS`, release-undo, release-before-press ordering, baseline kept on reset
-- [ ] 2.3 Add `TG`, `TO`, `DF` and `OSL` rules with tests
-- [ ] 2.4 Implement `LayerTapTiming` and wire `LT` (200 ms hold, interrupt, tap, release after hold; deadline) and `TT` (momentary, 5-tap toggle, no deadline), with tests using injected instants
-- [ ] 2.5 Add the real-keymap tests from the issue (MO(1) hold, held key keeps legend, `KC_TRNS` fall-through)
+- [x] 2.1 Implement `LayerStack` (default, momentary, toggled, one-shot sets; highest-layer rule; layers outside the layout ignored) with tests
+- [x] 2.2 Implement `LayerTracker` core: press-time resolution through `KC_TRNS`, release-undo, release-before-press ordering, baseline kept on reset
+- [x] 2.3 Add `TG`, `TO`, `DF` and `OSL` rules with tests
+- [x] 2.4 Implement `LayerTapTiming` and wire `LT` (200 ms hold, interrupt, tap, release after hold; deadline) and `TT` (momentary, 5-tap toggle, no deadline), with tests using injected instants
+- [x] 2.5 Add the real-keymap tests from the issue (MO(1) hold, held key keeps legend, `KC_TRNS` fall-through)
 
 ## 3. Live wiring in GhostModel
 
