@@ -64,3 +64,13 @@ enum KeyGlow {
         return pulses.contains { now < $0.start + pulseDuration }
     }
 }
+
+extension KeyGlow {
+    /// Glow-clock time after which a key needs no more frames, or nil when it has none to draw. A held key has
+    /// no end (`.infinity`): its release changes the state, which rebuilds the schedule.
+    static func endTime(pressed: Bool, releasedAt: TimeInterval?, pulses: [Pulse]) -> TimeInterval? {
+        if pressed { return .infinity }
+        let ends = (releasedAt.map { [$0 + fadeDuration] } ?? []) + pulses.map { $0.start + pulseDuration }
+        return ends.max()
+    }
+}

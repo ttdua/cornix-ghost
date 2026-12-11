@@ -32,7 +32,7 @@ struct KeyBounds: Equatable {
 
 /// One key: legend on a rounded cap, placed by rotating about the key's origin, then offsetting.
 /// Equatable so a layer step only redraws keys whose resolved legend changed; a press redraws only the
-/// `PressHighlight` that observes this key's state.
+/// `KeyGlowView` that observes this key's state.
 struct KeyView: View, Equatable {
     let key: KLEKey
     let resolved: ResolvedKey
@@ -41,11 +41,31 @@ struct KeyView: View, Equatable {
     var origin: CGPoint = .zero
     /// The live press state of this key's matrix position; nil draws no highlight.
     var pressState: KeyPressState?
+    /// Glow clock source, compared by identity; KeyView never observes it.
+    var model: GhostModel?
+    var colorMode: KeyColorMode = .layerColors
+    /// The layer shown on the board.
+    var shownLayer = 0
+    /// Board width in key units, for the rainbow hue.
+    var boardWidth: Double = 1
 
-    /// Written by hand: the press state is compared by identity, its value is observed by `PressHighlight`.
+    /// Written by hand: the press state and model are compared by identity; the press state's value is
+    /// observed by `KeyGlowView`.
     static func == (lhs: KeyView, rhs: KeyView) -> Bool {
         lhs.key == rhs.key && lhs.resolved == rhs.resolved && lhs.unit == rhs.unit && lhs.origin == rhs.origin
-            && lhs.pressState === rhs.pressState
+            && lhs.pressState === rhs.pressState && lhs.model === rhs.model && lhs.colorMode == rhs.colorMode
+            && lhs.shownLayer == rhs.shownLayer && lhs.boardWidth == rhs.boardWidth
+    }
+
+    /// Colour of a lit key: a held layer key shows its target's colour in both modes; otherwise the shown
+    /// layer's colour, or the rainbow hue of the key's position.
+    private var glowColor: Color {
+        if resolved.tintLayer != nil || colorMode == .layerColors {
+            let layer = KeyGlowColor.layer(held: resolved.tintLayer, shown: shownLayer)
+            return layer == 0 ? Color(white: 0.92) : LayerPalette.color(for: layer)
+        }
+        let hue = KeyGlowColor.hue(centerX: key.x + key.w / 2 - origin.x, boardWidth: boardWidth)
+        return Color(hue: hue, saturation: 0.75, brightness: 1)
     }
 
     /// Explicit lines are kept; a single token never wraps, so it scales down instead.
@@ -70,16 +90,21 @@ struct KeyView: View, Equatable {
     }
 
     var body: some View {
-        let tint = resolved.tintLayer.map(LayerPalette.color(for:))
+        let layer = resolved.dimmed ? nil : (resolved.tintLayer ?? resolved.ownLayer)
+        let tint = layer.map(LayerPalette.color(for:))
         let radius = unit * 0.12
         let inset = unit * 0.04
         ZStack {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill((tint ?? .white).opacity(tint == nil ? 0.12 : 0.35))
+                .fill(Color(white: 0.09).opacity(resolved.dimmed ? 0.7 : 0.9))
+            if let tint {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(tint.opacity(0.28))
+            }
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder((tint ?? .white).opacity(tint == nil ? 0.25 : 0.8), lineWidth: 1)
-            if let pressState {
-                PressHighlight(state: pressState, radius: radius)
+                .strokeBorder(tint?.opacity(0.85) ?? .white.opacity(resolved.dimmed ? 0.08 : 0.18), lineWidth: 1)
+            if let pressState, let model {
+                KeyGlowView(state: pressState, model: model, color: glowColor, unit: unit, radius: radius)
             }
             VStack(spacing: 0) {
                 face
@@ -106,22 +131,6 @@ struct KeyView: View, Equatable {
     }
 }
 
-/// The held-key highlight: a brighter fill and border, drawn only while pressed. The only view that observes
-/// a `KeyPressState`, so a press re-evaluates this view alone. Changes are not animated.
-private struct PressHighlight: View {
-    @ObservedObject var state: KeyPressState
-    let radius: CGFloat
-
-    var body: some View {
-        if state.pressed {
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(Color.white.opacity(0.45))
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(Color.white, lineWidth: 2)
-        }
-    }
-}
-
 /// All keys of the shown layer; each key view is skipped when its inputs are unchanged.
 struct KeyBoardView: View {
     let keys: [KLEKey]
@@ -130,13 +139,17 @@ struct KeyBoardView: View {
     let pressStates: [KeyPressState]
     let bounds: KeyBounds
     let unit: CGFloat
+    let model: GhostModel
+    let colorMode: KeyColorMode
+    let shownLayer: Int
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             ForEach(keys.indices, id: \.self) { i in
                 KeyView(key: keys[i], resolved: resolved[i], unit: unit,
                         origin: CGPoint(x: bounds.minX, y: bounds.minY),
-                        pressState: pressStates.indices.contains(i) ? pressStates[i] : nil)
+                        pressState: pressStates.indices.contains(i) ? pressStates[i] : nil,
+                        model: model, colorMode: colorMode, shownLayer: shownLayer, boardWidth: bounds.width)
                     .equatable()
             }
         }

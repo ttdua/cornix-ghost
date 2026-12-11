@@ -82,3 +82,34 @@ import Testing
         #expect(KeyGlow.maxPulses == 4)
     }
 }
+
+@Suite struct KeyGlowEndTimeTests {
+    private let pulse = Pulse(start: 2, strength: 0.5)
+
+    @Test func restHasNoEnd() {
+        #expect(KeyGlow.endTime(pressed: false, releasedAt: nil, pulses: []) == nil)
+    }
+
+    @Test func heldHasNoEndUntilRelease() {
+        #expect(KeyGlow.endTime(pressed: true, releasedAt: nil, pulses: []) == .infinity)
+    }
+
+    @Test func releaseEndsAfterFade() {
+        #expect(KeyGlow.endTime(pressed: false, releasedAt: 1, pulses: []) == 1.9)
+    }
+
+    @Test func pulsesEndAtLatest() {
+        let later = Pulse(start: 3, strength: 0.3)
+        #expect(KeyGlow.endTime(pressed: false, releasedAt: nil, pulses: [pulse, later]) == 4.2)
+        #expect(KeyGlow.endTime(pressed: false, releasedAt: 5, pulses: [pulse]) == 5.9)
+    }
+
+    @Test func scheduleEndsByItself() {
+        let start = Date(timeIntervalSince1970: 0)
+        let dates = Array(KeyGlowSchedule(end: start.addingTimeInterval(0.105)).entries(from: start, mode: .normal))
+        #expect(dates.count == 7)
+        #expect(dates.first == start)
+        var past = KeyGlowSchedule(end: start.addingTimeInterval(-1)).entries(from: start, mode: .normal)
+        #expect(past.next() == nil)
+    }
+}

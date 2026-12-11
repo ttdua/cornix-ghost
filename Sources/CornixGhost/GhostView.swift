@@ -79,7 +79,8 @@ private extension GhostView {
         if let bounds = model.keyBounds {
             ZStack(alignment: .topLeading) {
                 KeyBoardView(keys: model.keys, resolved: model.resolvedKeys, pressStates: model.keyPressStates,
-                             bounds: bounds, unit: unit)
+                             bounds: bounds, unit: unit, model: model, colorMode: settings.keyColorMode,
+                             shownLayer: model.layerIndex)
                 LayerBadge(model: model, unit: unit, compact: true)
                     .frame(width: model.centreGap * unit, height: unit * 2)
                     .overlay(alignment: .bottom) { pausedPill(unit: unit) }
