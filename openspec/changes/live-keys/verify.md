@@ -23,7 +23,7 @@ Change 'live-keys' is valid   (exit 0, run in /Users/naicoi/Projects/oss/cornix-
 
 | Open task | Reason | Blocks archive? |
 |---|---|---|
-| 5.3 Hand-check on the Cornix over USB and BLE | Done on USB only (see "Hand check" below). Not done: Bluetooth, and footprint/CPU measured while live with no keys moving (only cached mode was measured: 18 MB, 0 % CPU). | No for the code; the user decides whether to defer BLE and the live footprint check or do them before finalize. |
+| 5.3 Hand-check on the Cornix over USB and BLE | Done on USB and Bluetooth (see "Hand check" below). Not done: a clean measurement of footprint and CPU while live with no keys moving (cached mode: 18 MB, 0 % CPU; live: one 26 MB reading, CPU samples not valid). | No for the code; the user decides whether to measure it before finalize or note it in the PR. |
 
 ### Hand check (task 5.3), build of ce96bce, USB, Cornix LP (Vial protocol 6)
 
@@ -34,8 +34,11 @@ Change 'live-keys' is valid   (exit 0, run in /Users/naicoi/Projects/oss/cornix-
 | Q / W / E / Space light the right keys | Pass | Reported by the user; not observed by the verifier |
 | Sleep / wake keeps live without unlocking again | Pass | Reported by the user; not observed by the verifier |
 | Quit → keyboard locked | Pass | Observed: after quit `spike/vial-probe` (read-only commands) reported `unlocked=false inProgress=false`, 418 polls, 0 failures. The user reported the session had gone live before quitting. |
-| Bluetooth: Unlock…, live keys, quit → locked | **Not verified** | Not tried |
-| Footprint and CPU while live with no keys moving; polling-thread CPU | **Not verified** | Only the cached-mode numbers above were taken |
+| Bluetooth: Mac sees the raw HID device | Pass | Observed: probe listed Cornix over Bluetooth Low Energy, Vial protocol 6, `FE 05` locked |
+| Bluetooth: status "Keyboard: Bluetooth", menu "Live keys: off — Unlock…", Unlock… prompt with the countdown (including bounce), no beep, live keys Q/W/E/Space | Pass (reported) | Reported by the user ("đều ổn"); not observed by the verifier, and the user did not report the individual items separately |
+| Bluetooth: quit → keyboard locked | Pass | Observed: after quit the probe reported `unlocked=false inProgress=false`, 34 polls, 0 failures, 30.0 ms average latency |
+| Footprint while live (Bluetooth) | Inconclusive | One reading of 26 MB (under 30 MiB), taken while the user may still have been typing (the main-thread sample still showed `PressHighlight`), so it is not a live-idle figure |
+| CPU while live with no keys moving; polling-thread CPU | **Not verified** | The only samples (1.0 to 2.4 % of the whole process) were taken while keys could still be moving; the user quit before a clean idle measurement |
 | Quit right after a poll timeout still locks within 300 ms | **Not verified** | See W1 |
 
 ---
@@ -85,7 +88,7 @@ The verifier mapped about 87 scenarios to tests (names in the verifier report; m
 | Scenario | Test | Note |
 |---|---|---|
 | Idle footprint | manual | Cached: 18 MB, 0 % CPU measured in this run |
-| Live idle footprint | manual | Not verified |
+| Live idle footprint | manual | Not verified: one 26 MB reading taken while keys may still have been moving; no clean idle CPU or main-thread measurement |
 | No timers or animation when idle | grep | rg shows no new Timer/TimelineView/animation in new code |
 | Source grep, No network or HID | grep / existing | Pass by inspection |
 | Responsive during refresh | none | Existing scenario, unchanged by this change |
@@ -125,7 +128,7 @@ Every Contracts entry could be compared with the code; none is "not verified". D
 - **W2 - resolved:** Entropy and manual-pause tests assert `.cached` is the last live event delivered to main, and a held-key case asserts `.keys([])` then `.cached`.
 - **W3 - resolved:** `bluetoothRequestStartsFollowReplies` uses a 30 ms reply delay (gaps at least 28 ms, no pacing sleeps).
 - **W5 (new, from the iteration 2 review, F1):** a hung `FE 05` read issued by `resume()` after wake, or by the connect-time entry, is not cancelled on quit; `FE 08` queues behind it (500 ms + 250 ms) and can miss the 300 ms bound. Not reproduced on hardware. Recommendation: store the resume/entry task and cancel it in `lockAbandoningRequest`, as a follow-up change, or accept the residual risk.
-- **W4: not verified, by design of the evidence:** Bluetooth hand check, live footprint/CPU, and the hand-check items reported by the user rather than observed by the verifier. The 252 ms and 285 ms figures come from the fake device, not from a real Bluetooth keyboard.
+- **W4: partly verified:** the Bluetooth hand check was done (see table: device seen and quit → locked observed by the verifier, the rest reported by the user). Still not verified: live idle CPU (main thread about 0 %, polling-thread cost) and a clean live-idle footprint. Items reported by the user were not observed by the verifier. The 252 ms and 285 ms quit figures come from the fake device, not from a real Bluetooth keyboard, and the quit-with-hung-poll case was not exercised on hardware.
 
 **SUGGESTION**
 - S1: scan every command sent over a full live session at session level (whitelist), like `onlyReadCommands`.
@@ -139,9 +142,9 @@ Every Contracts entry could be compared with the code; none is "not verified". D
 ## Overall Decision
 
 - [ ] PASS
-- [x] PASS_WITH_WARNINGS: no CRITICAL issue, fresh tests green (310 passed, 3 runs). Capped because the Bluetooth check and the live footprint/CPU check are not verified, and W5 remains. W1-W3 are fixed.
+- [x] PASS_WITH_WARNINGS: no CRITICAL issue, fresh tests green (310 passed, 3 runs). Capped because the live idle CPU/footprint check (task 5.3) is not verified and W5 remains; the Bluetooth check was done. W1-W3 are fixed.
 - [ ] FAIL
 
 **Next step**:
 
-Optionally do the Bluetooth and live-footprint hand checks first (they cannot be done by an agent). Then run `/opsx-continue` with the worktree as working directory to create the finalize artifact, and `/opsx-archive`.
+Optionally take one clean live-idle measurement first (start the app, unlock, hands off for about 30 s, measured by the agent). Then run `/opsx-continue` with the worktree as working directory to create the finalize artifact, and `/opsx-archive`.
