@@ -111,7 +111,7 @@ struct KeyView: View, Equatable {
                         .fill(Self.color(for: badge))
                         .overlay(Circle().strokeBorder(Color(white: 0.09), lineWidth: max(dot * 0.12, 0.6)))
                         .frame(width: dot, height: dot)
-                        .offset(x: dot * 0.6, y: -dot * 0.4)
+                        .offset(x: dot * 0.85, y: -dot * 0.2)
                 }
             }
     }
