@@ -11,8 +11,8 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 Add `isDestructive` (default false) to `ResolvedKey` and copy it from the legend in `LayerResolver.resolve`
-- [ ] 2.2 Add tests in `LayerResolverTests.swift`: flag reaches the key, survives `KC_TRNS` fall-through, takes part in equality
+- [x] 2.1 Add `isDestructive` (default false) to `ResolvedKey` and copy it from the legend in `LayerResolver.resolve`
+- [x] 2.2 Add tests in `LayerResolverTests.swift`: flag reaches the key, survives `KC_TRNS` fall-through, takes part in equality
 
 ## 3. Red outline in KeyView
 
