@@ -19,10 +19,10 @@ Blocked by: 1
 
 Blocked by: 2
 
-- [ ] 3.1 Feed `.keys` diffs to the tracker in live mode, set `layerIndex` from it, and reset the tracker on `.cached` and every live stop
-- [ ] 3.2 Resolve held keys with their press-time layer so only keys whose legend changed redraw
-- [ ] 3.3 Add `LayerHoldTimer` (single main-actor one-shot task, injectable sleep and clock; start on deadline, cancel on release or live stop) and wire it, with tests
-- [ ] 3.4 Gate next/previous to cached mode; make `resetLayer()` clear the tracker in both modes
+- [x] 3.1 Feed `.keys` diffs to the tracker in live mode, set `layerIndex` from it, and reset the tracker on `.cached` and every live stop
+- [x] 3.2 Resolve held keys with their press-time layer so only keys whose legend changed redraw
+- [x] 3.3 Add `LayerHoldTimer` (single main-actor one-shot task, injectable sleep and clock; start on deadline, cancel on release or live stop) and wire it, with tests
+- [x] 3.4 Gate next/previous to cached mode; make `resetLayer()` clear the tracker in both modes
 
 ## 4. Reset Layer UI and docs
 
