@@ -239,6 +239,26 @@ final class StampingDevice: VialDevice, @unchecked Sendable {
         #expect(clock.sleeps.isEmpty)
     }
 
+    /// Each matrix request starts only once the previous reply (held 30 ms) arrived, with no pacing sleep in between.
+    @Test func bluetoothRequestStartsFollowReplies() async throws {
+        let replyDelay = Duration.milliseconds(30)
+        let clock = VirtualClock()
+        let device = try fake(.init(status: unlockedStatus, matrices: [idleMatrix], replyDelay: replyDelay))
+        let (keys, _) = make(device, transport: .bluetooth, clock: clock)
+        await keys.enterIfUnlocked()
+        let matrixCommand = VialProtocol.matrixCommand()
+        for _ in 0..<1000 where count(matrixCommand, in: device) < 8 { try await Task.sleep(for: .milliseconds(5)) }
+        await keys.stop()
+        let starts = zip(device.sent, device.sentAt).filter { $0.0 == matrixCommand }.map(\.1)
+        #expect(starts.count >= 8)
+        let gaps = zip(starts, starts.dropFirst()).map { $1 - $0 }
+        // The fake delivers no earlier than `replyDelay`; a small margin absorbs timer coalescing.
+        #expect(gaps.allSatisfy { $0 >= replyDelay - .milliseconds(2) })
+        // Generous bound: the next request follows the reply, not an extra interval.
+        #expect(gaps.allSatisfy { $0 < replyDelay + .milliseconds(250) })
+        #expect(clock.sleeps.isEmpty)
+    }
+
     @Test func lockNoticedWhileIdle() async throws {
         let device = try fake(.init(status: unlockedStatus, matrices: [idleMatrix]))
         let (keys, log) = make(device, transport: .usb, statusInterval: .milliseconds(50))

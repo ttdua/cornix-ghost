@@ -749,6 +749,7 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         #expect(source.sentAtClose[0].contains(fe08))
         #expect(count(fe08) == 1)
         #expect(recorder.states.last == .pausedForEntropy)
+        #expect(await wait { liveEvents.last == .cached })
         session.stop()
     }
 
@@ -761,6 +762,24 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         #expect(hook.all.count == 1)
         #expect(hook.all[0].contains(fe08))
         #expect(source.sentAtClose[0].contains(fe08))
+        #expect(await wait { liveEvents.last == .cached })
+        session.stop()
+    }
+
+    /// A key held when the pause comes: the main actor sees the highlight cleared, then cached mode.
+    @Test(arguments: [true, false])
+    func pauseWithKeyHeldClearsHighlights(entropyLaunches: Bool) async {
+        var script = unlockedScript
+        script.matrices = [padded([0x02, 0x03, 0x00, 0x06])]
+        let session = await connect(script)
+        let held: Set<MatrixPosition> = [MatrixPosition(row: 1, col: 1), MatrixPosition(row: 1, col: 2)]
+        #expect(await waitFor(.keys(pressed: held)))
+        if entropyLaunches { entropy.set(true) } else { session.setPaused(true) }
+        #expect(await source.waitForClose(count: 1))
+        await session.settle()
+        #expect(await wait { liveEvents.last == .cached })
+        #expect(liveEvents.suffix(2) == [.keys(pressed: []), .cached])
+        #expect(count(fe08) == 1)
         session.stop()
     }
 
