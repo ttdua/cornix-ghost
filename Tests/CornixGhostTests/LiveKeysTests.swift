@@ -282,13 +282,68 @@ final class StampingDevice: VialDevice, @unchecked Sendable {
         await keys.stop()
     }
 
-    @Test func lockedAtEntryStaysCachedWithoutUnlock() async throws {
+    @Test func lockedAtConnectStartsUnlock() async throws {
+        let device = try fake(.init(status: lockedStatus, polls: [padded([0, 1, 6])]))
+        let (keys, log) = make(device)
+        #expect(await keys.enterIfUnlocked() == .unlocking)
+        #expect(await log.wait(for: .unlocking(keys: Self.holdKeys, remaining: 6)))
+        #expect(count(VialProtocol.unlockStartCommand(), in: device) == 1)
+        await keys.stop()
+    }
+
+    @Test func recoverIfUnlockedNeverStartsFlow() async throws {
         let device = try fake(.init(status: lockedStatus))
         let (keys, log) = make(device)
-        await keys.enterIfUnlocked()
+        #expect(await keys.recoverIfUnlocked() == false)
         #expect(await log.wait(for: .cached))
         #expect(device.sent == [VialProtocol.unlockStatusCommand()])
         await keys.stop()
+    }
+
+    @Test func statusFailureSendsNoUnlockStart() async throws {
+        let device = try fake(.init(status: lockedStatus), fault: .silent(at: 0))
+        let (keys, log) = make(device, timeout: .milliseconds(50))
+        #expect(await keys.enterIfUnlocked() == .cached)
+        #expect(await log.wait(for: .cached))
+        #expect(count(VialProtocol.unlockStartCommand(), in: device) == 0)
+        await keys.stop()
+    }
+
+    @Test func suspendedConnectSendsNoUnlockStart() async throws {
+        let device = try fake(.init(status: lockedStatus))
+        let (keys, log) = make(device)
+        await keys.suspend()
+        #expect(await keys.enterIfUnlocked() == .cached)
+        #expect(await log.wait(for: .cached))
+        #expect(count(VialProtocol.unlockStartCommand(), in: device) == 0)
+        await keys.stop()
+    }
+
+    @Test func declinedAutoFlowNotRetried() async throws {
+        let device = try fake(.init(status: lockedStatus, polls: [padded([0, 0, 0])]))
+        let (keys, log) = make(device)
+        #expect(await keys.enterIfUnlocked() == .unlocking)
+        #expect(await log.wait(for: .cached))
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(count(VialProtocol.unlockStartCommand(), in: device) == 1)
+        await keys.stop()
+    }
+
+    @Test func autoUnlockSucceedsThenPolls() async throws {
+        let device = try fake(.init(status: lockedStatus, polls: [padded([1, 0, 0])], matrices: [heldMatrix]))
+        let (keys, log) = make(device)
+        #expect(await keys.enterIfUnlocked() == .unlocking)
+        #expect(await log.wait(for: .keys(pressed: [Self.keyA, Self.keyS])))
+        await keys.stop()
+    }
+
+    @Test func stopDuringFlowSendsNoLockForTheFlow() async throws {
+        let device = try fake(.init(status: lockedStatus, polls: [padded([0, 1, 6])]))
+        let (keys, log) = make(device)
+        #expect(await keys.enterIfUnlocked() == .unlocking)
+        #expect(await log.wait(for: .unlocking(keys: Self.holdKeys, remaining: 6)))
+        await keys.stop()
+        #expect(count(VialProtocol.lockCommand(), in: device) == 0)
     }
 
     @Test func resumePublishesStillHeldKeys() async throws {

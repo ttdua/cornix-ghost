@@ -40,24 +40,25 @@ import Testing
     private func input(_ connection: ConnectionState = .usb, date: Date? = Date(timeIntervalSince1970: 0),
                        paused: Bool = false, mode: LiveMode = .cached) -> KeyboardMenu.Input {
         KeyboardMenu.Input(connection: connection, layoutDate: date, isManuallyPaused: paused, hideWhenUnplugged: true,
-                           liveMode: mode, lockPending: false)
+                           lockKeyboardOnQuit: false, liveMode: mode, lockPending: false)
     }
 
     @Test func keyboardItemsAreExactlyTheAllowedOnes() throws {
         let items = KeyboardMenu.items(input())
-        try #require(items.count == 6)
+        try #require(items.count == 7)
         #expect(items.map(\.title) == [
             "Keyboard: USB", LayoutDateFormatter.text(for: Date(timeIntervalSince1970: 0)), "Reload Layout", "Pause",
-            "Hide When Unplugged", unlock,
+            "Hide When Unplugged", "Lock Keyboard on Quit", unlock,
         ])
-        #expect(items.map(\.action) == [nil, nil, .reload, .togglePause, .toggleHideWhenUnplugged, .unlockLive])
+        #expect(items.map(\.action) == [nil, nil, .reload, .togglePause, .toggleHideWhenUnplugged, .toggleLockOnQuit, .unlockLive])
         #expect(items[4].isOn == true)
+        #expect(items[5].isOn == false)
         #expect(items[0].isEnabled == false && items[1].isEnabled == false)
     }
 
     @Test func noLayoutDateWithoutCache() {
         #expect(KeyboardMenu.items(input(date: nil)).map(\.title) == [
-            "Keyboard: USB", "Reload Layout", "Pause", "Hide When Unplugged", unlock,
+            "Keyboard: USB", "Reload Layout", "Pause", "Hide When Unplugged", "Lock Keyboard on Quit", unlock,
         ])
     }
 

@@ -31,6 +31,7 @@ final class Settings: ObservableObject {
         static let scale = "scale"
         static let ghostVisible = "ghostVisible"
         static let hideWhenUnplugged = "hideWhenUnplugged"
+        static let lockKeyboardOnQuit = "lockKeyboardOnQuit"
         static let displayMode = "displayMode"
         static let shortcuts = "shortcuts"
         static let placement = "placement"
@@ -49,6 +50,8 @@ final class Settings: ObservableObject {
     @Published var ghostVisible: Bool { didSet { defaults.set(ghostVisible, forKey: Key.ghostVisible) } }
     /// Hides the ghost while the keyboard is not connected; it returns on connect if `ghostVisible` is on.
     @Published var hideWhenUnplugged: Bool { didSet { defaults.set(hideWhenUnplugged, forKey: Key.hideWhenUnplugged) } }
+    /// Sends `FE 08` when the app quits while the keyboard is live or may be unlocked. Off: the keyboard stays unlocked for the next launch.
+    @Published var lockKeyboardOnQuit: Bool { didSet { defaults.set(lockKeyboardOnQuit, forKey: Key.lockKeyboardOnQuit) } }
     @Published var displayMode: DisplayMode { didSet { defaults.set(displayMode.rawValue, forKey: Key.displayMode) } }
     /// Pulses a wave to neighbouring keys on each press.
     @Published var ripples: Bool { didSet { defaults.set(ripples, forKey: Key.ripples) } }
@@ -136,6 +139,7 @@ final class Settings: ObservableObject {
             Key.scale: 1.0,
             Key.ghostVisible: true,
             Key.hideWhenUnplugged: false,
+            Key.lockKeyboardOnQuit: false,
             Key.displayMode: DisplayMode.panel.rawValue,
             Key.ripples: true,
             Key.keyColorMode: KeyColorMode.layerColors.rawValue,
@@ -144,6 +148,7 @@ final class Settings: ObservableObject {
         scale = defaults.double(forKey: Key.scale)
         ghostVisible = defaults.bool(forKey: Key.ghostVisible)
         hideWhenUnplugged = defaults.bool(forKey: Key.hideWhenUnplugged)
+        lockKeyboardOnQuit = defaults.bool(forKey: Key.lockKeyboardOnQuit)
         // A stored mode that is no longer offered (the old list had five) falls back to the panel and is saved back.
         let mode = DisplayMode(rawValue: defaults.string(forKey: Key.displayMode) ?? "") ?? .panel
         displayMode = mode

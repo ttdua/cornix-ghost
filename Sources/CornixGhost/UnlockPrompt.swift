@@ -1,12 +1,12 @@
 import Combine
 
-/// What the unlock prompt shows. Kept apart from `GhostModel`, so the countdown never re-evaluates the ghost.
+/// What the unlock hint in the ghost shows. Kept apart from `GhostModel`, so the countdown never re-evaluates the ghost.
 final class UnlockPromptState: ObservableObject {
     @Published private(set) var isUnlocking = false
     @Published private(set) var keys: [MatrixPosition] = []
     @Published private(set) var remaining: Int?
 
-    /// `.unlocking` opens or updates the prompt, `.live` and `.cached` close it; key diffs are ignored.
+    /// `.unlocking` starts or updates the hint, `.live` and `.cached` end it; key diffs are ignored.
     func apply(_ event: LiveEvent) {
         switch event {
         case .unlocking(let keys, let remaining):

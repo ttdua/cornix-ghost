@@ -135,10 +135,10 @@ final class OverlayController: NSObject {
     /// 3.0 is about life-size on a large desktop monitor.
     static let scaleRange: ClosedRange<Double> = 0.5...3.0
 
-    init(model: GhostModel, settings: Settings) {
+    init(model: GhostModel, settings: Settings, unlock: UnlockPromptState) {
         self.model = model
         self.settings = settings
-        host = NSHostingView(rootView: GhostView(model: model, settings: settings))
+        host = NSHostingView(rootView: GhostView(model: model, settings: settings, unlock: unlock))
         super.init()
 
         // The window size is driven by us, not by SwiftUI's preferred size.

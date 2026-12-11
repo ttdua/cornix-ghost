@@ -20,7 +20,7 @@ the desk and Bluetooth when away.
   active layer; transparent keys show the layer below dimmed.
 - **Two modes.** *Live* (keyboard unlocked): light up held keys and infer the active layer from layer keys
   (see *Layer inference*). *Cached* (keyboard locked, the default): show the cached layout without live
-  keys; the user steps through layers by hotkey/menu. The app never nags for unlock; going live is opt-in.
+  keys; the user steps through layers by hotkey/menu. Going live starts itself on connect.
 - Work over **USB and Bluetooth**, live on both when unlocked.
 - Cache the layout per keyboard; show the cache instantly, refresh it from the keyboard in the background.
 - **Never compete with Entropy**: while Entropy runs, the overlay does not touch the keyboard.
@@ -39,7 +39,9 @@ the desk and Bluetooth when away.
 ## Anti-goals
 
 - Interfering with Entropy (corrupted reads/writes, stolen unlock) — worse than showing nothing.
-- Leaving the keyboard unlocked after the app quits (Vial's unlock also allows keymap writes).
+- Leaving the keyboard unlocked after a crash is accepted; leaving it unlocked after a normal quit is the *default
+  trade-off* of change 8 (see *Lock on exit*): the user prefers launching straight into live keys, and can turn on
+  **Lock Keyboard on Quit**.
 - Needing Input Monitoring / Accessibility permission for the core feature.
 - Stutter or background cost: an always-on overlay that shows up in Activity Monitor or makes typing feel
   laggy has failed, however correct it is.
@@ -130,7 +132,8 @@ VID `0xE118` PID `0x0001`) with the throwaway probe `spike/vial-probe.swift`:
 searching ─device found─▶ identifying ─UID─▶ (show cache for UID if any)
    ▲                                          │ refresh layout in background
    │ unplug                                   ▼
-   └────────────── cached (locked, quiet) ─user picks Unlock… + holds A+S─▶ live (polling)
+   └─ locked at connect ─starts unlock itself, user holds A+S─▶ live (polling)
+                  └─ declined / failed ─▶ cached (quiet); Unlock… retries
 yielded  ◀── Entropy launches (from any state; close device, stop polling)
 yielded ──Entropy quits──▶ identifying (re-read layout: it may have changed)
 ```
@@ -140,18 +143,37 @@ yielded ──Entropy quits──▶ identifying (re-read layout: it may have ch
   `com.ergohaven.entropy`. While it runs: device closed, no HID traffic at all, ghost shows the cached
   layout for the last UID with a "Paused — Entropy is open" status (menu + small badge). A manual
   **Pause/Resume** menu item does the same for any other configurator (Vial desktop, vial.rocks).
-- **Locked = cached mode, no prompts.** On connect the app checks `FE 05`. Already unlocked (e.g. unlocked
-  earlier and the keyboard stayed powered) → go live silently. Locked → stay in cached mode quietly; the
-  menu shows "Live keys: off — Unlock…". Only **Unlock…** (menu item or hotkey) starts `FE 06`, then a
-  small prompt shows the unlock keys' legends from the keymap ("Hold A + S") and the countdown. If the
-  keyboard locks mid-session (matrix replies stop or status says locked), drop back to cached mode
-  silently.
+- **Connect check.** On connect the app checks `FE 05`. Already unlocked (e.g. unlocked earlier and the keyboard
+  stayed powered) → go live silently. Locked → *Auto unlock* below. Any status failure → cached mode quietly; the
+  menu shows "Live keys: off — Unlock…". If the keyboard locks mid-session (matrix replies stop or status says
+  locked), drop back to cached mode silently.
+- **Entropy research (behaviour only, GPL-3.0, no code copied; `src/ui/matrix_tester.rs`,
+  `layout_indicator_window.rs`, `vial_hid_task.rs`, read 2026-12-11).** Entropy has no way to read key state
+  on a locked keyboard. Its matrix tester and Layout Indicator both bail out while the board is locked and open
+  its unlock dialog instead (matrix tester: once per session, re-checked at an interval; indicator: it refuses to
+  turn on until unlocked and then defers). Its unlock is the same `FE 05` status → `FE 06` start → `FE 07` poll
+  as ours, and it polls the matrix (`02 03`) only once unlocked. So one hold of the unlock keys per power cycle is
+  the floor. Why (vial-qmk `quantum/via.c`): the matrix request (`02 03`) is skipped unless `vial_unlocked`, and
+  Vial's security notes call it a keylogger that stays disabled even under `VIAL_INSECURE`; VIA/Vial have no command
+  that reports the active layer. Other Cornix tools (CornixShow) take the same route: matrix poll after unlock, layer
+  inferred from the keymap. Only custom firmware that broadcasts the layer over raw HID avoids the unlock (out of
+  scope: no firmware changes). "Auto unlock" means the app starts the flow itself, the user still holds the keys once.
+- **Auto unlock (change 8).** Unlock is no longer opt-in. On connect, locked and not paused → the session starts
+  the flow itself (`FE 05` → `FE 06` → `FE 07`), unless polling is suspended (ghost hidden, Mac asleep, screen
+  locked). No window: while the keyboard waits for the hold, the ghost shows "Hold A + S" and the countdown in place
+  of the layer name (centre gap, HUD pill, or the placeholder badge), edit hints win, and the layer name returns
+  when the flow ends. There is no cancel. Declined or failed → cached mode, menu keeps "Live keys: off — Unlock…"
+  to retry, and the app does not auto-retry until the next connect.
+  Entropy yield locks as before; quit, sleep and screen lock do not (a normal quit leaves it unlocked on purpose).
 - **Layout refresh does not need unlock**: definition and keymap reads work locked, so every connect
   refreshes the cache whether live or not.
 - **Cached-mode layer view:** shows layer 0; hotkeys/menu step to the next/previous layer or back to 0, so
   the user can still look a layer up without unlocking.
-- **Lock on exit:** send `FE 08` only on app quit and when yielding to Entropy (not on sleep or hide, to
-  avoid re-unlocking). A crash may leave it unlocked until the next power cycle; accepted.
+- **Lock on exit (changed in change 8):** send `FE 08` when yielding to Entropy, when quitting in the middle of an
+  unlock countdown, and on a normal quit only if the menu toggle **Lock Keyboard on Quit** is on (default off). With
+  it off a normal quit leaves the keyboard unlocked, so the next launch finds it unlocked and goes live with no hold;
+  the user then holds the unlock keys once per power cycle. Cost of the default, accepted by the user: while unlocked,
+  other programs can also write the keymap and read the matrix. Not on sleep or hide either.
 - **Device choice (builder's call):** follow the last-used UID; if another Vial board is attached, ignore it
   unless the Cornix is absent, then show it read-only in the menu. A half that drops over BLE just reports
   no presses for its keys; no special handling.
@@ -201,15 +223,15 @@ from Voyager's ghost (no SF Symbols in the app icon). Local build script makes a
   keycode legends, `LayerTracker` scenarios (MO hold, LT tap vs hold, TG, TO, OSL, TT, transparent fall
   through, press-time resolution), cache round trip, Entropy gate state transitions with a fake workspace.
 - Fixtures captured from the user's keyboard: `spike/fixtures/cornix-vial-definition.json`, `spike/fixtures/cornix-keymap.bin`.
-- E2E on the real Cornix, by hand: USB cold start (no cache) → cached mode, no prompt → Unlock… → keys +
+- E2E on the real Cornix, by hand: USB cold start (no cache) → the hint "Hold A + S" appears in the ghost → hold once → keys +
   layers; replug; Bluetooth
   start from cache; Entropy launch → overlay pauses and the device is released; Entropy quit → layout
-  refresh; quit app → keyboard locked (`FE 05` says locked).
+  refresh; quit app → keyboard still unlocked (`FE 05` says unlocked) and relaunch goes live with no hold.
 
 ## Left to the builder
 
 - Repo layout and target names; how much of Voyager's git history to keep (fresh repo is fine, keep the
   MIT notice).
 - Exact poll pacing, timeouts and retry counts; reply-matching details per command.
-- Visual details of the unlock prompt and the paused badge.
+- Visual details of the unlock hint and the paused badge.
 - Whether to keep `DocsRenderer` for README media (recommended, adapted to Cornix).

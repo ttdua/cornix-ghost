@@ -368,11 +368,13 @@ private func waitUntil(timeout: Duration = .seconds(3), _ condition: () -> Bool)
         session.start()
         source.plug()
         await session.settle()
-        let sent = source.sentCount
         session.setPaused(true)
         await session.settle()
         #expect(source.closeCount == 1)
         #expect(recorder.states.last == .pausedManually)
+        // Whatever the connect flow had in flight ended with the pause: nothing is sent to a closed device.
+        let sent = source.sentCount
+        try? await Task.sleep(for: .milliseconds(100))
         #expect(source.sentCount == sent)
     }
 
@@ -611,10 +613,55 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
 
     // MARK: Connect
 
-    @Test func lockedAtConnectStaysCached() async {
+    @Test func lockedConnectStartsUnlockWithoutUserAction() async {
         let session = await connect(lockedScript)
+        #expect(await wait { count(fe06) == 1 })
+        #expect(await wait { liveEvents.contains(.unlocking(keys: [MatrixPosition(row: 1, col: 1), MatrixPosition(row: 1, col: 2)], remaining: 6)) })
+        session.stop()
+    }
+
+    @Test func declinedAutoFlowIsCachedAndNotRetried() async {
+        var script = lockedScript
+        script.polls = [padded([0, 0, 0])]
+        let session = await connect(script)
+        #expect(await waitFor(.cached))
         await quiet()
-        #expect(liveEvents == [.cached])
+        #expect(count(fe06) == 1)
+        #expect(!lockPendingUpdates.contains(true))
+        session.stop()
+    }
+
+    @Test func entropyDuringAutoUnlockSendsLock() async {
+        let session = await connect(lockedScript)
+        #expect(await wait { count(fe06) == 1 })
+        entropy.set(true)
+        #expect(await source.waitForClose(count: 1))
+        await session.settle()
+        #expect(hook.all.first?.contains(fe08) == true)
+        #expect(source.sentAtClose.first?.contains(fe08) == true)
+        session.stop()
+    }
+
+    @Test func pausedKeyboardOpensNoDeviceAndSendsNoUnlock() async {
+        let session = makeSession(lockedScript)
+        session.start()
+        session.setPaused(true)
+        source.plug()
+        await session.settle()
+        await quiet()
+        #expect(source.sentCount == 0)
+        #expect(count(fe06) == 0)
+        session.stop()
+    }
+
+    @Test func suspendedAtConnectSendsNoUnlock() async {
+        let session = makeSession(lockedScript)
+        session.start()
+        session.setSuspended(.hidden, true)
+        source.plug()
+        await session.settle()
+        #expect(await waitFor(.cached))
+        await quiet()
         #expect(count(fe06) == 0)
         session.stop()
     }
@@ -654,7 +701,12 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
     }
 
     @Test func layoutReadSendsOnlyReadCommands() async {
-        let session = await connect(lockedScript)
+        let session = makeSession(lockedScript)
+        session.start()
+        session.setSuspended(.hidden, true) // locked and suspended: connect reads the layout and nothing more
+        source.plug()
+        await session.settle()
+        #expect(await waitFor(.cached))
         let sent = device.sent
         #expect(!sent.contains(fe06))
         #expect(!sent.contains(fe08))
@@ -693,13 +745,17 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
     // MARK: beginUnlock
 
     @Test func beginUnlockWhenConnectedAndLocked() async {
-        let session = await connect(lockedScript)
+        var script = lockedScript
+        script.polls = [padded([0, 0, 0])] // the automatic flow is declined first
+        let session = await connect(script)
+        #expect(await waitFor(.cached))
+        device.setLive(lockedScript)
         session.beginUnlock()
-        #expect(await wait { count(fe06) == 1 })
+        #expect(await wait { count(fe06) == 2 })
         #expect(await wait { liveEvents.contains(.unlocking(keys: [MatrixPosition(row: 1, col: 1), MatrixPosition(row: 1, col: 2)], remaining: 6)) })
         session.beginUnlock()
         await quiet()
-        #expect(count(fe06) == 1)
+        #expect(count(fe06) == 2)
         session.stop()
     }
 
@@ -715,6 +771,7 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
 
     @Test func beginUnlockIgnoredWhenPaused() async {
         let session = await connect(lockedScript)
+        #expect(await wait { count(fe06) == 1 })
         session.setPaused(true)
         await session.settle()
         let sent = source.sentCount
@@ -722,7 +779,7 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         await session.settle()
         await quiet()
         #expect(source.sentCount == sent)
-        #expect(count(fe06) == 0)
+        #expect(count(fe06) == 1)
         session.stop()
     }
 
@@ -784,7 +841,13 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
     }
 
     @Test func pauseInCachedModeSendsNoLock() async {
-        let session = await connect(lockedScript)
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        device.setLive(lockedScript)
+        session.setSuspended(.hidden, true)
+        #expect(await wait { liveEvents.contains(.keys(pressed: [])) })
+        session.setSuspended(.hidden, false)
+        #expect(await waitFor(.cached))
         session.setPaused(true)
         #expect(await source.waitForClose(count: 1))
         await session.settle()
@@ -822,6 +885,18 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         #expect(await source.waitForClose(count: 1))
         #expect(count(fe08) == 0)
         #expect(hook.all.isEmpty)
+        session.stop()
+    }
+
+    @Test func unplugWhileUnlockingSendsNoLock() async {
+        let session = await connect(lockedScript)
+        #expect(await wait { count(fe06) == 1 })
+        source.unplug()
+        await session.settle()
+        #expect(await source.waitForClose(count: 1))
+        #expect(count(fe08) == 0)
+        #expect(hook.all.isEmpty)
+        #expect(await waitFor(.cached))
         session.stop()
     }
 
@@ -901,37 +976,79 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         session.stop()
     }
 
-    // MARK: stopAndLock
+    // MARK: stopForQuit
 
-    @Test func stopAndLockWhileLive() async {
+    @Test func stopForQuitWhileLiveLeavesKeyboardUnlocked() async {
         let session = await connect(unlockedScript)
         #expect(await waitFor(.live))
         let start = ContinuousClock.now
-        session.stopAndLock(timeout: .seconds(2)) // blocks the main actor, like applicationWillTerminate
+        session.stopForQuit(timeout: .seconds(2)) // blocks the main actor, like applicationWillTerminate
         #expect(ContinuousClock.now - start < .seconds(2))
-        #expect(count(fe08) == 1)
+        #expect(count(fe08) == 0)
     }
 
-    @Test func stopAndLockWhileSuspended() async {
+    @Test func stopForQuitWhileSuspendedLeavesKeyboardUnlocked() async {
         let session = await connect(unlockedScript)
         #expect(await waitFor(.live))
         session.setSuspended(.sleeping, true)
         #expect(await wait { liveEvents.contains(.keys(pressed: [])) })
-        session.stopAndLock(timeout: .seconds(2))
-        #expect(count(fe08) == 1)
-    }
-
-    @Test func stopAndLockInCachedModeSendsNothing() async {
-        let session = await connect(lockedScript)
-        session.stopAndLock(timeout: .seconds(2))
+        session.stopForQuit(timeout: .seconds(2))
         #expect(count(fe08) == 0)
     }
 
-    @Test func stopAndLockWhileUnlocking() async {
+    @Test func stopForQuitWithLockOptionWhileLiveLocks() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        session.stopForQuit(timeout: .seconds(2), lockKeyboard: true)
+        #expect(count(fe08) == 1)
+    }
+
+    @Test func stopForQuitWithLockOptionWhileSuspendedLocks() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        session.setSuspended(.sleeping, true)
+        #expect(await wait { liveEvents.contains(.keys(pressed: [])) })
+        session.stopForQuit(timeout: .seconds(2), lockKeyboard: true)
+        #expect(count(fe08) == 1)
+    }
+
+    @Test func stopForQuitWithLockOptionInCachedModeSendsNothing() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        device.setLive(lockedScript)
+        session.setSuspended(.hidden, true)
+        #expect(await wait { liveEvents.contains(.keys(pressed: [])) })
+        session.setSuspended(.hidden, false)
+        #expect(await waitFor(.cached))
+        session.stopForQuit(timeout: .seconds(2), lockKeyboard: true)
+        #expect(count(fe08) == 0)
+    }
+
+    @Test func stopForQuitWithLockOptionAfterFailedPollLocks() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        device.setSilent([[0x02, 0x03], [0xFE, 0x05]])
+        #expect(await waitFor(.cached, after: 1))
+        session.stopForQuit(timeout: .seconds(2), lockKeyboard: true)
+        #expect(count(fe08) == 1)
+    }
+
+    @Test func stopForQuitInCachedModeSendsNothing() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        device.setLive(lockedScript)
+        session.setSuspended(.hidden, true)
+        #expect(await wait { liveEvents.contains(.keys(pressed: [])) })
+        session.setSuspended(.hidden, false)
+        #expect(await waitFor(.cached))
+        session.stopForQuit(timeout: .seconds(2))
+        #expect(count(fe08) == 0)
+    }
+
+    @Test func stopForQuitWhileUnlockingEndsTheCountdown() async {
         let session = await connect(lockedScript)
-        session.beginUnlock()
         #expect(await wait { count(fe06) == 1 })
-        session.stopAndLock(timeout: .seconds(2))
+        session.stopForQuit(timeout: .seconds(2))
         #expect(count(fe08) == 1)
     }
 
@@ -957,12 +1074,13 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         count(fe05) == 1 && count(matrix) == 0 && !liveEvents.contains(.live)
     }
 
-    @Test func quitWhileEntryStatusPendingLocks() async {
+    @Test func quitWhileEntryStatusPendingSendsNoLock() async {
         let session = await startWithEntryPending()
         #expect(entryStillPending())
         // Off the main actor: the lock waits for the pending `FE 05`, and other main-actor tests must not stall meanwhile.
-        await Task.detached { session.stopAndLock(timeout: .seconds(3)) }.value
-        #expect(count(fe08) == 1)
+        await Task.detached { session.stopForQuit(timeout: .seconds(3)) }.value
+        #expect(count(fe08) == 0)
+        #expect(count(fe06) == 0)
     }
 
     @Test func entropyWhileEntryStatusPendingLocksBeforeHookAndClose() async {
@@ -981,22 +1099,22 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         session.stop()
     }
 
-    @Test func stopAndLockDeliversNothingBeforeLock() async {
+    @Test func stopForQuitDeliversNothingBeforeLock() async {
         let session = await connect(unlockedScript)
         #expect(await waitFor(.live))
         let before = recorder.updates.count
-        session.stopAndLock(timeout: .seconds(2))
+        session.stopForQuit(timeout: .seconds(2))
         await quiet()
         #expect(recorder.updates.count == before)
     }
 
     // MARK: Failed poll
 
-    @Test func failedPollWithStatusStillFailingKeepsLockPending() async {
+    @Test func failedPollWithStatusStillFailingKeepsLockPendingForYield() async {
         let session = await connect(unlockedScript)
         #expect(await waitFor(.live))
         let statusReads = count(fe05)
-        // `02 03` and `FE 05` stay silent through the quit; `FE 08` still gets through.
+        // `02 03` and `FE 05` stay silent through the pause; `FE 08` still gets through.
         device.setSilent([[0x02, 0x03], [0xFE, 0x05]])
         #expect(await waitFor(.cached, after: 1))
         // One recovery makes `retries` (3) re-reads; wait until all three were sent and have timed out.
@@ -1004,7 +1122,10 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         await quiet()
         #expect(count(fe05) == statusReads + 3)
         #expect(liveEvents.filter { $0 == .live }.count == 1)
-        session.stopAndLock(timeout: .seconds(2))
+        // Quit leaves the keyboard alone, but a pause (Entropy) still owes the lock.
+        entropy.set(true)
+        #expect(await source.waitForClose(count: 1))
+        await session.settle()
         #expect(liveEvents.filter { $0 == .live }.count == 1)
         #expect(count(fe08) == 1)
     }
@@ -1033,14 +1154,14 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         device.setSilent([])
         await quiet()
         await quiet()
-        session.stopAndLock(timeout: .seconds(2))
+        session.stopForQuit(timeout: .seconds(2))
         #expect(count(fe08) == 0)
     }
 
     // MARK: Bounded quit
 
     /// Live with a 2 s request timeout, far longer than the 100 ms quit bound, and `FE 08` never answered:
-    /// only the semaphore in `stopAndLock` can end the call in time.
+    /// only the semaphore in `stopForQuit` can end the call in time.
     private func liveWithSilentLock() async -> KeyboardSession {
         var timing = liveTestTiming
         timing.requestTimeout = .seconds(2)
@@ -1050,18 +1171,18 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         return session
     }
 
-    @Test func stopAndLockIsBoundedWhenLockNeverAnswers() async {
+    @Test func stopForQuitIsBoundedWhenLockNeverAnswers() async {
         let session = await liveWithSilentLock()
         let start = ContinuousClock.now
-        session.stopAndLock(timeout: .milliseconds(100)) // on the main actor
+        session.stopForQuit(timeout: .milliseconds(100)) // on the main actor
         #expect(ContinuousClock.now - start < .milliseconds(400))
     }
 
-    @Test func stopAndLockIsBoundedOffTheMainActor() async {
+    @Test func stopForQuitIsBoundedOffTheMainActor() async {
         let session = await liveWithSilentLock()
         let elapsed = await Task.detached { () -> Duration in
             let start = ContinuousClock.now
-            session.stopAndLock(timeout: .milliseconds(100))
+            session.stopForQuit(timeout: .milliseconds(100))
             return ContinuousClock.now - start
         }.value
         #expect(elapsed < .milliseconds(400))
@@ -1082,23 +1203,20 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         return (session, device.sentAt.last!)
     }
 
-    @Test func quitWritesLockWithinBoundWhilePollHangs() async {
+    @Test func quitIsBoundedWhilePollHangs() async {
         let (session, _) = await liveWithHungPoll()
         let start = ContinuousClock.now
-        session.stopAndLock(timeout: .milliseconds(300)) // on the main actor, like applicationWillTerminate
-        let written = device.firstSendTime(of: fe08)
-        #expect(written != nil)
-        if let written { #expect(written - start < .milliseconds(300)) }
+        session.stopForQuit(timeout: .milliseconds(300)) // on the main actor, like applicationWillTerminate
+        #expect(device.firstSendTime(of: fe08) == nil)
         #expect(ContinuousClock.now - start < .milliseconds(450))
     }
 
-    @Test func quitWritesLockWithinBoundWhilePollHangsOffTheMainActor() async {
+    @Test func quitIsBoundedWhilePollHangsOffTheMainActor() async {
         let (session, _) = await liveWithHungPoll()
         let start = ContinuousClock.now
-        await Task.detached { session.stopAndLock(timeout: .milliseconds(300)) }.value
-        let written = device.firstSendTime(of: fe08)
-        #expect(written != nil)
-        if let written { #expect(written - start < .milliseconds(300)) }
+        await Task.detached { session.stopForQuit(timeout: .milliseconds(300)) }.value
+        #expect(device.firstSendTime(of: fe08) == nil)
+        #expect(ContinuousClock.now - start < .milliseconds(450))
     }
 
     /// Yielding is not bounded by quit, so it lets the hung poll time out instead of abandoning it.
@@ -1114,18 +1232,15 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         session.stop()
     }
 
-    @Test func quitWithoutHungPollSendsOneLock() async {
+    @Test func quitWithoutHungPollSendsNoLock() async {
         var timing = liveTestTiming
         timing.requestTimeout = LiveTiming().requestTimeout
         let session = await connect(unlockedScript, timing: timing)
         #expect(await waitFor(.live))
         #expect(await wait { count(matrix) > 2 })
-        session.stopAndLock(timeout: .milliseconds(300))
-        #expect(count(fe08) == 1)
+        session.stopForQuit(timeout: .milliseconds(300))
         await quiet()
-        #expect(count(fe08) == 1)
-        let sent = device.sent
-        #expect(!sent[sent.firstIndex(of: fe08)!...].contains(matrix))
+        #expect(count(fe08) == 0)
     }
 
     // MARK: Lock pending reaches the main actor
@@ -1152,6 +1267,7 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
 
     @Test func lockedAtConnectDeliversNoPendingLock() async {
         let session = await connect(lockedScript)
+        #expect(await wait { count(fe06) == 1 })
         await quiet()
         #expect(!lockPendingUpdates.contains(true))
         session.stop()

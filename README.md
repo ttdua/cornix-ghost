@@ -4,11 +4,11 @@ A see-through, click-through, always-on-top overlay for macOS that will show the
 [Cornix LP](https://github.com/ttdua/cornix-ghost/blob/main/docs/design.md) keyboard (Vial firmware):
 the active layer and the keys you hold, so no configurator window has to stay open next to your work.
 
-**Status: cached layout view, opt-in live keys.** The ghost draws the Cornix layout and key legends from a
-Vial layout cached per keyboard, refreshed from the keyboard over USB or Bluetooth, and you step through layers by
-hotkey or menu. Live key highlighting is opt-in: choose **Unlock…** in the menu (or its hotkey) and hold the
-unlock keys shown in the prompt; held keys then light up. The app never asks for unlock by itself, and locks the
-keyboard again when it quits or steps aside for Entropy. See [`docs/design.md`](docs/design.md) for the plan.
+**Status: cached layout view, live keys after one unlock hold.** The ghost draws the Cornix layout and key
+legends from a Vial layout cached per keyboard, refreshed from the keyboard over USB or Bluetooth. Live key
+highlighting needs the keyboard unlocked: the app starts the unlock itself when the keyboard connects, and you hold
+the keys the ghost shows (for example **A + S**) once. See [Live keys and unlock](#live-keys-and-unlock) and
+[`docs/design.md`](docs/design.md) for the plan.
 
 What works now:
 
@@ -18,7 +18,40 @@ What works now:
 - Global hotkeys and a Shortcuts window.
 - Layout and QMK v6 legends from the cached layout, transparent keys shown dimmed, per-layer colors.
 - Layer stepping (next, previous) when not live, Reset Layer by hotkey or menu, and optional layer names.
-- Live keys (opt-in): Unlock… from the menu or a hotkey; held keys light up and the ghost follows layer keys (MO, TG, TO, DF, OSL, LT and TT) while live. Held keys keep their legend from the layer they were pressed on. Polling pauses while the ghost is hidden, the Mac sleeps or the screen is locked.
+- Live keys: the app unlocks the keyboard when it connects (Unlock… in the menu or a hotkey retries); held keys light up and the ghost follows layer keys (MO, TG, TO, DF, OSL, LT and TT) while live. Held keys keep their legend from the layer they were pressed on. Polling pauses while the ghost is hidden, the Mac sleeps or the screen is locked.
+
+## Live keys and unlock
+
+**What you do:** hold the unlock keys shown in the ghost, once per power cycle of the keyboard (not once per app launch). Nothing else is
+needed, and no macOS permission is requested.
+
+**Why the hold is needed.** Vial firmware keeps a keyboard *locked* by default and, while it is locked, answers
+every key-state request with zeros. This is a deliberate firmware protection against a program silently logging
+what you type, and it cannot be switched off from the computer. Unlocking asks for a physical action on the
+keyboard (holding the unlock keys for a few seconds), which a program cannot fake. Entropy has the same limit: its
+Matrix Tester and Layout Indicator ask for the same unlock.
+
+**What the app does.**
+
+- When the keyboard connects (USB or Bluetooth) and Entropy is not running, the app starts the unlock itself and
+  shows "Hold A + S" with a countdown in the ghost, in place of the layer name. It closes by itself when the
+  keyboard reports unlocked.
+- The unlock does not start while the ghost is hidden, the Mac is asleep or the screen is locked; **Unlock…** starts
+  it later.
+- If you ignore it, or the unlock fails, the ghost stays in cached mode quietly. Choose **Unlock…** in the menu to
+  try again.
+- The app never writes to the keyboard's keymap. By default the keyboard **stays unlocked when you quit the app**, so
+  the next launch goes live at once, with no hold, until you unplug the keyboard or switch it off. The app locks it
+  when it steps aside for Entropy. Sleep and screen lock do not lock it either.
+- **Lock Keyboard on Quit** (menu toggle, off by default): turn it on if you prefer the keyboard locked every time you
+  quit. The next launch then asks for the unlock hold again.
+- **Trade-off of the default:** while the keyboard stays unlocked, any program on your Mac that talks to it can also
+  change its keymap or macros, and can read key presses (the keylogger protection Vial's lock provides is off). Turn on
+  Lock Keyboard on Quit, or unplug or power-cycle the keyboard, to lock it again.
+
+**Not possible without firmware changes:** reading held keys or the active layer from a locked keyboard. Custom
+firmware that reports the layer over raw HID would avoid the unlock, but it replaces the Cornix firmware and is out
+of scope here. Reading keys through macOS Input Monitoring cannot see layer holds (`MO`).
 
 Known blind spots (the tracker sees only the key presses it is polled for):
 
