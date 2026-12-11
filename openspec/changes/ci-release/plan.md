@@ -15,7 +15,7 @@
 - macOS runners only for Swift build/test, build and packaging; everything else on `ubuntu-latest`.
 - Workflow `permissions` default `contents: read`; `timeout-minutes` on every job; actions pinned by version tag (`@v4`).
 - Asset names: `cornix-ghost-<tag>-macos-universal.{zip,dmg}` plus `.sha256` of each, content `<hash>  <basename>`.
-- Tag regex: `^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$`; app version source: `CFBundleShortVersionString` in `Resources/Info.plist`.
+- Tag regex: `^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$` with no leading zero in the numeric parts and no `+` metadata; app version source: `CFBundleShortVersionString` in `Resources/Info.plist`.
 - Repository text in English; bash scripts `set -euo pipefail`, shellcheck-clean.
 
 ## Review Focus

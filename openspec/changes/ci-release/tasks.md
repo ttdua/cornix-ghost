@@ -2,9 +2,9 @@
 
 Blocked by: none
 
-- [ ] 1.1 Write `scripts/test-release-scripts.sh` with failing cases for the tag check
-- [ ] 1.2 Add `scripts/check-release-tag.sh` (tag format, version base match, outputs)
-- [ ] 1.3 Add `scripts/package-release.sh` (zip, dmg, per-asset `.sha256`) and test it against a built app
+- [x] 1.1 Write `scripts/test-release-scripts.sh` with failing cases for the tag check
+- [x] 1.2 Add `scripts/check-release-tag.sh` (tag format, version base match, outputs)
+- [x] 1.3 Add `scripts/package-release.sh` (zip, dmg, per-asset `.sha256`) and test it against a built app
 
 ## 2. Pull request CI
 
