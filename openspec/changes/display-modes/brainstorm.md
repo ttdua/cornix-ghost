@@ -6,13 +6,13 @@ Modes (menu **Display**, the "Next display mode" hotkey cycles them):
 
 | Mode | What shows |
 |---|---|
-| Full Layout | Whole layout always; dims on the base layer while idle (setting `Dim on base layer`, default on). |
+| Full Layout | Whole layout always. |
 | Only Off the Base Layer | Nothing on the base layer; the layout appears while another layer is shown. |
 | Light Show | Only pressed keys (flash, fade, ripple); colours rainbow or layer/LED colours. |
 | Light Show + Off-Base Layers (default) | Light Show, plus the shown non-base layer as a faint ghost, tinted by the layer-key colour. `KC_TRNS` keys stay uncoloured. |
 | HUD (Layer Name Only) | The pill with the layer name; own position and size; holding the hotkey peeks at the full layout. |
 
-Two extra settings: `Show base layer ghost` (default off; Light Show modes only, keeps a faint base visible so the "base hidden, type to reveal" preference stays one mode) and `Dim on base layer` (default on; Full Layout only).
+One extra setting: `Show base layer ghost` (default off; Light Show modes only, shows the base layer at the normal overlay opacity). There is no dimming: only the hover fade and the Opacity setting change how opaque the overlay is (user decision, iteration 2). A key that is pressed on a hidden base draws its full cap and legend, as a layer held with `MO` does.
 
 Two visual requirements added by the user:
 
@@ -58,7 +58,7 @@ Alternative A. Visibility and opacity of the layout per mode come from one pure 
 ## Key Decisions
 
 - Default mode for fresh installs: Light Show + Off-Base Layers; stored `panel` migrates to Full Layout; stored `hud` is kept.
-- `Show base layer ghost` and `Dim on base layer` are two separate Bool settings, each effective only in its modes.
+- `Show base layer ghost` is a Bool effective only in the two Light Show modes; `Dim on base layer` was dropped.
 - Idle and base-layer definitions as above; cached mode shows no lights, only the off-base ghost.
 - The keyboard view has no background or border; the HUD pill is kept.
 - Hover over the overlay area sets the whole overlay (keys, layer ghost, HUD pill, badges) to opacity 0.1 absolute, with a short transition; it applies in every mode, including peek, and never in edit mode.

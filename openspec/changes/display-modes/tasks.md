@@ -41,3 +41,10 @@ Blocked by: 3, 4, 5
 
 - [x] 6.1 `swift build` zero warnings, `swift test` passes, build the app
 - [ ] 6.2 Check each mode against `light-show-layers.png` on the Cornix; report footprint, idle CPU and CPU while moving the pointer in each mode
+
+## 7. Iteration 2: typed keys keep their legend, only hover fades
+
+Blocked by: 3, 4, 5
+
+- [x] 7.1 Draw the legend of held and fading keys when the cap is hidden (`KeyGlow.capOpacity`, `KeyGlowView`)
+- [x] 7.2 Cap level only 0 or 1; remove `Dim on base layer` and `KeyActivity`; update tests and docs

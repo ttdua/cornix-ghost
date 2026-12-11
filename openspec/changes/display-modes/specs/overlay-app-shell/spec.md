@@ -109,8 +109,8 @@ With the ghost idle, with or without a cached layout shown, the app SHALL use un
 - **THEN** the hover monitor handles no event and CPU is about 0 %
 
 ### Requirement: Keyboard-dependent features deferred
-Hold-action and LED-color toggles SHALL NOT be present, and no idle dimming is offered except `Dim on base layer` of the `display-modes` capability (Full Layout only). Only the connection status, layout date, Reload Layout, Pause / Resume, Hide When Unplugged and Live keys items of the `keyboard-session` and `live-keys` capabilities, together with the Display menu's mode list, `Show base layer ghost` and `Dim on base layer`, are allowed among the keyboard-dependent menu items.
+Idle dimming, hold-action and LED-color toggles SHALL NOT be present. Only the connection status, layout date, Reload Layout, Pause / Resume, Hide When Unplugged and Live keys items of the `keyboard-session` and `live-keys` capabilities, together with the Display menu's mode list and `Show base layer ghost`, are allowed among the keyboard-dependent menu items.
 
 #### Scenario: No device UI
 - **WHEN** the menu is opened
-- **THEN** it has no hold-action or LED-color items, no idle-dimming item other than `Dim on base layer` under Display, and its keyboard items are exactly status, layout date, Reload Layout, Pause / Resume, Hide When Unplugged and Live keys
+- **THEN** it has no idle-dimming, hold-action or LED-color items, and its keyboard items are exactly status, layout date, Reload Layout, Pause / Resume, Hide When Unplugged and Live keys

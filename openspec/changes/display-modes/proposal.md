@@ -11,7 +11,7 @@ The ghost today is either a full panel or a layer-name HUD, with a glass backgro
 - Impact: non-breaking; existing users keep their choice.
 
 **Settings**
-- New `Show base layer ghost` (default off, Light Show modes) and `Dim on base layer` (default on, Full Layout).
+- New `Show base layer ghost` (default off, Light Show modes). No dimming setting; keys pressed on a hidden base draw their legend.
 
 **Panel chrome**
 - From: keys sit on a glass panel with a border.
@@ -33,7 +33,7 @@ Out of scope (issue): key cap look and glow (change 9), legends (change 7), CI.
 - `display-modes`: the five modes, their visibility rules, the layer ghost, the two settings, the layer fade and HUD placement.
 
 ### Modified Capabilities
-- `overlay-app-shell`: Overlay controls (mode picker replaces the HUD toggle), Empty ghost (no background or border), Idle performance budget (event-driven pointer monitor allowed), Keyboard-dependent features deferred (`Dim on base layer` and the base-ghost item allowed); new Hover fade requirement.
+- `overlay-app-shell`: Overlay controls (mode picker replaces the HUD toggle), Empty ghost (no background or border), Idle performance budget (event-driven pointer monitor allowed), Keyboard-dependent features deferred (`Show base layer ghost` allowed); new Hover fade requirement.
 - `live-keys`: adds a requirement that press effects draw in every display mode, even with the key caps hidden; no existing requirement changes.
 
 ## Impact
