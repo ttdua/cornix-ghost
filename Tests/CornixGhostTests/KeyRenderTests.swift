@@ -40,7 +40,7 @@ import Testing
         for scale in [0.6, 1.0] {
             let unit = CGFloat((34 * scale).rounded())
             for (label, resolved) in keys {
-                let view = KeyView(key: Self.key, resolved: resolved, unit: unit * 1.0)
+                let view = KeyView(key: Self.key, resolved: resolved, unit: unit)
                     .padding(8)
                     .background(Color(white: 0.2))
                 let renderer = ImageRenderer(content: view)

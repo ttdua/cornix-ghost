@@ -68,7 +68,7 @@ Files: `Sources/CornixGhost/Icon.swift`, `KeyView.swift`, `Package.swift` not to
 
 Files: `openspec/changes/bluetooth-device-icons/specs/keycode-legends/spec.md` (only if behaviour differs).
 
-- [ ] **Step 1:** Compare the delta spec with the shipped behaviour; correct the delta if it differs, then `openspec validate bluetooth-device-icons`.
+- [x] **Step 1:** Compare the delta spec with the shipped behaviour; correct the delta if it differs, then `openspec validate bluetooth-device-icons`.
 
 ---
 

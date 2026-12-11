@@ -20,4 +20,4 @@ Blocked by: 1
 
 Blocked by: 1
 
-- [ ] 3.1 Confirm the delta spec matches the final behaviour (no change expected to the living specs until archive)
+- [x] 3.1 Confirm the delta spec matches the final behaviour (no change expected to the living specs until archive)
