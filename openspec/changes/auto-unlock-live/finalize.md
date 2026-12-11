@@ -2,7 +2,7 @@
 
 **Change**: `auto-unlock-live`
 **Finalized at**: `2026-12-11 12:18`
-**Outcome**: `pr-created` (pending: PR step below)
+**Outcome**: `pr-created`
 
 ---
 
@@ -10,8 +10,8 @@
 
 - **Branch**: `feat/auto-unlock-live`
 - **Base branch**: `main`
-- **Final state**: `pr-open` (set once the PR exists)
-- **PR URL**: `N/A (not created yet)`
+- **Final state**: `pr-open`
+- **PR URL**: `https://github.com/ttdua/cornix-ghost/pull/20`
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## PR comment
 
-- **PR comment status**: `skipped (no PR)`
+- **PR comment status**: `posted`
 
 ---
 
