@@ -1,0 +1,37 @@
+## 1. Pure effect maths and settings
+
+Blocked by: none
+
+- [ ] 1.1 Add `KeyGlow` (hold-time level, fade, ripple delay and strength, activity test) with unit tests
+- [ ] 1.2 Add `ripples` and `keyColorMode` to `Settings` with defaults and persistence tests
+- [ ] 1.3 Add `ownLayer` to `ResolvedKey`/`LayerResolver` and a transparent-key resolution test
+
+## 2. Press state and ripple routing
+
+Blocked by: 1
+
+- [ ] 2.1 Extend `KeyPressState` with press/release times, release level and capped pulses
+- [ ] 2.2 Make `GhostModel.setPressed` record times with its clock and route ripple pulses to keys within reach only when Ripples is on
+- [ ] 2.3 Tests: one-position notification, pulse timing, reach, cap, Ripples off, reset on layout change
+
+## 3. Key cap and glow drawing
+
+Blocked by: 1, 2
+
+- [ ] 3.1 Redraw `KeyView` as a dark cap with border and layer tint, no tint on transparent keys
+- [ ] 3.2 Replace `PressHighlight` with `KeyGlowView` (bloom, shadow, fade, ripple), paused when inactive
+- [ ] 3.3 Apply the colour mode (layer colours, rainbow by position) and held-layer-key target colour
+
+## 4. Layer pill and menu
+
+Blocked by: 1
+
+- [ ] 4.1 Add the "LAYER n" badge and status dot to the compact `LayerBadge`
+- [ ] 4.2 Add Ripples and Colour Mode items to the Appearance menu
+
+## 5. Verification
+
+Blocked by: 3, 4
+
+- [ ] 5.1 `swift build` with zero warnings and `swift test` green
+- [ ] 5.2 Record `footprint` and CPU at idle and during a burst of fast typing; compare by hand with both reference images
