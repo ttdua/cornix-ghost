@@ -52,7 +52,20 @@ import Testing
         #expect(HotkeyAction.nextLayer.defaultShortcut == .hyper(kVK_ANSI_L, "L"))
         #expect(HotkeyAction.previousLayer.defaultShortcut == .hyper(kVK_ANSI_K, "K"))
         #expect(HotkeyAction.baseLayer.defaultShortcut == .hyper(kVK_ANSI_0, "0"))
-        #expect(HotkeyAction.baseLayer.title == "Base layer (layer 0)")
+    }
+
+    @Test func baseLayerIDUnchanged() {
+        #expect(HotkeyAction.baseLayer.hotkeyID == 11)
+        #expect(HotkeyAction.baseLayer.defaultShortcut == .hyper(kVK_ANSI_0, "0"))
+    }
+
+    @Test func baseLayerTitle() {
+        #expect(HotkeyAction.baseLayer.title == "Reset layer")
+        #expect(HotkeyAction.baseLayer.detail == "Clears the tracked layers and shows layer 0")
+    }
+
+    @Test func resetLayerMenuTitle() {
+        #expect(MenuTitles.resetLayer == "Reset Layer")
     }
 }
 
