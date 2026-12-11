@@ -36,6 +36,8 @@ Matrix Tester and Layout Indicator ask for the same unlock.
 - When the keyboard connects (USB or Bluetooth) and Entropy is not running, the app starts the unlock itself and
   shows "Hold A + S" with a countdown in the ghost, in place of the layer name. It closes by itself when the
   keyboard reports unlocked.
+- The unlock does not start while the ghost is hidden, the Mac is asleep or the screen is locked; **Unlock…** starts
+  it later.
 - If you ignore it, or the unlock fails, the ghost stays in cached mode quietly. Choose **Unlock…** in the menu to
   try again.
 - The app never writes to the keyboard's keymap. Unlocking also allows keymap writes in Vial, so the app **locks the

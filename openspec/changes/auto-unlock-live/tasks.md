@@ -10,11 +10,11 @@ Blocked by: none
 
 Blocked by: none
 
-- [ ] 2.1 Unlock hint view in the centre gap, HUD pill and placeholder badge, driven by `UnlockPromptState`
-- [ ] 2.2 Delete `UnlockPromptController.swift`; wire `AppDelegate`, `OverlayController`, `GhostView` and `HUDView` to the state
+- [x] 2.1 Unlock hint view in the centre gap, HUD pill and placeholder badge, driven by `UnlockPromptState`
+- [x] 2.2 Delete `UnlockPromptController.swift`; wire `AppDelegate`, `OverlayController`, `GhostView` and `HUDView` to the state
 
 ## 3. Docs and verification
 
 Blocked by: 1, 2
 
-- [ ] 3.1 Confirm `README.md` ("Live keys and unlock" section, status line) and `docs/design.md` match the shipped behaviour (README is already drafted on the branch); `swift build` zero warnings, `swift test`
+- [x] 3.1 Confirm `README.md` ("Live keys and unlock" section, status line) and `docs/design.md` match the shipped behaviour (README is already drafted on the branch); `swift build` zero warnings, `swift test`

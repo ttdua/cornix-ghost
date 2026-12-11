@@ -1,10 +1,5 @@
 import SwiftUI
 
-/// Which surface text wins: edit hints beat the unlock hint, which beats the layer name.
-enum UnlockHint {
-    static func shows(isUnlocking: Bool, isEditing: Bool) -> Bool { isUnlocking && !isEditing }
-}
-
 /// "Hold A + S" and the countdown the keyboard reports, in the ghost's badge style.
 /// Redrawn only when the keyboard reports a new value; no timer of its own.
 struct UnlockHintView: View {

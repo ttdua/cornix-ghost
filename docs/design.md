@@ -130,7 +130,8 @@ VID `0xE118` PID `0x0001`) with the throwaway probe `spike/vial-probe.swift`:
 searching ─device found─▶ identifying ─UID─▶ (show cache for UID if any)
    ▲                                          │ refresh layout in background
    │ unplug                                   ▼
-   └────────────── cached (locked, quiet) ─user picks Unlock… + holds A+S─▶ live (polling)
+   └─ locked at connect ─starts unlock itself, user holds A+S─▶ live (polling)
+                  └─ declined / failed ─▶ cached (quiet); Unlock… retries
 yielded  ◀── Entropy launches (from any state; close device, stop polling)
 yielded ──Entropy quits──▶ identifying (re-read layout: it may have changed)
 ```
@@ -140,12 +141,10 @@ yielded ──Entropy quits──▶ identifying (re-read layout: it may have ch
   `com.ergohaven.entropy`. While it runs: device closed, no HID traffic at all, ghost shows the cached
   layout for the last UID with a "Paused — Entropy is open" status (menu + small badge). A manual
   **Pause/Resume** menu item does the same for any other configurator (Vial desktop, vial.rocks).
-- **Locked = cached mode (superseded by *Auto unlock* below).** On connect the app checks `FE 05`. Already unlocked (e.g. unlocked
-  earlier and the keyboard stayed powered) → go live silently. Locked → stay in cached mode quietly; the
-  menu shows "Live keys: off — Unlock…". Only **Unlock…** (menu item or hotkey) starts `FE 06`, then a
-  small prompt shows the unlock keys' legends from the keymap ("Hold A + S") and the countdown. If the
-  keyboard locks mid-session (matrix replies stop or status says locked), drop back to cached mode
-  silently.
+- **Connect check.** On connect the app checks `FE 05`. Already unlocked (e.g. unlocked earlier and the keyboard
+  stayed powered) → go live silently. Locked → *Auto unlock* below. Any status failure → cached mode quietly; the
+  menu shows "Live keys: off — Unlock…". If the keyboard locks mid-session (matrix replies stop or status says
+  locked), drop back to cached mode silently.
 - **Entropy research (behaviour only, GPL-3.0, no code copied; `src/ui/matrix_tester.rs`,
   `layout_indicator_window.rs`, `vial_hid_task.rs`, read 2026-12-11).** Entropy has no way to read key state
   on a locked keyboard. Its matrix tester and Layout Indicator both bail out while the board is locked and open
@@ -158,8 +157,11 @@ yielded ──Entropy quits──▶ identifying (re-read layout: it may have ch
   inferred from the keymap. Only custom firmware that broadcasts the layer over raw HID avoids the unlock (out of
   scope: no firmware changes). "Auto unlock" means the app starts the flow itself, the user still holds the keys once.
 - **Auto unlock (change 8).** Unlock is no longer opt-in. On connect, locked and not paused → the session starts
-  the flow itself; the prompt shows only while the keyboard waits for the hold and closes on success. Declined, cancelled or failed → cached mode, menu keeps "Live keys: off —
-  Unlock…" to retry, and the app does not auto-retry until the next connect.
+  the flow itself (`FE 05` → `FE 06` → `FE 07`), unless polling is suspended (ghost hidden, Mac asleep, screen
+  locked). No window: while the keyboard waits for the hold, the ghost shows "Hold A + S" and the countdown in place
+  of the layer name (centre gap, HUD pill, or the placeholder badge), edit hints win, and the layer name returns
+  when the flow ends. There is no cancel. Declined or failed → cached mode, menu keeps "Live keys: off — Unlock…"
+  to retry, and the app does not auto-retry until the next connect.
   Quit and Entropy yield lock as before; sleep and screen lock still do not (a wake would demand a new hold).
 - **Layout refresh does not need unlock**: definition and keymap reads work locked, so every connect
   refreshes the cache whether live or not.
@@ -216,7 +218,7 @@ from Voyager's ghost (no SF Symbols in the app icon). Local build script makes a
   keycode legends, `LayerTracker` scenarios (MO hold, LT tap vs hold, TG, TO, OSL, TT, transparent fall
   through, press-time resolution), cache round trip, Entropy gate state transitions with a fake workspace.
 - Fixtures captured from the user's keyboard: `spike/fixtures/cornix-vial-definition.json`, `spike/fixtures/cornix-keymap.bin`.
-- E2E on the real Cornix, by hand: USB cold start (no cache) → cached mode, no prompt → Unlock… → keys +
+- E2E on the real Cornix, by hand: USB cold start (no cache) → the hint "Hold A + S" appears in the ghost → hold once → keys +
   layers; replug; Bluetooth
   start from cache; Entropy launch → overlay pauses and the device is released; Entropy quit → layout
   refresh; quit app → keyboard locked (`FE 05` says locked).
@@ -226,5 +228,5 @@ from Voyager's ghost (no SF Symbols in the app icon). Local build script makes a
 - Repo layout and target names; how much of Voyager's git history to keep (fresh repo is fine, keep the
   MIT notice).
 - Exact poll pacing, timeouts and retry counts; reply-matching details per command.
-- Visual details of the unlock prompt and the paused badge.
+- Visual details of the unlock hint and the paused badge.
 - Whether to keep `DocsRenderer` for README media (recommended, adapted to Cornix).
