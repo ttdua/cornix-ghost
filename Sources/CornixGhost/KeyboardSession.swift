@@ -55,8 +55,6 @@ final class KeyboardSession: @unchecked Sendable {
     /// Starts the unlock flow; ignored unless connected, locked and not paused.
     func beginUnlock() { send(.beginUnlock) }
 
-    func cancelUnlock() { send(.cancelUnlock) }
-
     /// Hidden, sleeping or screen-locked: polling stops (no lock is sent) while any reason is set.
     func setSuspended(_ reason: SuspendReason, _ on: Bool) { send(.suspend(reason, on)) }
 

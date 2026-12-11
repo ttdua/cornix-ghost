@@ -39,10 +39,21 @@ import Testing
         #expect(await coordinator.mayBeUnlocked == false)
     }
 
-    @Test func lockedAtConnectOwesNoLock() async throws {
+    @Test func quitDuringAutoUnlockSendsLock() async throws {
         let (coordinator, device, client) = try make(status: padded([0, 0, 1, 1], fill: 0xFF))
+        device.setLive(.init(status: padded([0, 0, 1, 1], fill: 0xFF), polls: [padded([0, 1, 6])]))
         await coordinator.connected(client: client, rows: 8, cols: 7, transport: .bluetooth)
         #expect(await coordinator.mayBeUnlocked == false)
+        #expect(await settled { device.sent.contains(VialProtocol.unlockStartCommand()) })
+        #expect(await coordinator.lockNow())
+        #expect(device.sent.contains(VialProtocol.lockCommand()))
+    }
+
+    @Test func suspendedConnectDoesNotAutoUnlock() async throws {
+        let (coordinator, device, client) = try make(status: padded([0, 0, 1, 1], fill: 0xFF))
+        await coordinator.setSuspended(.hidden, true)
+        await coordinator.connected(client: client, rows: 8, cols: 7, transport: .bluetooth)
+        #expect(!device.sent.contains(VialProtocol.unlockStartCommand()))
         #expect(await coordinator.lockNow())
         #expect(!device.sent.contains(VialProtocol.lockCommand()))
     }
@@ -172,11 +183,14 @@ import Testing
         #expect(pending.all == [true, false])
     }
 
-    @Test func lockedAtConnectSignalsNoPendingLock() async throws {
-        let (coordinator, pending, _, client) = try signalled(status: padded([0, 0, 1, 1], fill: 0xFF))
+    @Test func declinedAutoFlowKeepsUnlockAvailable() async throws {
+        let (coordinator, pending, device, client) = try signalled(status: padded([0, 0, 1, 1], fill: 0xFF))
+        device.setLive(.init(status: padded([0, 0, 1, 1], fill: 0xFF), polls: [padded([0, 0, 0])]))
         await coordinator.connected(client: client, rows: 8, cols: 7, transport: .bluetooth)
+        #expect(await settled { device.sent.contains(VialProtocol.unlockPollCommand()) })
         try await Task.sleep(for: .milliseconds(50))
         #expect(!pending.all.contains(true))
+        #expect(await coordinator.mayBeUnlocked == false)
     }
 
     @Test func failedPollKeepsLockPendingSignalled() async throws {

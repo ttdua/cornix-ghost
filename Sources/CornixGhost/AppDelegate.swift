@@ -82,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func startLiveUI() {
         unlockPromptController = UnlockPromptController(
             state: unlockPrompt, layout: { [model] in model.layout },
-            cancel: { [weak self] in self?.session?.cancelUnlock() })
+            cancel: {})
         suspension = SuspensionObserver(settings: settings, model: model) { [weak self] reason, on in
             self?.session?.setSuspended(reason, on)
         }

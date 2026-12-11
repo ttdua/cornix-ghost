@@ -49,6 +49,8 @@ actor LiveCoordinator {
     private var entering: Int?
     private var isShutDown = false
     private var mode = Mode.cached
+    /// Events observed on the current connection; `connected` compares it to see whether the flow already reported.
+    private var observed = 0
     /// Set on unlock success or silent live entry; cleared only by a status that says locked or a successful `FE 08`.
     private(set) var mayBeUnlocked = false {
         didSet { if mayBeUnlocked != oldValue { queue.yield(.lockPending(mayBeUnlocked)) } }
@@ -87,7 +89,7 @@ actor LiveCoordinator {
     // MARK: Connection
 
     /// Starts live handling for the connected keyboard (replacing an earlier `LiveKeys`, e.g. after a matrix
-    /// size change) and goes live without a prompt when the keyboard is already unlocked.
+    /// size change) and goes live when the keyboard is already unlocked or starts the unlock flow when it is locked.
     func connected(client: VialClient, rows: Int, cols: Int, transport: ConnectionKind) async {
         // Quitting or shut down: no new live entry.
         guard !muted, !isShutDown else { return }
@@ -100,6 +102,7 @@ actor LiveCoordinator {
         self.keys = keys
         self.client = client
         mode = .cached
+        observed = 0
         recoveries = 0
         locking = false
         consumer = Task { [queue] in
@@ -111,10 +114,17 @@ actor LiveCoordinator {
         // Owed from here: a yield or quit during the entry status read must lock (its `lock()` makes the entry stale).
         entering = id
         if !reasons.isEmpty { await keys.suspend() }
-        let entered = await keys.enterIfUnlocked()
+        let seen = observed
+        let result = await keys.enterIfUnlocked()
         if entering == id { entering = nil }
-        // Set from the result, not from the `.live` event: a quit may run before the event is observed.
-        if entered, token == id { mayBeUnlocked = true }
+        guard token == id else { return }
+        // Set from the result, not from the events: a quit may run before they are observed.
+        switch result {
+        case .live: mayBeUnlocked = true
+        // No event observed since the call means the flow is still running; otherwise `observe` already knows its state.
+        case .unlocking: if observed == seen, mode == .cached { mode = .unlocking }
+        case .cached: break
+        }
     }
 
     private func startForwarder() {
@@ -156,10 +166,6 @@ actor LiveCoordinator {
         let started = await keys.beginUnlock()
         // `LiveKeys` ignored it (not cached): do not stay in `.unlocking`.
         if !started, mode == .unlocking { mode = .cached }
-    }
-
-    func cancelUnlock() async {
-        await keys?.cancelUnlock()
     }
 
     func setSuspended(_ reason: SuspendReason, _ on: Bool) async {
@@ -208,6 +214,7 @@ actor LiveCoordinator {
         case .keys: break
         }
         guard id == token else { return }
+        observed += 1
         switch event {
         case .unlocking:
             mode = .unlocking
@@ -250,7 +257,7 @@ actor LiveCoordinator {
             guard id == token, !locking else { return }
             if status.unlocked {
                 entering = id
-                let entered = await keys.enterIfUnlocked()
+                let entered = await keys.recoverIfUnlocked()
                 if entering == id { entering = nil }
                 if entered, id == token { mayBeUnlocked = true }
             } else {

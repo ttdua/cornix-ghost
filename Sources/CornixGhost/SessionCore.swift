@@ -7,7 +7,6 @@ enum SessionEvent: Sendable {
     case reload
     case pause(Bool)
     case beginUnlock
-    case cancelUnlock
     case suspend(SuspendReason, Bool)
     case barrier(CheckedContinuation<Void, Never>)
     case flush(CheckedContinuation<Void, Never>)
@@ -91,8 +90,6 @@ actor SessionCore {
         case .beginUnlock:
             guard connection != nil, !entropyRunning, !manualPause else { return }
             await live.beginUnlock()
-        case .cancelUnlock:
-            await live.cancelUnlock()
         case .suspend(let reason, let on):
             await live.setSuspended(reason, on)
         case .barrier(let continuation):

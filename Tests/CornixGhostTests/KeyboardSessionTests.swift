@@ -368,11 +368,13 @@ private func waitUntil(timeout: Duration = .seconds(3), _ condition: () -> Bool)
         session.start()
         source.plug()
         await session.settle()
-        let sent = source.sentCount
         session.setPaused(true)
         await session.settle()
         #expect(source.closeCount == 1)
         #expect(recorder.states.last == .pausedManually)
+        // Whatever the connect flow had in flight ended with the pause: nothing is sent to a closed device.
+        let sent = source.sentCount
+        try? await Task.sleep(for: .milliseconds(100))
         #expect(source.sentCount == sent)
     }
 
@@ -611,10 +613,55 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
 
     // MARK: Connect
 
-    @Test func lockedAtConnectStaysCached() async {
+    @Test func lockedConnectStartsUnlockWithoutUserAction() async {
         let session = await connect(lockedScript)
+        #expect(await wait { count(fe06) == 1 })
+        #expect(await wait { liveEvents.contains(.unlocking(keys: [MatrixPosition(row: 1, col: 1), MatrixPosition(row: 1, col: 2)], remaining: 6)) })
+        session.stop()
+    }
+
+    @Test func declinedAutoFlowIsCachedAndNotRetried() async {
+        var script = lockedScript
+        script.polls = [padded([0, 0, 0])]
+        let session = await connect(script)
+        #expect(await waitFor(.cached))
         await quiet()
-        #expect(liveEvents == [.cached])
+        #expect(count(fe06) == 1)
+        #expect(!lockPendingUpdates.contains(true))
+        session.stop()
+    }
+
+    @Test func entropyDuringAutoUnlockSendsLock() async {
+        let session = await connect(lockedScript)
+        #expect(await wait { count(fe06) == 1 })
+        entropy.set(true)
+        #expect(await source.waitForClose(count: 1))
+        await session.settle()
+        #expect(hook.all.first?.contains(fe08) == true)
+        #expect(source.sentAtClose.first?.contains(fe08) == true)
+        session.stop()
+    }
+
+    @Test func pausedKeyboardOpensNoDeviceAndSendsNoUnlock() async {
+        let session = makeSession(lockedScript)
+        session.start()
+        session.setPaused(true)
+        source.plug()
+        await session.settle()
+        await quiet()
+        #expect(source.sentCount == 0)
+        #expect(count(fe06) == 0)
+        session.stop()
+    }
+
+    @Test func suspendedAtConnectSendsNoUnlock() async {
+        let session = makeSession(lockedScript)
+        session.start()
+        session.setSuspended(.hidden, true)
+        source.plug()
+        await session.settle()
+        #expect(await waitFor(.cached))
+        await quiet()
         #expect(count(fe06) == 0)
         session.stop()
     }
@@ -654,7 +701,12 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
     }
 
     @Test func layoutReadSendsOnlyReadCommands() async {
-        let session = await connect(lockedScript)
+        let session = makeSession(lockedScript)
+        session.start()
+        session.setSuspended(.hidden, true) // locked and suspended: connect reads the layout and nothing more
+        source.plug()
+        await session.settle()
+        #expect(await waitFor(.cached))
         let sent = device.sent
         #expect(!sent.contains(fe06))
         #expect(!sent.contains(fe08))
@@ -693,13 +745,17 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
     // MARK: beginUnlock
 
     @Test func beginUnlockWhenConnectedAndLocked() async {
-        let session = await connect(lockedScript)
+        var script = lockedScript
+        script.polls = [padded([0, 0, 0])] // the automatic flow is declined first
+        let session = await connect(script)
+        #expect(await waitFor(.cached))
+        device.setLive(lockedScript)
         session.beginUnlock()
-        #expect(await wait { count(fe06) == 1 })
+        #expect(await wait { count(fe06) == 2 })
         #expect(await wait { liveEvents.contains(.unlocking(keys: [MatrixPosition(row: 1, col: 1), MatrixPosition(row: 1, col: 2)], remaining: 6)) })
         session.beginUnlock()
         await quiet()
-        #expect(count(fe06) == 1)
+        #expect(count(fe06) == 2)
         session.stop()
     }
 
@@ -715,6 +771,7 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
 
     @Test func beginUnlockIgnoredWhenPaused() async {
         let session = await connect(lockedScript)
+        #expect(await wait { count(fe06) == 1 })
         session.setPaused(true)
         await session.settle()
         let sent = source.sentCount
@@ -722,7 +779,7 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         await session.settle()
         await quiet()
         #expect(source.sentCount == sent)
-        #expect(count(fe06) == 0)
+        #expect(count(fe06) == 1)
         session.stop()
     }
 
@@ -784,7 +841,13 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
     }
 
     @Test func pauseInCachedModeSendsNoLock() async {
-        let session = await connect(lockedScript)
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        device.setLive(lockedScript)
+        session.setSuspended(.hidden, true)
+        #expect(await wait { liveEvents.contains(.keys(pressed: [])) })
+        session.setSuspended(.hidden, false)
+        #expect(await waitFor(.cached))
         session.setPaused(true)
         #expect(await source.waitForClose(count: 1))
         await session.settle()
@@ -922,14 +985,19 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
     }
 
     @Test func stopAndLockInCachedModeSendsNothing() async {
-        let session = await connect(lockedScript)
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        device.setLive(lockedScript)
+        session.setSuspended(.hidden, true)
+        #expect(await wait { liveEvents.contains(.keys(pressed: [])) })
+        session.setSuspended(.hidden, false)
+        #expect(await waitFor(.cached))
         session.stopAndLock(timeout: .seconds(2))
         #expect(count(fe08) == 0)
     }
 
     @Test func stopAndLockWhileUnlocking() async {
         let session = await connect(lockedScript)
-        session.beginUnlock()
         #expect(await wait { count(fe06) == 1 })
         session.stopAndLock(timeout: .seconds(2))
         #expect(count(fe08) == 1)
@@ -1152,6 +1220,7 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
 
     @Test func lockedAtConnectDeliversNoPendingLock() async {
         let session = await connect(lockedScript)
+        #expect(await wait { count(fe06) == 1 })
         await quiet()
         #expect(!lockPendingUpdates.contains(true))
         session.stop()
