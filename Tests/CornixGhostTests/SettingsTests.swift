@@ -56,6 +56,77 @@ import Testing
         }
     }
 
+    @Test func freshInstallDefaultsToLightShowLayers() throws {
+        try withDefaults { defaults in
+            let settings = Settings(defaults: defaults)
+            #expect(settings.displayMode == .lightShowLayers)
+            #expect(defaults.string(forKey: "displayMode") == "lightShowLayers")
+        }
+    }
+
+    @Test func storedPanelMigratesToFullLayout() throws {
+        try withDefaults { defaults in
+            defaults.set("panel", forKey: "displayMode")
+            #expect(Settings(defaults: defaults).displayMode == .fullLayout)
+            #expect(defaults.string(forKey: "displayMode") == "fullLayout")
+        }
+    }
+
+    @Test func storedHudKept() throws {
+        try withDefaults { defaults in
+            defaults.set("hud", forKey: "displayMode")
+            #expect(Settings(defaults: defaults).displayMode == .hud)
+            #expect(defaults.string(forKey: "displayMode") == "hud")
+        }
+    }
+
+    @Test func unknownModeFallsBackAndIsStored() throws {
+        try withDefaults { defaults in
+            defaults.set("bogus", forKey: "displayMode")
+            #expect(Settings(defaults: defaults).displayMode == .lightShowLayers)
+            #expect(defaults.string(forKey: "displayMode") == "lightShowLayers")
+        }
+    }
+
+    @Test func baseGhostAndDimDefaults() throws {
+        try withDefaults { defaults in
+            let settings = Settings(defaults: defaults)
+            #expect(settings.showBaseGhost == false)
+            #expect(settings.dimOnBase == true)
+        }
+    }
+
+    @Test func baseGhostPersists() throws {
+        try withDefaults { defaults in
+            let first = Settings(defaults: defaults)
+            first.showBaseGhost = true
+            first.dimOnBase = false
+            let reloaded = Settings(defaults: defaults)
+            #expect(reloaded.showBaseGhost == true)
+            #expect(reloaded.dimOnBase == false)
+        }
+    }
+
+    @Test func hudPlacementPersistsAcrossInstances() throws {
+        try withDefaults { defaults in
+            let placement = Placement(anchor: .bottomRight, marginX: 12, marginY: 34)
+            Settings(defaults: defaults).hudPlacement = placement
+            #expect(Settings(defaults: defaults).hudPlacement == placement)
+        }
+    }
+
+    @Test func hudAndBoardPlacementIndependent() throws {
+        try withDefaults { defaults in
+            let board = Placement(anchor: .topLeft, marginX: 1, marginY: 2)
+            let hud = Placement(anchor: .bottomRight, marginX: 3, marginY: 4)
+            let settings = Settings(defaults: defaults)
+            settings.placement = board
+            settings.hudPlacement = hud
+            #expect(Settings(defaults: defaults).placement == board)
+            #expect(Settings(defaults: defaults).hudPlacement == hud)
+        }
+    }
+
     @Test func hideWhenUnpluggedPersists() throws {
         try withDefaults { defaults in
             Settings(defaults: defaults).hideWhenUnplugged = true
