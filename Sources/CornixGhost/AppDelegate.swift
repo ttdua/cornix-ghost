@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import ServiceManagement
+import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -24,6 +25,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         failed: { [weak self] in self?.hotkey.failed ?? [] })
     private lazy var layerNamesWindow = LayerNamesWindowController(
         settings: settings, layerCount: { [weak self] in self?.model.layout?.layerCount ?? 10 })
+    private lazy var welcomeCard: CardController = CardController(
+        size: NSSize(width: 440, height: 440),
+        onClose: { [settings] in Welcome.closed(settings: settings) },
+        content: { [weak self] in AnyView(WelcomeView { self?.welcomeCard.close() }) })
+    private lazy var aboutCard: CardController = CardController(
+        size: NSSize(width: 400, height: 380),
+        content: { [weak self] in
+            AnyView(AboutView(showWelcome: { self?.welcomeCard.show() }, close: { self?.aboutCard.close() }))
+        })
     private var bag = Set<AnyCancellable>()
     private let transport = VialTransport()
     private var session: KeyboardSession?
@@ -49,6 +59,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settings.$shortcuts
             .sink { [weak self] shortcuts in self?.hotkey.register(shortcuts) }
             .store(in: &bag)
+
+        if Welcome.shouldShow(hasSeen: settings.hasSeenWelcome) { welcomeCard.show() }
     }
 
     /// The session shows the last used layout first, then follows the keyboard. All HID work stays off the main thread.
@@ -87,7 +99,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         StatusMenuBuilder(target: self, context: .init(
             settings: settings, model: model, overlay: overlay, isManuallyPaused: isManuallyPaused,
             layoutDate: model.layout.flatMap { LayoutCache.standard.date(uid: $0.uid) },
-            launchAtLoginEnabled: SMAppService.mainApp.status == .enabled)).populate(menu)
+            launchAtLoginEnabled: MenuLayout.showsLaunchAtLogin(bundleExtension: Bundle.main.bundleURL.pathExtension)
+                && SMAppService.mainApp.status == .enabled)).populate(menu)
     }
 
     // MARK: Actions
@@ -141,8 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func checkForUpdates() { NSWorkspace.shared.open(AppInfo.releasesURL) }
 
-    /// The About card arrives with the card windows.
-    @objc func showAbout() {}
+    @objc func showAbout() { aboutCard.show() }
 
     @objc func toggleLoginItem() {
         do {

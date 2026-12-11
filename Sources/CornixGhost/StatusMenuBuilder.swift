@@ -16,6 +16,18 @@ struct StatusMenuBuilder {
 
     let target: AnyObject
     let context: Context
+    /// Computed once per build; five Keyboard rows read it.
+    private let keyboardItems: [KeyboardMenu.Item]
+
+    init(target: AnyObject, context: Context) {
+        self.target = target
+        self.context = context
+        keyboardItems = KeyboardMenu.items(KeyboardMenu.Input(
+            connection: context.model.connection, isManuallyPaused: context.isManuallyPaused,
+            hideWhenUnplugged: context.settings.hideWhenUnplugged,
+            lockKeyboardOnQuit: context.settings.lockKeyboardOnQuit,
+            liveMode: context.model.liveMode, lockPending: context.model.lockPending))
+    }
 
     private var settings: Settings { context.settings }
     private var model: GhostModel { context.model }
@@ -86,7 +98,8 @@ struct StatusMenuBuilder {
             ], current: settings.scale, action: #selector(AppDelegate.setScale(_:)))
         case .ripples: item(title, #selector(AppDelegate.toggleRipples), on: settings.ripples)
         case .colourMode: colourModeMenu(title)
-        case .reloadLayout, .pause, .hideWhenUnplugged, .liveKeys, .lockKeyboardOnQuit: keyboardRow(id, title)
+        case .reloadLayout, .pause, .hideWhenUnplugged, .liveKeys, .lockKeyboardOnQuit:
+            keyboardRow(id, title, keyboardItems)
         case .shortcuts: item(title, #selector(AppDelegate.openShortcuts))
         case .launchAtLogin: item(title, #selector(AppDelegate.toggleLoginItem), on: context.launchAtLoginEnabled)
         case .checkUpdates: item(title, #selector(AppDelegate.checkForUpdates))
@@ -122,18 +135,16 @@ struct StatusMenuBuilder {
         return show
     }
 
-    private func keyboardRow(_ id: MenuLayout.ItemID, _ title: String) -> NSMenuItem {
-        let items = KeyboardMenu.items(KeyboardMenu.Input(
-            connection: model.connection, isManuallyPaused: context.isManuallyPaused,
-            hideWhenUnplugged: settings.hideWhenUnplugged, lockKeyboardOnQuit: settings.lockKeyboardOnQuit,
-            liveMode: model.liveMode, lockPending: model.lockPending))
-        let (action, selector): (KeyboardMenu.Action, Selector) = switch id {
+    private func keyboardRow(_ id: MenuLayout.ItemID, _ title: String, _ items: [KeyboardMenu.Item]) -> NSMenuItem {
+        let mapped: (KeyboardMenu.Action, Selector)? = switch id {
         case .reloadLayout: (.reload, #selector(AppDelegate.reloadLayout))
         case .pause: (.togglePause, #selector(AppDelegate.togglePause))
         case .hideWhenUnplugged: (.toggleHideWhenUnplugged, #selector(AppDelegate.toggleHideWhenUnplugged))
         case .liveKeys: (.unlockLive, #selector(AppDelegate.unlockLive))
-        default: (.toggleLockOnQuit, #selector(AppDelegate.toggleLockOnQuit))
+        case .lockKeyboardOnQuit: (.toggleLockOnQuit, #selector(AppDelegate.toggleLockOnQuit))
+        default: nil
         }
+        guard let (action, selector) = mapped else { return info(title) }
         guard let entry = items.first(where: { $0.action == action }) else { return info(title) }
         let menuItem = item(entry.title + (action == .unlockLive ? shortcut(.unlockLive) : ""), selector, on: entry.isOn)
         menuItem.isEnabled = entry.isEnabled

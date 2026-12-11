@@ -131,3 +131,16 @@ import Testing
         }
     }
 }
+
+@Suite struct WelcomeSettingsTests {
+    @Test func hasSeenWelcomeDefaultsFalseAndPersists() throws {
+        let suite = "cornix-ghost-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = Settings(defaults: defaults)
+        #expect(settings.hasSeenWelcome == false)
+        settings.hasSeenWelcome = true
+        #expect(defaults.bool(forKey: "hasSeenWelcome"))
+        #expect(Settings(defaults: defaults).hasSeenWelcome)
+    }
+}
