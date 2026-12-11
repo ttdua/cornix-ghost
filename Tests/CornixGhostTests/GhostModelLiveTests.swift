@@ -296,6 +296,34 @@ import Testing
         #expect(resolved(model, q) == LayerResolver.resolve(layout: model.layout!, layer: 0, row: 0, col: 1))
     }
 
+    @Test func layoutChangeWhileLiveCancelsHoldAndResetsTracker() async throws {
+        let sleeper = ManualSleeper(), clock = Clock()
+        let model = try layerTapModel(sleeper: sleeper, clock: clock)
+        model.apply(.keys(pressed: [q]))
+        await sleeper.settle()
+        #expect(model.isHoldTimerPending)
+        let base = try #require(model.layout)
+        model.layout = base
+        #expect(!model.isHoldTimerPending)
+        #expect(model.layerIndex == 0)
+        clock.now += .milliseconds(300)
+        await sleeper.wake()
+        #expect(model.layerIndex == 0)
+    }
+
+    @Test func cachedStopCancelsHoldTimer() async throws {
+        let sleeper = ManualSleeper(), clock = Clock()
+        let model = try layerTapModel(sleeper: sleeper, clock: clock)
+        model.apply(.keys(pressed: [q]))
+        await sleeper.settle()
+        #expect(model.isHoldTimerPending)
+        model.apply(.cached)
+        #expect(!model.isHoldTimerPending)
+        clock.now += .milliseconds(300)
+        await sleeper.wake()
+        #expect(model.layerIndex == 0)
+    }
+
     @Test func stepIgnoredWhileLive() throws {
         let model = try fixtureModel()
         model.apply(.keys(pressed: [mo1]))
