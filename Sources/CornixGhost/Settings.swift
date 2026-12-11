@@ -64,6 +64,7 @@ final class Settings: ObservableObject {
         static let layerNames = "layerNames"
         static let ripples = "ripples"
         static let keyColorMode = "keyColorMode"
+        static let hasSeenWelcome = "hasSeenWelcome"
     }
 
     private let defaults: UserDefaults
@@ -81,6 +82,8 @@ final class Settings: ObservableObject {
     /// Pulses a wave to neighbouring keys on each press.
     @Published var ripples: Bool { didSet { defaults.set(ripples, forKey: Key.ripples) } }
     @Published var keyColorMode: KeyColorMode { didSet { defaults.set(keyColorMode.rawValue, forKey: Key.keyColorMode) } }
+    /// Set when the first-run welcome has been closed; it is not shown again on its own.
+    @Published var hasSeenWelcome: Bool { didSet { defaults.set(hasSeenWelcome, forKey: Key.hasSeenWelcome) } }
     /// Global shortcuts; an action without an entry has none.
     @Published var shortcuts: [HotkeyAction: Shortcut] { didSet { saveShortcuts() } }
 
@@ -166,6 +169,7 @@ final class Settings: ObservableObject {
             Key.hideWhenUnplugged: false,
             Key.lockKeyboardOnQuit: false,
             Key.ripples: true,
+            Key.hasSeenWelcome: false,
             Key.keyColorMode: KeyColorMode.layerColors.rawValue,
         ])
         opacity = defaults.double(forKey: Key.opacity)
@@ -180,6 +184,7 @@ final class Settings: ObservableObject {
         showBaseGhost = defaults.bool(forKey: Key.showBaseGhost)
         ripples = defaults.bool(forKey: Key.ripples)
         keyColorMode = KeyColorMode(rawValue: defaults.string(forKey: Key.keyColorMode) ?? "") ?? .layerColors
+        hasSeenWelcome = defaults.bool(forKey: Key.hasSeenWelcome)
         shortcuts = Self.loadShortcuts(defaults)
         layerNames = defaults.data(forKey: Key.layerNames)
             .flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]

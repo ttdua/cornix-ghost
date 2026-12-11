@@ -13,7 +13,7 @@ enum DisplayMenu {
             Item(kind: .mode($0), title: $0.title, isOn: $0 == mode, isEnabled: true)
         }
         return modes + [
-            Item(kind: .baseGhost, title: "Show base layer ghost", isOn: showBaseGhost, isEnabled: mode.usesBaseGhost),
+            Item(kind: .baseGhost, title: MenuTitles.baseGhost, isOn: showBaseGhost, isEnabled: mode.usesBaseGhost),
         ]
     }
 }
