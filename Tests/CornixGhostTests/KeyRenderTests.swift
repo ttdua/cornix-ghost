@@ -95,6 +95,49 @@ import Testing
         #expect(view(true) != view(false))
     }
 
+    @Test func fixtureLegibility() throws {
+        let layout = try VialLayout.decode(definition: Fixtures.definition(), keymap: Fixtures.keymap(), uid: Fixtures.uid)
+        let keys = try KLEGeometry.keys(fromKLE: layout.kle)
+        var checked = 0
+        for layer in 0..<layout.layerCount {
+            for key in keys {
+                let resolved = LayerResolver.resolve(layout: layout, layer: layer, row: key.row, col: key.col) { "L\($0)" }
+                for scale in [0.6, 1.0] {
+                    let unit = CGFloat((34 * scale).rounded())
+                    let fits = KeyView.legendFits(for: resolved, key: key, unit: unit)
+                    var sources: [(String, LegendFit.Result)] = []
+                    if case .text(let text) = resolved.face {
+                        let parts = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+                        #expect(parts.count == fits.face.count)
+                        sources += zip(parts, fits.face).map { ($0, $1) }
+                    }
+                    if let caption = resolved.caption, let fit = fits.caption { sources.append((caption, fit)) }
+                    for (source, fit) in sources {
+                        #expect(fit.size >= 6, "layer \(layer) \(key.row),\(key.col) @\(scale)")
+                        #expect(source.isEmpty || !fit.text.isEmpty)
+                        checked += 1
+                    }
+                }
+            }
+        }
+        #expect(checked > 0)
+    }
+
+    @Test func fallbackHexFloor() {
+        let wide = KLEKey(row: 0, col: 0, x: 0, y: 0, w: 1, h: 1, angle: 0, originX: 0, originY: 0)
+        let fallback = ResolvedKey(face: .text("0x7E40"), caption: nil, dimmed: false, tintLayer: nil, ownLayer: nil,
+                                   isFallback: true, badge: nil)
+        let fits = KeyView.legendFits(for: fallback, key: wide, unit: 20)
+        #expect(fits.face.count == 1)
+        #expect(fits.face.allSatisfy { $0.size >= 6 })
+    }
+
+    @Test func dimmedOpacity() {
+        #expect(KeyView.dimmedFaceOpacity == 0.5)
+        #expect(KeyView.faceOpacity(for: Self.plain(dimmed: true)) == 0.5)
+        #expect(KeyView.faceOpacity(for: Self.plain()) == 1)
+    }
+
     /// Manual aid: `CORNIX_DUMP_KEYS=1 swift test --filter dumpKeys` writes PNGs and prints the folder.
     @MainActor @Test func dumpKeys() throws {
         guard ProcessInfo.processInfo.environment["CORNIX_DUMP_KEYS"] != nil else { return }
@@ -111,6 +154,9 @@ import Testing
             ("Power", fixture(0, 5, 6)), ("Btn3", fixture(1, 5, 6)),
             ("MouseUp", LayerResolver.resolve(layout: mouse, layer: 0, row: 0, col: 0, layerName: name)),
             ("BT0-dimmed", fixture(4, 3, 2)),
+            ("L3-dimmed-a", fixture(3, 5, 6)), ("L3-dimmed-b", fixture(3, 2, 3)),
+            ("L4-dimmed-a", fixture(4, 5, 6)), ("L4-dimmed-b", fixture(4, 2, 3)),
+            ("L4-dimmed-c", fixture(4, 7, 1)),
         ]
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("cornix-keys", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

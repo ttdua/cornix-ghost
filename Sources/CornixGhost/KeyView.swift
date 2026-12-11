@@ -77,7 +77,41 @@ struct KeyView: View, Equatable {
         min(max(legend.split(separator: "\n", omittingEmptySubsequences: false).count, 1), 3)
     }
 
-    @ViewBuilder private var face: some View {
+    /// Opacity of the face and caption of a dimmed key (one that falls through from a lower layer).
+    static let dimmedFaceOpacity = 0.5
+
+    static func faceOpacity(for resolved: ResolvedKey) -> Double {
+        resolved.dimmed ? dimmedFaceOpacity : 1
+    }
+
+    /// Text lines of a key face and its caption, each fitted to the cap; icons yield no face lines.
+    struct LegendFits: Equatable {
+        let face: [LegendFit.Result]
+        let caption: LegendFit.Result?
+    }
+
+    /// Width a legend may use: the key width less the cap inset and padding (0.04 * 2 + 0.05 * 2).
+    static func legendFits(for resolved: ResolvedKey, key: KLEKey, unit: CGFloat) -> LegendFits {
+        let width = key.w * unit - 0.18 * unit
+        var face: [LegendFit.Result] = []
+        if case .text(let text) = resolved.face {
+            let base = max(unit * (resolved.isFallback ? 0.17 : 0.26), LegendFit.floor)
+            face = LegendFit.lines(text, width: width, base: base)
+        }
+        let caption = resolved.caption.map {
+            LegendFit.fit($0, width: width, base: max(unit * 0.15, LegendFit.floor))
+        }
+        return LegendFits(face: face, caption: caption)
+    }
+
+    private static func legendText(_ result: LegendFit.Result) -> some View {
+        Text(result.text)
+            .font(.system(size: result.size, weight: .medium, design: .rounded))
+            .lineLimit(1)
+            .truncationMode(.tail)
+    }
+
+    @ViewBuilder private func face(_ lines: [LegendFit.Result]) -> some View {
         switch resolved.face {
         case .icon(let icon):
             if icon == .bluetooth {
@@ -87,13 +121,12 @@ struct KeyView: View, Equatable {
                     .font(.system(size: unit * 0.28, weight: .medium))
                     .foregroundColor(.white)
             }
-        case .text(let text):
-            Text(text)
-                .font(.system(size: unit * (resolved.isFallback ? 0.17 : 0.26), weight: .medium, design: .rounded))
-                .foregroundColor(resolved.isFallback ? .white.opacity(0.55) : .white)
-                .multilineTextAlignment(.center)
-                .lineLimit(Self.lineLimit(for: text))
-                .minimumScaleFactor(0.5)
+        case .text:
+            VStack(spacing: 0) {
+                ForEach(lines.indices, id: \.self) { Self.legendText(lines[$0]) }
+            }
+            .foregroundColor(resolved.isFallback ? .white.opacity(0.55) : .white)
+            .multilineTextAlignment(.center)
         }
     }
 
@@ -144,6 +177,7 @@ struct KeyView: View, Equatable {
         let tint = Self.capTint(for: resolved)
         let radius = unit * 0.12
         let inset = unit * 0.04
+        let fits = Self.legendFits(for: resolved, key: key, unit: unit)
         ZStack {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(Color(white: 0.09).opacity(resolved.dimmed ? 0.7 : 0.9))
@@ -154,17 +188,13 @@ struct KeyView: View, Equatable {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .strokeBorder(Self.borderColor(for: resolved), lineWidth: Self.borderWidth(for: resolved))
             VStack(spacing: 0) {
-                face
-                if let caption = resolved.caption {
-                    Text(caption)
-                        .font(.system(size: unit * 0.15, weight: .medium, design: .rounded))
+                face(fits.face)
+                if let caption = fits.caption {
+                    Self.legendText(caption)
                         .foregroundColor(.white.opacity(0.75))
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .minimumScaleFactor(0.5)
                 }
             }
-            .opacity(resolved.dimmed ? 0.4 : 1)
+            .opacity(Self.faceOpacity(for: resolved))
             .padding(unit * 0.05)
         }
         .frame(width: key.w * unit - inset * 2, height: key.h * unit - inset * 2)
