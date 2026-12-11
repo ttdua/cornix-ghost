@@ -17,8 +17,8 @@ What works now:
 - HUD mode (layer name only).
 - Global hotkeys and a Shortcuts window.
 - Layout and QMK v6 legends from the cached layout, transparent keys shown dimmed, per-layer colors.
-- Layer stepping (next, previous, Reset Layer) by hotkey or menu, and optional layer names.
-- Live keys (opt-in): Unlock… from the menu or a hotkey; held keys light up and the ghost follows layer keys (momentary, toggle, one-shot and layer-tap) while live. Held keys keep their legend from the layer they were pressed on. Polling pauses while the ghost is hidden, the Mac sleeps or the screen is locked.
+- Layer stepping (next, previous) and Reset Layer by hotkey or menu, and optional layer names.
+- Live keys (opt-in): Unlock… from the menu or a hotkey; held keys light up and the ghost follows layer keys (MO, TG, TO, DF, OSL, LT and TT) while live. Held keys keep their legend from the layer they were pressed on. Polling pauses while the ghost is hidden, the Mac sleeps or the screen is locked.
 
 Known blind spots (the tracker sees only the key presses it is polled for):
 
