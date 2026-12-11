@@ -18,6 +18,6 @@ Blocked by: 1
 
 Blocked by: 2
 
-- [ ] 3.1 Add `borderColor(for:)` and `borderWidth(for:)` helpers and the outline red constant to `Sources/CornixGhost/KeyView.swift`; use them in `body`
-- [ ] 3.2 Add tests: red and width for a destructive key, ordinary key unchanged, dimmed key keeps full-opacity red, red differs from every palette and profile colour
-- [ ] 3.3 Check the real keymap layers at scales 0.6 and 1.0 and run `swift build` and `swift test`
+- [x] 3.1 Add `borderColor(for:)` and `borderWidth(for:)` helpers and the outline red constant to `Sources/CornixGhost/KeyView.swift`; use them in `body`
+- [x] 3.2 Add tests: red and width for a destructive key, ordinary key unchanged, dimmed key keeps full-opacity red, red differs from every palette and profile colour
+- [x] 3.3 Check the real keymap layers at scales 0.6 and 1.0 and run `swift build` and `swift test`
