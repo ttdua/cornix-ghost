@@ -185,15 +185,16 @@ actor LiveCoordinator {
         _ = await lockIfOwed { await $0.lock() }
     }
 
-    /// Quit path. Nothing more is forwarded (the caller may be the main thread, blocked on this). A live keyboard stays
-    /// unlocked, so the next launch goes live without a hold. Only a flow still counting down is ended with `FE 08`,
-    /// abandoning a request in flight so the write happens within the quit bound; otherwise the session just stops.
+    /// Quit path. Nothing more is forwarded (the caller may be the main thread, blocked on this). By default a live
+    /// keyboard stays unlocked, so the next launch goes live without a hold; with `lockKeyboard` a lock that is owed
+    /// is sent. A flow still counting down is always ended with `FE 08`. A request in flight is abandoned so the write
+    /// happens within the quit bound; otherwise the session just stops.
     @discardableResult
-    func quitNow() async -> Bool {
+    func quitNow(lockKeyboard: Bool = false) async -> Bool {
         muted = true
         // A recovery status read in flight is abandoned too; the cancelled recovery then stops at its `locking` check.
         recoveryTask?.cancel()
-        guard mode == .unlocking else {
+        guard lockKeyboard || mode == .unlocking else {
             // Also stops an entry status read in flight, so it cannot start a flow after the quit.
             await keys?.stop()
             return true

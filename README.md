@@ -40,12 +40,14 @@ Matrix Tester and Layout Indicator ask for the same unlock.
   it later.
 - If you ignore it, or the unlock fails, the ghost stays in cached mode quietly. Choose **Unlock…** in the menu to
   try again.
-- The app never writes to the keyboard's keymap. The keyboard **stays unlocked when you quit the app**, so the next
-  launch goes live at once, with no hold, until you unplug the keyboard or switch it off. The app only locks it
+- The app never writes to the keyboard's keymap. By default the keyboard **stays unlocked when you quit the app**, so
+  the next launch goes live at once, with no hold, until you unplug the keyboard or switch it off. The app locks it
   when it steps aside for Entropy. Sleep and screen lock do not lock it either.
-- **Trade-off:** while the keyboard stays unlocked, any program on your Mac that talks to it can also change its
-  keymap or macros, and can read key presses (the keylogger protection Vial's lock provides is off). Unplug the
-  keyboard or power-cycle it to lock it again.
+- **Lock Keyboard on Quit** (menu toggle, off by default): turn it on if you prefer the keyboard locked every time you
+  quit. The next launch then asks for the unlock hold again.
+- **Trade-off of the default:** while the keyboard stays unlocked, any program on your Mac that talks to it can also
+  change its keymap or macros, and can read key presses (the keylogger protection Vial's lock provides is off). Turn on
+  Lock Keyboard on Quit, or unplug or power-cycle the keyboard, to lock it again.
 
 **Not possible without firmware changes:** reading held keys or the active layer from a locked keyboard. Custom
 firmware that reports the layer over raw HID would avoid the unlock, but it replaces the Cornix firmware and is out

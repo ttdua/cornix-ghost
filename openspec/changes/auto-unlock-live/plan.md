@@ -96,3 +96,13 @@ Spec/design/proposal/brainstorm updated; code: `LiveCoordinator.lockNow` → `qu
 - Quit after a failed poll / pause still locks → `KeyboardSessionTests.failedPollWithStatusStillFailingKeepsLockPendingForYield`
 - Bounded quit → `KeyboardSessionTests.quitIsBoundedWhilePollHangs`, `quitWhileEntryStatusPendingSendsNoLock`
 - Next launch goes live → `KeyboardSessionTests.unlockedAtConnectGoesLive` plus the real-keyboard run
+
+## Addendum 2: Lock Keyboard on Quit option (after PR #20 was opened)
+
+New contracts (internal): `Settings.lockKeyboardOnQuit: Bool` (key `lockKeyboardOnQuit`, default false); `KeyboardMenu.Action.toggleLockOnQuit`; `KeyboardMenu.Input.lockKeyboardOnQuit`; `KeyboardSession.stopForQuit(timeout:lockKeyboard:)` (default false); `SessionCore.quitNow(lockKeyboard:)`; `LiveCoordinator.quitNow(lockKeyboard:)`.
+
+- Quit while live (off) → `stopForQuitWhileLiveLeavesKeyboardUnlocked`; (on) → `stopForQuitWithLockOptionWhileLiveLocks`
+- Quit while suspended (on) → `stopForQuitWithLockOptionWhileSuspendedLocks`
+- Lock on quit in cached mode → `stopForQuitWithLockOptionInCachedModeSendsNothing`
+- Quit after a failed poll (on) → `stopForQuitWithLockOptionAfterFailedPollLocks`; coordinator → `LiveCoordinatorTests.quitWithLockOptionLocksAfterSilentLiveEntry`
+- Lock on quit toggle → `SettingsTests.lockKeyboardOnQuitDefaultsToFalseAndPersists`, `LiveMenuTests.keyboardItemsAreExactlyTheAllowedOnes`

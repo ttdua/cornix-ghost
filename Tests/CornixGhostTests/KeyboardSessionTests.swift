@@ -996,6 +996,43 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         #expect(count(fe08) == 0)
     }
 
+    @Test func stopForQuitWithLockOptionWhileLiveLocks() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        session.stopForQuit(timeout: .seconds(2), lockKeyboard: true)
+        #expect(count(fe08) == 1)
+    }
+
+    @Test func stopForQuitWithLockOptionWhileSuspendedLocks() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        session.setSuspended(.sleeping, true)
+        #expect(await wait { liveEvents.contains(.keys(pressed: [])) })
+        session.stopForQuit(timeout: .seconds(2), lockKeyboard: true)
+        #expect(count(fe08) == 1)
+    }
+
+    @Test func stopForQuitWithLockOptionInCachedModeSendsNothing() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        device.setLive(lockedScript)
+        session.setSuspended(.hidden, true)
+        #expect(await wait { liveEvents.contains(.keys(pressed: [])) })
+        session.setSuspended(.hidden, false)
+        #expect(await waitFor(.cached))
+        session.stopForQuit(timeout: .seconds(2), lockKeyboard: true)
+        #expect(count(fe08) == 0)
+    }
+
+    @Test func stopForQuitWithLockOptionAfterFailedPollLocks() async {
+        let session = await connect(unlockedScript)
+        #expect(await waitFor(.live))
+        device.setSilent([[0x02, 0x03], [0xFE, 0x05]])
+        #expect(await waitFor(.cached, after: 1))
+        session.stopForQuit(timeout: .seconds(2), lockKeyboard: true)
+        #expect(count(fe08) == 1)
+    }
+
     @Test func stopForQuitInCachedModeSendsNothing() async {
         let session = await connect(unlockedScript)
         #expect(await waitFor(.live))

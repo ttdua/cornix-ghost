@@ -39,6 +39,15 @@ import Testing
         #expect(!device.sent.contains(VialProtocol.lockCommand()))
     }
 
+    @Test func quitWithLockOptionLocksAfterSilentLiveEntry() async throws {
+        let (coordinator, device, client) = try make(status: padded([1, 0]))
+        await coordinator.connected(client: client, rows: 8, cols: 7, transport: .bluetooth)
+        #expect(await settled { await coordinator.mayBeUnlocked })
+        #expect(await coordinator.quitNow(lockKeyboard: true))
+        #expect(device.sent.contains(VialProtocol.lockCommand()))
+        #expect(await coordinator.mayBeUnlocked == false)
+    }
+
     @Test func quitDuringAutoUnlockSendsLock() async throws {
         let (coordinator, device, client) = try make(status: padded([0, 0, 1, 1], fill: 0xFF))
         device.setLive(.init(status: padded([0, 0, 1, 1], fill: 0xFF), polls: [padded([0, 1, 6])]))

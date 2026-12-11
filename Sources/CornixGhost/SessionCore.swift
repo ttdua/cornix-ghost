@@ -105,10 +105,10 @@ actor SessionCore {
         await live.shutdown()
     }
 
-    /// Quit path: stops live handling without locking (only a running unlock countdown gets `FE 08`), delivering nothing
-    /// to the main actor first. Called directly, not through events.
-    nonisolated func quitNow() async {
-        await live.quitNow()
+    /// Quit path: stops live handling; `FE 08` goes out when `lockKeyboard` is set or an unlock countdown still runs.
+    /// Delivers nothing to the main actor first. Called directly, not through events.
+    nonisolated func quitNow(lockKeyboard: Bool) async {
+        await live.quitNow(lockKeyboard: lockKeyboard)
     }
 
     // MARK: Connection

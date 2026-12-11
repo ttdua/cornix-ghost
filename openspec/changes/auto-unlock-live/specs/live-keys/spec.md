@@ -78,11 +78,23 @@ While the unlock flow runs the ghost SHALL show "Hold " followed by the legends 
 - **THEN** the hint is replaced by the layer name
 
 ### Requirement: Lock on exit and yield
-The session SHALL send `FE 08` just before the device is closed for a pause (Entropy or manual), after any poll in flight has finished and before the yield hook, while the keyboard is live or may be unlocked. When the app quits it MUST leave a keyboard that is live or already unlocked unlocked, so the next launch goes live without a hold, and MUST NOT send `FE 08`; the one exception is a quit while the unlock countdown still runs, which ends the countdown with `FE 08`. "Live" here includes the states where polling is suspended (hidden, asleep, screen locked). It MUST NOT send `FE 08` on sleep, screen lock, hiding the ghost, unplug or a device switch, nor when the keyboard is known to be locked (cached mode).
+The session SHALL send `FE 08` just before the device is closed for a pause (Entropy or manual), after any poll in flight has finished and before the yield hook, while the keyboard is live or may be unlocked. A stored setting **Lock Keyboard on Quit** (default off) decides what a quit does. Off: the app MUST leave a keyboard that is live or already unlocked unlocked, so the next launch goes live without a hold, and MUST NOT send `FE 08`. On: the app SHALL send `FE 08` when it quits while the keyboard is live or may be unlocked, as before this change. In both states a quit while the unlock countdown still runs ends the countdown with `FE 08`. "Live" here includes the states where polling is suspended (hidden, asleep, screen locked). It MUST NOT send `FE 08` on sleep, screen lock, hiding the ghost, unplug or a device switch, nor when the keyboard is known to be locked (cached mode).
 
 #### Scenario: Quit while live
-- **WHEN** the app quits while live
+- **WHEN** the app quits while live and Lock Keyboard on Quit is off
 - **THEN** no `FE 08` is sent and the keyboard stays unlocked
+
+#### Scenario: Quit while live with lock on quit
+- **WHEN** the app quits while live and Lock Keyboard on Quit is on
+- **THEN** `FE 08` is sent before the process exits
+
+#### Scenario: Quit while suspended with lock on quit
+- **WHEN** the app quits while live but polling is suspended and Lock Keyboard on Quit is on
+- **THEN** `FE 08` is sent
+
+#### Scenario: Lock on quit in cached mode
+- **WHEN** the app quits in cached mode and Lock Keyboard on Quit is on
+- **THEN** no `FE 08` is sent
 
 #### Scenario: Entropy launches while live
 - **WHEN** Entropy launches while live
@@ -93,11 +105,11 @@ The session SHALL send `FE 08` just before the device is closed for a pause (Ent
 - **THEN** no `FE 08` is sent
 
 #### Scenario: Quit after silent live entry
-- **WHEN** the keyboard was already unlocked at connect and the app quits
+- **WHEN** the keyboard was already unlocked at connect, the app quits and Lock Keyboard on Quit is off
 - **THEN** no `FE 08` is sent
 
 #### Scenario: Quit while suspended
-- **WHEN** the app quits while live but polling is suspended
+- **WHEN** the app quits while live but polling is suspended and Lock Keyboard on Quit is off
 - **THEN** no `FE 08` is sent
 
 #### Scenario: Quit during the unlock countdown
@@ -117,11 +129,11 @@ The session SHALL send `FE 08` just before the device is closed for a pause (Ent
 - **THEN** no `FE 08` is sent
 
 ### Requirement: Lock robustness
-The session MUST keep the lock pending after a failed poll or status read until a status says locked or a lock succeeds, so a later pause still sends `FE 08`; quitting does not clear it and does not send it. A failed lock MUST be logged and MUST NOT stop the yield hook or the close. Quitting MUST NOT block the main thread for more than about 300 ms, and the quit path MUST NOT deliver updates to the main thread.
+The session MUST keep the lock pending after a failed poll or status read until a status says locked or a lock succeeds, so a later pause (or a quit with Lock Keyboard on Quit on) still sends `FE 08`. A failed lock MUST be logged and MUST NOT stop the yield hook or the close. Quitting MUST NOT block the main thread for more than about 300 ms, and the quit path MUST NOT deliver updates to the main thread.
 
 #### Scenario: Quit after a failed poll
 - **WHEN** a poll timed out, the status cannot be read and the app quits
-- **THEN** no `FE 08` is sent, and a later pause for Entropy would still send it
+- **THEN** `FE 08` is sent only when Lock Keyboard on Quit is on, and a later pause for Entropy would still send it
 
 #### Scenario: Lock failure does not block the yield
 - **WHEN** `FE 08` fails while yielding to Entropy
@@ -130,3 +142,30 @@ The session MUST keep the lock pending after a failed poll or status read until 
 #### Scenario: Bounded quit
 - **WHEN** a poll hangs and the app quits
 - **THEN** the app finishes quitting within about 300 ms of blocking
+
+### Requirement: Live menu item and hotkey
+The menu SHALL show "Live keys: off — Unlock…" (enabled) while connected, locked and not paused, "Live keys: on" (disabled) while live, and a disabled "Live keys: off" otherwise. It SHALL also show a **Lock Keyboard on Quit** toggle, stored in settings, default off, with no shortcut. A hotkey action **Unlock…** SHALL exist, appear in the Shortcuts window with no default shortcut, and act like the menu item.
+
+#### Scenario: Locked menu
+- **WHEN** the menu opens in cached mode with a keyboard connected
+- **THEN** the item reads "Live keys: off — Unlock…" and is enabled
+
+#### Scenario: Live menu
+- **WHEN** the menu opens while live
+- **THEN** the item reads "Live keys: on"
+
+#### Scenario: Unlock hotkey
+- **WHEN** the Unlock… shortcut fires while connected and locked
+- **THEN** the unlock flow starts as from the menu
+
+#### Scenario: Unlock hotkey default
+- **WHEN** the Shortcuts window is opened on fresh settings
+- **THEN** it lists Unlock… with no shortcut assigned
+
+#### Scenario: Paused menu
+- **WHEN** the menu opens while paused
+- **THEN** the item is disabled
+
+#### Scenario: Lock on quit toggle
+- **WHEN** the menu opens on fresh settings
+- **THEN** "Lock Keyboard on Quit" is shown unchecked, and choosing it checks it and persists the choice

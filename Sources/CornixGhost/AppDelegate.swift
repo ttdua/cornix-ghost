@@ -84,9 +84,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// Leaves the keyboard unlocked (ends only a running unlock countdown); blocks at most 300 ms, the process exits next.
+    /// Leaves the keyboard unlocked unless Lock Keyboard on Quit is on (a running unlock countdown always ends with a
+    /// lock); blocks at most 300 ms, the process exits next.
     func applicationWillTerminate(_ notification: Notification) {
-        session?.stopForQuit(timeout: .milliseconds(300))
+        session?.stopForQuit(timeout: .milliseconds(300), lockKeyboard: settings.lockKeyboardOnQuit)
     }
 
     // MARK: Shortcuts
@@ -132,6 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             connection: model.connection,
             layoutDate: model.layout.flatMap { LayoutCache.standard.date(uid: $0.uid) },
             isManuallyPaused: isManuallyPaused, hideWhenUnplugged: settings.hideWhenUnplugged,
+            lockKeyboardOnQuit: settings.lockKeyboardOnQuit,
             liveMode: model.liveMode, lockPending: model.lockPending)
     }
 
@@ -142,6 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .reload: selector = #selector(reloadLayout)
         case .togglePause: selector = #selector(togglePause)
         case .toggleHideWhenUnplugged: selector = #selector(toggleHideWhenUnplugged)
+        case .toggleLockOnQuit: selector = #selector(toggleLockOnQuit)
         case .unlockLive: selector = #selector(unlockLive)
         }
         let menuItem = item(entry.title + (action == .unlockLive ? shortcutLabel(.unlockLive) : ""), selector, on: entry.isOn)
@@ -251,6 +254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         session?.setPaused(isManuallyPaused)
     }
     @objc private func toggleHideWhenUnplugged() { settings.hideWhenUnplugged.toggle() }
+    @objc private func toggleLockOnQuit() { settings.lockKeyboardOnQuit.toggle() }
     @objc private func unlockLive() { session?.beginUnlock() }
     @objc private func toggleEditing() { model.isEditing.toggle() }
     @objc private func resetPosition() { overlay.resetPosition() }

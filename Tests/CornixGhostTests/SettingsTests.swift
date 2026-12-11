@@ -29,6 +29,14 @@ import Testing
         }
     }
 
+    @Test func lockKeyboardOnQuitDefaultsToFalseAndPersists() throws {
+        try withDefaults { defaults in
+            #expect(Settings(defaults: defaults).lockKeyboardOnQuit == false)
+            Settings(defaults: defaults).lockKeyboardOnQuit = true
+            #expect(Settings(defaults: defaults).lockKeyboardOnQuit == true)
+        }
+    }
+
     @Test func hideWhenUnpluggedPersists() throws {
         try withDefaults { defaults in
             Settings(defaults: defaults).hideWhenUnplugged = true

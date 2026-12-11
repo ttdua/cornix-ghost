@@ -34,6 +34,7 @@
 
 - `EntryResult` / `enterIfUnlocked`: kept `@discardableResult`; `recoverIfUnlocked` returns `Bool` (internal, matches intent of the plan).
 - `lockNow` → `quitNow`, `stopAndLock` → `stopForQuit`: a normal quit no longer sends `FE 08` (user decision after the first real-keyboard run); only a quit during the unlock countdown still does. Spec "Lock on exit and yield" / "Lock robustness" updated accordingly (internal API rename, public behaviour change recorded in the delta spec).
+- `lockKeyboardOnQuit` option (post-PR, user request): `Settings.lockKeyboardOnQuit`, `KeyboardMenu.Action.toggleLockOnQuit`, `stopForQuit(timeout:lockKeyboard:)`, `quitNow(lockKeyboard:)`; delta spec "Lock on exit and yield", "Lock robustness", "Live menu item and hotkey" updated.
 - `UnlockHintOr`: new internal wrapper; `LayerBadge`, `HUDView` and `OverlayController.init` gained an `unlock` parameter (internal, needed to pass `UnlockPromptState` into the views).
 
 ---

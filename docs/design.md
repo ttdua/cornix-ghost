@@ -39,8 +39,9 @@ the desk and Bluetooth when away.
 ## Anti-goals
 
 - Interfering with Entropy (corrupted reads/writes, stolen unlock) — worse than showing nothing.
-- Leaving the keyboard unlocked after a crash is accepted; leaving it unlocked after a normal quit is a *chosen
-  trade-off* of change 8 (see *Lock on exit*): the user prefers launching straight into live keys.
+- Leaving the keyboard unlocked after a crash is accepted; leaving it unlocked after a normal quit is the *default
+  trade-off* of change 8 (see *Lock on exit*): the user prefers launching straight into live keys, and can turn on
+  **Lock Keyboard on Quit**.
 - Needing Input Monitoring / Accessibility permission for the core feature.
 - Stutter or background cost: an always-on overlay that shows up in Activity Monitor or makes typing feel
   laggy has failed, however correct it is.
@@ -168,10 +169,11 @@ yielded ──Entropy quits──▶ identifying (re-read layout: it may have ch
   refreshes the cache whether live or not.
 - **Cached-mode layer view:** shows layer 0; hotkeys/menu step to the next/previous layer or back to 0, so
   the user can still look a layer up without unlocking.
-- **Lock on exit (changed in change 8):** send `FE 08` only when yielding to Entropy (and when quitting in the
-  middle of an unlock countdown). A normal quit leaves the keyboard unlocked, so the next launch finds it unlocked
-  and goes live with no hold; the user then holds the unlock keys once per power cycle. Cost, accepted by the user:
-  while unlocked, other programs can also write the keymap and read the matrix. Not on sleep or hide either.
+- **Lock on exit (changed in change 8):** send `FE 08` when yielding to Entropy, when quitting in the middle of an
+  unlock countdown, and on a normal quit only if the menu toggle **Lock Keyboard on Quit** is on (default off). With
+  it off a normal quit leaves the keyboard unlocked, so the next launch finds it unlocked and goes live with no hold;
+  the user then holds the unlock keys once per power cycle. Cost of the default, accepted by the user: while unlocked,
+  other programs can also write the keymap and read the matrix. Not on sleep or hide either.
 - **Device choice (builder's call):** follow the last-used UID; if another Vial board is attached, ignore it
   unless the Cornix is absent, then show it read-only in the menu. A half that drops over BLE just reports
   no presses for its keys; no special handling.

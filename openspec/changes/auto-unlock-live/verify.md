@@ -74,6 +74,7 @@ Leftover grep (`locks the keyboard again when it quits`, `quit app → keyboard 
 - Locked at launch → the app sent `FE 06` itself; hint "Hold A + S / Keep holding… n" in the centre gap; no other dialog.
 - Unlock keys not held → flow timed out, keyboard stayed locked, ghost returned to the layer name quietly.
 - User held A + S → keyboard reported unlocked (`FE 05` byte 0 = `01`).
+- **Lock Keyboard on Quit** (added after PR #20): off (default) → quit leaves `FE 05` = `01`; on → quit leaves `FE 05` = `00`. 394 tests pass at the later commit.
 - **Quit** (`osascript … quit`) → `FE 05` still `01` (not locked). **Relaunch** → `FE 05` still `01`, no hint, no hold; ghost live (screenshot: "Layer 2", `MO(2)` highlighted).
 - Footprint 19 MB (< 30 MiB).
 - **CPU while live: not verified.** Samples taken while the user was typing (live polling + redraw) read 2–8 % for both this build and the pre-change baseline `e8ffa69` (3–4 %), so they say nothing about the idle budget and show no regression. My own `FE 05` probe may also have disturbed the app (every reply goes to every reader). Idle CPU with hands off the keyboard still needs a clean measurement.
@@ -113,7 +114,7 @@ Leftover grep (`locks the keyboard again when it quits`, `quit app → keyboard 
 
 - **WARNING**: idle CPU under the ~0 % budget was not measured cleanly (see section 4). Recommendation: hands off the keyboard for 15 s while live and sample `ps -o %cpu` only, without running any HID probe; if it is still clearly above ~1 %, open a follow-up change for the 60 Hz USB poll loop (present before this change too).
 - **WARNING**: Bluetooth auto unlock and the HUD-mode hint were not exercised on hardware.
-- **WARNING**: security trade-off by user decision: after a normal quit the keyboard stays unlocked, so other programs can write the keymap and read key presses until it is power-cycled. Documented in README and `docs/design.md`.
+- **WARNING**: security trade-off by user decision (default; **Lock Keyboard on Quit** turns it off): after a normal quit the keyboard stays unlocked, so other programs can write the keymap and read key presses until it is power-cycled. Documented in README and `docs/design.md`.
 - **WARNING**: view-level scenarios "No separate window" and "Hint ends with the flow" have no SwiftUI test (state level only).
 - **SUGGESTION**: main `live-keys` spec still describes quit locking and the opt-in purpose until `/opsx-archive` syncs the delta; hand-edit the Purpose line and the "Failure and reset handling" / "Polling suspension" wording then.
 - **SUGGESTION**: the hint shows only ~25 s per attempt (firmware limit).
