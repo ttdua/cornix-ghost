@@ -84,9 +84,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// Locks the keyboard when live mode may have left it unlocked; blocks at most 300 ms, the process exits next.
+    /// Leaves the keyboard unlocked (ends only a running unlock countdown); blocks at most 300 ms, the process exits next.
     func applicationWillTerminate(_ notification: Notification) {
-        session?.stopAndLock(timeout: .milliseconds(300))
+        session?.stopForQuit(timeout: .milliseconds(300))
     }
 
     // MARK: Shortcuts

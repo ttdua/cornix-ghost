@@ -23,7 +23,7 @@ struct LiveTiming: Sendable {
 ///
 /// Two stages keep the state independent of delivery: a consumer per `LiveKeys` observes every event at once
 /// (never waiting on the main actor) and queues it on one ordered stream; a single forwarder delivers that
-/// stream to `forward`. A slow or blocked delivery therefore never hides a state change from `lockNow`.
+/// stream to `forward`. A slow or blocked delivery therefore never hides a state change from `quitNow`.
 actor LiveCoordinator {
     private enum Mode { case cached, unlocking, live }
 
@@ -185,13 +185,19 @@ actor LiveCoordinator {
         _ = await lockIfOwed { await $0.lock() }
     }
 
-    /// Quit path. Same lock, but nothing more is forwarded (the caller may be the main thread, blocked on this), and
-    /// a live request in flight is abandoned so `FE 08` is written within the quit bound even when that request hangs.
+    /// Quit path. Nothing more is forwarded (the caller may be the main thread, blocked on this). A live keyboard stays
+    /// unlocked, so the next launch goes live without a hold. Only a flow still counting down is ended with `FE 08`,
+    /// abandoning a request in flight so the write happens within the quit bound; otherwise the session just stops.
     @discardableResult
-    func lockNow() async -> Bool {
+    func quitNow() async -> Bool {
         muted = true
         // A recovery status read in flight is abandoned too; the cancelled recovery then stops at its `locking` check.
         recoveryTask?.cancel()
+        guard mode == .unlocking else {
+            // Also stops an entry status read in flight, so it cannot start a flow after the quit.
+            await keys?.stop()
+            return true
+        }
         return await lockIfOwed { await $0.lockAbandoningRequest() }
     }
 

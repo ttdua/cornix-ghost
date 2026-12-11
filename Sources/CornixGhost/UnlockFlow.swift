@@ -2,7 +2,7 @@ import Foundation
 
 /// The Vial unlock handshake: `FE 05` for the keys to hold, `FE 06` to start, then `FE 07` polls back-to-back
 /// (at least `minInterval` apart) until unlocked, declined by the keyboard, stopped by the session or failed.
-/// Stopping never sends `FE 08`. Only the quit path (`LiveKeys.lockAbandoningRequest`) cancels a request in flight.
+/// Stopping never sends `FE 08`. Only quitting mid-flow (`LiveKeys.lockAbandoningRequest`) cancels a request in flight and ends the countdown with `FE 08`.
 struct UnlockFlow: Sendable {
     enum End: Equatable, Sendable {
         case unlocked

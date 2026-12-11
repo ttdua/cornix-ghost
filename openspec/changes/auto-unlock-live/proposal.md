@@ -16,6 +16,12 @@ Today a locked keyboard stays in cached mode until the user picks Unlock… in t
 - Reason: no extra dialog; the interface follows the keyboard.
 - Impact: user cancel is removed (the "Cancel" scenario of "Unlock flow" now covers the session stopping the flow); the flow ends by success, decline or failure.
 
+**Lock on exit**
+- From: the app sends `FE 08` when it quits.
+- To: a normal quit leaves the keyboard unlocked, so the next launch goes live with no hold; Entropy yield still locks.
+- Reason: the unlock hold cannot be automated, so keeping the keyboard unlocked is the only way to launch straight into live keys.
+- Impact: security trade-off (while unlocked, other programs can write the keymap and read the matrix), accepted by the user, documented in README.
+
 Also: Entropy and firmware research recorded in `docs/design.md`; README explains why one unlock hold is required and what the app does about it. Dropped from issue #14 by decision: the "Unlock automatically" setting.
 
 ## Capabilities
@@ -23,7 +29,7 @@ Also: Entropy and firmware research recorded in `docs/design.md`; README explain
 ### New Capabilities
 
 ### Modified Capabilities
-- `live-keys`: "Opt-in live mode", "Unlock flow" and "Unlock prompt" change; "Live menu item and hotkey" keeps its text.
+- `live-keys`: "Opt-in live mode", "Unlock flow", "Unlock prompt", "Lock on exit and yield" and "Lock robustness" change; "Live menu item and hotkey" keeps its text.
 
 ## Impact
 

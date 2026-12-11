@@ -58,18 +58,18 @@ final class KeyboardSession: @unchecked Sendable {
     /// Hidden, sleeping or screen-locked: polling stops (no lock is sent) while any reason is set.
     func setSuspended(_ reason: SuspendReason, _ on: Bool) { send(.suspend(reason, on)) }
 
-    /// Quit: locks the keyboard when live mode may have left it unlocked, then stops. Blocks the caller for at most
-    /// `timeout`; `lockNow` delivers nothing to the main actor first, so a main-thread caller cannot deadlock.
-    /// A live request in flight is abandoned, so `FE 08` is written after the transport's quarantine (at most 250 ms)
-    /// even when that request hangs; this semaphore bounds the wait for its reply.
-    func stopAndLock(timeout: Duration) {
+    /// Quit: stops the session and leaves an unlocked keyboard unlocked (the next launch goes live without a hold).
+    /// Only an unlock countdown still running is ended with `FE 08`. Blocks the caller for at most `timeout`;
+    /// `quitNow` delivers nothing to the main actor first, so a main-thread caller cannot deadlock. A request in flight
+    /// is abandoned, so that `FE 08` is written after the transport's quarantine (at most 250 ms) even when it hangs.
+    func stopForQuit(timeout: Duration) {
         let done = DispatchSemaphore(value: 0)
         Task.detached { [core] in
-            await core.lockNow()
+            await core.quitNow()
             done.signal()
         }
         let seconds = Double(timeout.components.seconds) + Double(timeout.components.attoseconds) / 1e18
-        if done.wait(timeout: .now() + seconds) == .timedOut { Log.debug("quit lock timed out") }
+        if done.wait(timeout: .now() + seconds) == .timedOut { Log.debug("quit timed out") }
         stop()
     }
 

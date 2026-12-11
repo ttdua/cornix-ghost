@@ -10,9 +10,11 @@ Research (recorded in `docs/design.md`): Entropy cannot read key state on a lock
 for the same unlock. One hold per power cycle is the floor.
 
 - Declined or failed unlock → cached mode, quietly; the existing "Live keys: off — Unlock…" retries.
-- Quit and yield to Entropy lock the keyboard (unchanged). Sleep and screen lock do not (unchanged).
+- Yield to Entropy locks the keyboard (unchanged). Quit does **not** lock it (decision after the first real-keyboard
+  run: the user wants the next launch live with no hold); sleep and screen lock do not either. Trade-off: while
+  unlocked, other programs can write the keymap and read the matrix.
 
-Changes to specified requirements: `live-keys` "Opt-in live mode" (the session starts `FE 06` itself at
+Changes to specified requirements (also "Lock on exit and yield" and "Lock robustness": quit no longer sends `FE 08`): `live-keys` "Opt-in live mode" (the session starts `FE 06` itself at
 connect), "Unlock prompt" (replaced by the in-ghost hint, no Cancel button, no panel), "Unlock flow" (user cancel
 goes away; the flow ends by success, decline or failure). `keyboard-session` unchanged. Deviations from issue
 #14: no "Unlock automatically" setting, no separate prompt.

@@ -39,7 +39,8 @@ the desk and Bluetooth when away.
 ## Anti-goals
 
 - Interfering with Entropy (corrupted reads/writes, stolen unlock) — worse than showing nothing.
-- Leaving the keyboard unlocked after the app quits (Vial's unlock also allows keymap writes).
+- Leaving the keyboard unlocked after a crash is accepted; leaving it unlocked after a normal quit is a *chosen
+  trade-off* of change 8 (see *Lock on exit*): the user prefers launching straight into live keys.
 - Needing Input Monitoring / Accessibility permission for the core feature.
 - Stutter or background cost: an always-on overlay that shows up in Activity Monitor or makes typing feel
   laggy has failed, however correct it is.
@@ -162,13 +163,15 @@ yielded ──Entropy quits──▶ identifying (re-read layout: it may have ch
   of the layer name (centre gap, HUD pill, or the placeholder badge), edit hints win, and the layer name returns
   when the flow ends. There is no cancel. Declined or failed → cached mode, menu keeps "Live keys: off — Unlock…"
   to retry, and the app does not auto-retry until the next connect.
-  Quit and Entropy yield lock as before; sleep and screen lock still do not (a wake would demand a new hold).
+  Entropy yield locks as before; quit, sleep and screen lock do not (a normal quit leaves it unlocked on purpose).
 - **Layout refresh does not need unlock**: definition and keymap reads work locked, so every connect
   refreshes the cache whether live or not.
 - **Cached-mode layer view:** shows layer 0; hotkeys/menu step to the next/previous layer or back to 0, so
   the user can still look a layer up without unlocking.
-- **Lock on exit:** send `FE 08` only on app quit and when yielding to Entropy (not on sleep or hide, to
-  avoid re-unlocking). A crash may leave it unlocked until the next power cycle; accepted.
+- **Lock on exit (changed in change 8):** send `FE 08` only when yielding to Entropy (and when quitting in the
+  middle of an unlock countdown). A normal quit leaves the keyboard unlocked, so the next launch finds it unlocked
+  and goes live with no hold; the user then holds the unlock keys once per power cycle. Cost, accepted by the user:
+  while unlocked, other programs can also write the keymap and read the matrix. Not on sleep or hide either.
 - **Device choice (builder's call):** follow the last-used UID; if another Vial board is attached, ignore it
   unless the Cornix is absent, then show it read-only in the menu. A half that drops over BLE just reports
   no presses for its keys; no special handling.
@@ -221,7 +224,7 @@ from Voyager's ghost (no SF Symbols in the app icon). Local build script makes a
 - E2E on the real Cornix, by hand: USB cold start (no cache) → the hint "Hold A + S" appears in the ghost → hold once → keys +
   layers; replug; Bluetooth
   start from cache; Entropy launch → overlay pauses and the device is released; Entropy quit → layout
-  refresh; quit app → keyboard locked (`FE 05` says locked).
+  refresh; quit app → keyboard still unlocked (`FE 05` says unlocked) and relaunch goes live with no hold.
 
 ## Left to the builder
 

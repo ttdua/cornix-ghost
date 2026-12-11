@@ -86,3 +86,13 @@ Files: modify `docs/design.md` (lifecycle diagram line and "Unlock…" bullets t
 - No separate window → no `UnlockPromptController` type remains (build check) and `UnlockPromptTests.stateFollowsTheFlow`
 - Hint ends with the flow → `UnlockPromptTests.stateFollowsTheFlow`
 - Cancel → `LiveKeysTests.stopDuringFlowSendsNoLockForTheFlow` (existing cancel tests re-pointed at stop/unplug)
+
+## Addendum: no lock on quit (after the first real-keyboard run)
+
+Spec/design/proposal/brainstorm updated; code: `LiveCoordinator.lockNow` → `quitNow` (stops without `FE 08`, except mid-countdown), `KeyboardSession.stopAndLock` → `stopForQuit`.
+
+- Quit while live / after silent live entry / while suspended → `KeyboardSessionTests.stopForQuitWhileLiveLeavesKeyboardUnlocked`, `stopForQuitWhileSuspendedLeavesKeyboardUnlocked`, `LiveCoordinatorTests.silentLiveEntrySetsMayBeUnlockedAndQuitKeepsItUnlocked`
+- Quit during the unlock countdown → `KeyboardSessionTests.stopForQuitWhileUnlockingEndsTheCountdown`, `LiveCoordinatorTests.quitDuringAutoUnlockSendsLock`
+- Quit after a failed poll / pause still locks → `KeyboardSessionTests.failedPollWithStatusStillFailingKeepsLockPendingForYield`
+- Bounded quit → `KeyboardSessionTests.quitIsBoundedWhilePollHangs`, `quitWhileEntryStatusPendingSendsNoLock`
+- Next launch goes live → `KeyboardSessionTests.unlockedAtConnectGoesLive` plus the real-keyboard run

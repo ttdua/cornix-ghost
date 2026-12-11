@@ -105,9 +105,10 @@ actor SessionCore {
         await live.shutdown()
     }
 
-    /// Quit path: sends `FE 08` when one is owed, delivering nothing to the main actor first. Called directly, not through events.
-    nonisolated func lockNow() async {
-        await live.lockNow()
+    /// Quit path: stops live handling without locking (only a running unlock countdown gets `FE 08`), delivering nothing
+    /// to the main actor first. Called directly, not through events.
+    nonisolated func quitNow() async {
+        await live.quitNow()
     }
 
     // MARK: Connection

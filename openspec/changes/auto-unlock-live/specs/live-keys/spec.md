@@ -37,7 +37,7 @@ On connect the session MUST read the unlock status (`FE 05`): unlocked → live 
 
 #### Scenario: Quit during the automatic flow
 - **WHEN** the app quits while the automatic flow runs
-- **THEN** `FE 08` is sent
+- **THEN** `FE 08` is sent (see "Lock on exit and yield")
 
 ### Requirement: Unlock flow
 **Unlock…** SHALL start unlock only while a keyboard is connected, locked and not paused: read `FE 05`, send `FE 06`, then poll `FE 07` back-to-back, publishing the unlock keys and the remaining counter. The automatic start on connect runs the same flow. The flow MUST accept a counter that rises again (BLE bounce) without failing. It ends with live when the keyboard reports unlocked, or back in cached mode when the keyboard stops being in progress while locked or a request fails. There is no user cancel and no Cancel button; the flow stops only when the session stops it. Unplug and device switch stop it without `FE 08`; a pause (Entropy or manual) or quit during the flow sends `FE 08` before the device closes, as for live mode.
@@ -76,3 +76,57 @@ While the unlock flow runs the ghost SHALL show "Hold " followed by the legends 
 #### Scenario: Hint ends with the flow
 - **WHEN** the flow ends in live or cached mode
 - **THEN** the hint is replaced by the layer name
+
+### Requirement: Lock on exit and yield
+The session SHALL send `FE 08` just before the device is closed for a pause (Entropy or manual), after any poll in flight has finished and before the yield hook, while the keyboard is live or may be unlocked. When the app quits it MUST leave a keyboard that is live or already unlocked unlocked, so the next launch goes live without a hold, and MUST NOT send `FE 08`; the one exception is a quit while the unlock countdown still runs, which ends the countdown with `FE 08`. "Live" here includes the states where polling is suspended (hidden, asleep, screen locked). It MUST NOT send `FE 08` on sleep, screen lock, hiding the ghost, unplug or a device switch, nor when the keyboard is known to be locked (cached mode).
+
+#### Scenario: Quit while live
+- **WHEN** the app quits while live
+- **THEN** no `FE 08` is sent and the keyboard stays unlocked
+
+#### Scenario: Entropy launches while live
+- **WHEN** Entropy launches while live
+- **THEN** polling stops, `FE 08` is sent, then the hook runs, then the device closes
+
+#### Scenario: Sleep does not lock
+- **WHEN** the Mac sleeps while live
+- **THEN** no `FE 08` is sent
+
+#### Scenario: Quit after silent live entry
+- **WHEN** the keyboard was already unlocked at connect and the app quits
+- **THEN** no `FE 08` is sent
+
+#### Scenario: Quit while suspended
+- **WHEN** the app quits while live but polling is suspended
+- **THEN** no `FE 08` is sent
+
+#### Scenario: Quit during the unlock countdown
+- **WHEN** the app quits while the unlock flow still counts down
+- **THEN** `FE 08` is sent so no half-finished unlock stays pending
+
+#### Scenario: Next launch goes live
+- **WHEN** the app is launched again while the keyboard is still unlocked
+- **THEN** it goes live without a prompt and without any key hold
+
+#### Scenario: Device switch while live
+- **WHEN** the session switches to another device while live
+- **THEN** polling stops and no `FE 08` is sent
+
+#### Scenario: Cached mode quit
+- **WHEN** the app quits in cached mode
+- **THEN** no `FE 08` is sent
+
+### Requirement: Lock robustness
+The session MUST keep the lock pending after a failed poll or status read until a status says locked or a lock succeeds, so a later pause still sends `FE 08`; quitting does not clear it and does not send it. A failed lock MUST be logged and MUST NOT stop the yield hook or the close. Quitting MUST NOT block the main thread for more than about 300 ms, and the quit path MUST NOT deliver updates to the main thread.
+
+#### Scenario: Quit after a failed poll
+- **WHEN** a poll timed out, the status cannot be read and the app quits
+- **THEN** no `FE 08` is sent, and a later pause for Entropy would still send it
+
+#### Scenario: Lock failure does not block the yield
+- **WHEN** `FE 08` fails while yielding to Entropy
+- **THEN** the hook still runs and the device is closed
+
+#### Scenario: Bounded quit
+- **WHEN** a poll hangs and the app quits
+- **THEN** the app finishes quitting within about 300 ms of blocking
