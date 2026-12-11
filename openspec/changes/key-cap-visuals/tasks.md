@@ -33,5 +33,5 @@ Blocked by: 1
 
 Blocked by: 3, 4
 
-- [ ] 5.1 `swift build` with zero warnings and `swift test` green
+- [x] 5.1 `swift build` with zero warnings and `swift test` green
 - [ ] 5.2 Record `footprint` and CPU at idle and during a burst of fast typing; compare by hand with both reference images
