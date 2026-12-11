@@ -1,9 +1,9 @@
 # Verification Report
 
 **Change**: `auto-unlock-live`
-**Verified at**: `2026-12-11 11:40`
+**Verified at**: `2026-12-11 13:20`
 **Iteration**: `1`
-**Verifier**: parent session (inline checks) with a real-keyboard run on the user's Cornix LP (USB)
+**Verifier**: parent session (inline checks) + `superspec.verifier` (independent evidence) + real-keyboard run on the user's Cornix LP (USB)
 
 ---
 
@@ -12,14 +12,14 @@
 - [x] The command passes for this change
 
 ```text
-Change 'auto-unlock-live' is valid   (exit 0)
+Change 'auto-unlock-live' is valid   (exit 0, run in the worktree this invocation)
 ```
 
 ---
 
 ## 2. Task Completion (`tasks.md`)
 
-- [x] Every box is ticked (6 of 6; `openspec instructions apply` reports complete 6, remaining 0)
+- [x] Every box is ticked: 6 of 6 (`openspec instructions apply`: complete 6, remaining 0)
 
 | Open task | Reason | Blocks archive? |
 |---|---|---|
@@ -31,76 +31,89 @@ Change 'auto-unlock-live' is valid   (exit 0)
 
 | Requirement | Operation | Status | Evidence |
 |---|---|---|---|
-| Opt-in live mode (auto start on connect, once, not paused/suspended, status failure cached) | MODIFIED | Pass | `LiveKeys.swift:87` `enter(startsFlow:)`; `LiveCoordinator.swift` `connected` (EntryResult switch); `SessionCore` opens no device when paused |
-| Unlock flow (no user cancel; session-only stop; pause/quit lock) | MODIFIED | Pass | `LiveKeys.swift` `cancelUnlock` internal; `KeyboardSession`/`SessionCore`/`LiveCoordinator` cancel removed; `lockIfOwed` covers `mode == .unlocking` |
-| Unlock prompt (hint in ghost, no window) | MODIFIED | Pass | `UnlockHintView.swift`; `GhostView.swift:154` (centre gap and placeholder), `HUDView.swift:32`; `UnlockPromptController.swift` deleted |
+| Opt-in live mode | MODIFIED | Pass | `LiveKeys.swift:65-112` (`EntryResult`, `enter(startsFlow:)`: locked and not suspended → `startFlow`); `LiveCoordinator.swift:118-128` applies the result; `recover` uses `recoverIfUnlocked` (`:267`, never starts a flow); `SessionCore.swift:117-120` no device while paused |
+| Unlock flow | MODIFIED | Pass | `UnlockFlow.swift:24-39`; no user cancel in `KeyboardSession`/`SessionCore`/`SessionEvent`/`LiveCoordinator`; `LiveKeys.cancelUnlock` (`:134`) internal; unplug/switch → `disconnected()` (`LiveCoordinator.swift:146`) sends no `FE 08` |
+| Unlock prompt | MODIFIED | Pass | `UnlockHintView.swift:6-43`; `GhostView.swift:154` (centre gap), `:84,:91` (placeholder), `HUDView.swift:32`; edit hints win (`GhostView.swift:146`, `HUDView.swift:30`); `UnlockPromptController.swift` deleted |
+| Lock on exit and yield | MODIFIED | Pass | `AppDelegate.swift:87-89` → `KeyboardSession.stopForQuit` (`:65-74`) → `SessionCore.quitNow` (`:110`) → `LiveCoordinator.quitNow` (`:192-202`): outside `.unlocking` only `keys.stop()`, no `FE 08`; in `.unlocking` → `lockAbandoningRequest`; yield still locks: `SessionCore.swift:165-172` → `lockForYield` |
+| Lock robustness | MODIFIED | Pass | `mayBeUnlocked` cleared only by a locked status or a successful lock (`LiveCoordinator.swift:210,241,271`); failed lock only logged; quit bounded by the 300 ms semaphore (`KeyboardSession.swift:65-74`), `muted` stops main-thread delivery |
+
+Leftover grep (`locks the keyboard again when it quits`, `quit app → keyboard locked`, `lockNow`, `stopAndLock`) over README, docs/design.md, Sources, Tests: 0 matches.
 
 ---
 
 ## 4. Scenario Coverage
 
-**Test command**: `swift test` (run fresh at `cc2cc16`)
-**Result**: exit 0, **388 tests passed**; `swift build` 0 warnings
+**Test command**: `swift test` (worktree, HEAD `ecaec30`, run twice in this invocation: parent and verifier)
+**Result**: exit 0, **388 tests passed**, 0 issues; `swift build` 0 warnings
 
 | Scenario | Test |
 |---|---|
 | Locked at connect | `KeyboardSessionTests.lockedConnectStartsUnlockWithoutUserAction`, `LiveKeysTests.lockedAtConnectStartsUnlock` |
-| Already unlocked at connect | `KeyboardSessionTests.unlockedAtConnectGoesLive` |
-| Status read fails | `LiveKeysTests.statusFailureSendsNoUnlockStart` |
-| Declined is not retried | `KeyboardSessionTests.declinedAutoFlowIsCachedAndNotRetried`, `LiveKeysTests.declinedAutoFlowNotRetried` |
-| Paused keyboard | `KeyboardSessionTests.pausedKeyboardOpensNoDeviceAndSendsNoUnlock` |
-| Suspended at connect | `KeyboardSessionTests.suspendedAtConnectSendsNoUnlock`, `LiveCoordinatorTests.suspendedConnectDoesNotAutoUnlock` |
-| Declined keeps Unlock… available | `LiveCoordinatorTests.declinedAutoFlowKeepsUnlockAvailable` + `LiveMenuTests.lockedMenuOffersUnlock` |
-| Pause during the automatic flow | `KeyboardSessionTests.entropyDuringAutoUnlockSendsLock` |
+| Already unlocked at connect | `unlockedAtConnectGoesLive`, `unlockedAtConnectWithCacheGoesLive` |
+| Status read fails | `statusFailureStaysCached`, `LiveKeysTests.statusFailureSendsNoUnlockStart` |
+| Declined is not retried | `declinedAutoFlowIsCachedAndNotRetried`, `LiveKeysTests.declinedAutoFlowNotRetried` |
+| Paused keyboard | `pausedKeyboardOpensNoDeviceAndSendsNoUnlock` |
+| Suspended at connect | `suspendedAtConnectSendsNoUnlock`, `LiveCoordinatorTests.suspendedConnectDoesNotAutoUnlock` |
+| Declined keeps Unlock… available | `LiveCoordinatorTests.declinedAutoFlowKeepsUnlockAvailable`, `LiveMenuTests.lockedMenuOffersUnlock` |
+| Pause during the automatic flow | `entropyDuringAutoUnlockSendsLock` |
 | Quit during the automatic flow | `LiveCoordinatorTests.quitDuringAutoUnlockSendsLock` |
-| Unlock succeeds | `LiveKeysTests.autoUnlockSucceedsThenPolls` |
-| Countdown bounces | `LiveKeysTests.countdownBounces` |
-| Cancel (unplug / device switch) | `KeyboardSessionTests.unplugWhileUnlockingSendsNoLock`, `LiveKeysTests.stopDuringFlowSendsNoLockForTheFlow` |
-| Unlock unavailable | existing `beginUnlockIgnoredWhen…` tests |
+| Unlock succeeds / Countdown bounces | `LiveKeysTests.autoUnlockSucceedsThenPolls`, `countdownBounces` |
+| Cancel (unplug / switch) | `unplugWhileUnlockingSendsNoLock`, `LiveKeysTests.stopDuringFlowSendsNoLockForTheFlow` |
+| Unlock unavailable | `beginUnlockIgnoredWhenNotConnected`, `…WhenPaused`, `…WhenAlreadyLive`, `LiveKeysTests.secondBeginUnlockSendsNoSecondStart` |
 | Legends / Missing legend | `UnlockPromptTests` |
-| No separate window | structural: no panel type remains (grep clean); verified by eye on the real app |
-| Hint ends with the flow | `UnlockPromptTests.stateFollowsTheFlow` |
+| No separate window | **no automated test**; structural (panel type deleted) and seen on the real app |
+| Hint ends with the flow | `UnlockPromptTests.stateFollowsTheFlow` (state level) |
+| Quit while live / suspended / after silent entry | `stopForQuitWhileLiveLeavesKeyboardUnlocked`, `stopForQuitWhileSuspendedLeavesKeyboardUnlocked`, `LiveCoordinatorTests.silentLiveEntrySetsMayBeUnlockedAndQuitKeepsItUnlocked` |
+| Quit during the unlock countdown | `stopForQuitWhileUnlockingEndsTheCountdown` |
+| Next launch goes live | `unlockedAtConnectGoesLive` + real keyboard (below) |
+| Entropy launches while live / Sleep / Device switch / Cached quit | `entropyWhileLiveLocksBeforeHookAndClose`, `wakeStillUnlockedResumesWithoutUnlock`, `deviceSwitchWhileLiveSendsNoLock`, `stopForQuitInCachedModeSendsNothing` |
+| Quit after a failed poll | `failedPollWithStatusStillFailingKeepsLockPendingForYield` (pause lock), `quitWithoutHungPollSendsNoLock` (no quit lock) |
+| Lock failure does not block the yield / Bounded quit | `failedLockDoesNotBlockHookOrClose`, `quitIsBoundedWhilePollHangs`, `quitWhileEntryStatusPendingSendsNoLock` |
 
-**Real keyboard (Cornix LP, USB, no Entropy running):**
-- Locked at launch → app sent `FE 06` by itself; `FE 05` showed in-progress; the hint "Hold A + S / Keep holding… 2" appeared in the centre gap (screenshot). No other dialog.
-- Not held → flow timed out, keyboard stayed locked, ghost returned to "Base" quietly.
-- User held the unlock keys → hint disappeared, held keys highlighted (screenshot), keyboard reported unlocked.
-- App quit → `FE 05` reported locked (`00`).
-- Idle: `footprint` 18 MB (< 30 MiB), CPU 0.0 %.
-- Not verified: Bluetooth transport; the HUD-mode hint on screen (placeholder canvas hint was not seen either, unit-level only).
+**Real keyboard (Cornix LP, USB, Entropy not running), this change's final build:**
+- Locked at launch → the app sent `FE 06` itself; hint "Hold A + S / Keep holding… n" in the centre gap; no other dialog.
+- Unlock keys not held → flow timed out, keyboard stayed locked, ghost returned to the layer name quietly.
+- User held A + S → keyboard reported unlocked (`FE 05` byte 0 = `01`).
+- **Quit** (`osascript … quit`) → `FE 05` still `01` (not locked). **Relaunch** → `FE 05` still `01`, no hint, no hold; ghost live (screenshot: "Layer 2", `MO(2)` highlighted).
+- Footprint 19 MB (< 30 MiB).
+- **CPU while live: not verified.** Samples taken while the user was typing (live polling + redraw) read 2–8 % for both this build and the pre-change baseline `e8ffa69` (3–4 %), so they say nothing about the idle budget and show no regression. My own `FE 05` probe may also have disturbed the app (every reply goes to every reader). Idle CPU with hands off the keyboard still needs a clean measurement.
+- Not verified: Bluetooth; HUD-mode hint on screen.
 
 ---
 
 ## 5. Design and Contract Coherence (warning only)
 
-- [x] Decisions in design.md match the code (auto start inside `enterIfUnlocked`, three-way result, hint via `UnlockPromptState` subview, cancel removed, `LiveKeys.cancelUnlock` kept internal)
-- [x] Contracts: `EntryResult`, `recoverIfUnlocked`, removed cancel APIs, `UnlockHintView`, `GhostView.init(…unlock:)` match the code
+- [x] Decisions in design.md match the code (auto start in `enterIfUnlocked`, three-way result, hint via `UnlockPromptState` subview, cancel removed, `quitNow` leaves the keyboard unlocked)
+- [x] Contracts match the code: `EntryResult`, `recoverIfUnlocked`, removed cancel APIs, `UnlockHintView`, `GhostView.init(…unlock:)`
 
 **Drift warnings** (non-blocking):
 
-- Contract deviations recorded in `apply.md` (internal): `@discardableResult` kept, `recoverIfUnlocked` returns `Bool`, extra `UnlockHintOr` wrapper and `unlock` parameter on `LayerBadge`, `HUDView`, `OverlayController.init`. Matches the code.
-- After the receipt, hint size and colour were raised (centre gap font x1.8, yellow) because it was hard to see; this is visual only and not in the Contracts.
+- Recorded in `apply.md` (internal): `@discardableResult` kept; `recoverIfUnlocked` returns `Bool`; extra `UnlockHintOr`; `unlock` parameter on `LayerBadge`/`HUDView`/`OverlayController.init`; renames `lockNow` → `quitNow`, `stopAndLock` → `stopForQuit`.
+- Hint size/colour changed after the first receipt (visual only).
 
 ---
 
 ## 6. Clean Tree and Commit Range
 
-- [x] Working tree is clean (`git status --porcelain` empty before writing this file)
+- [x] Working tree clean before this file was written (`git status --porcelain` empty at `ecaec30`; `apply.md` range then corrected)
 
-**Commit range**: `e8ffa69..cc2cc16` (apply.md recorded `e8ffa69..33cf501`; one later commit changed hint size/colour)
+**Commit range**: `e8ffa69..ecaec30` (10 commits)
 
 ---
 
 ## Overall Decision
 
 - [ ] PASS
-- [x] PASS_WITH_WARNINGS: Bluetooth and HUD-mode hint were not exercised on the real keyboard; the hint style changed after the apply receipt.
+- [x] PASS_WITH_WARNINGS
 - [ ] FAIL
 
-**Next step**: run `/opsx-continue` with the worktree as working directory to create the finalize artifact, then `/opsx-archive`.
+**Next step**: run `/opsx-continue` (worktree as working directory) to create the finalize artifact, then `/opsx-archive`.
 
 ## Issues
 
-- **WARNING**: Bluetooth connect with auto unlock untested on hardware (unit tests cover pacing via the fake BT device). Recommendation: try once over Bluetooth before release.
-- **SUGGESTION**: the hint is visible only about 25 s per attempt (firmware limit); consider a longer-lived indicator in a later change if users miss it.
-- **SUGGESTION**: archive step must hand-edit the main `live-keys` spec Purpose line and the "Failure and reset handling" / "Polling suspension" wording (see design.md).
+- **WARNING**: idle CPU under the ~0 % budget was not measured cleanly (see section 4). Recommendation: hands off the keyboard for 15 s while live and sample `ps -o %cpu` only, without running any HID probe; if it is still clearly above ~1 %, open a follow-up change for the 60 Hz USB poll loop (present before this change too).
+- **WARNING**: Bluetooth auto unlock and the HUD-mode hint were not exercised on hardware.
+- **WARNING**: security trade-off by user decision: after a normal quit the keyboard stays unlocked, so other programs can write the keymap and read key presses until it is power-cycled. Documented in README and `docs/design.md`.
+- **WARNING**: view-level scenarios "No separate window" and "Hint ends with the flow" have no SwiftUI test (state level only).
+- **SUGGESTION**: main `live-keys` spec still describes quit locking and the opt-in purpose until `/opsx-archive` syncs the delta; hand-edit the Purpose line and the "Failure and reset handling" / "Polling suspension" wording then.
+- **SUGGESTION**: the hint shows only ~25 s per attempt (firmware limit).

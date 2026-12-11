@@ -18,8 +18,8 @@
 
 ## Commits
 
-- **Range**: `e8ffa69..7bae904`
-- **Count**: `7`
+- **Range**: `e8ffa69..ecaec30`
+- **Count**: `10`
 
 ---
 
@@ -33,6 +33,7 @@
 ## Contract deviations
 
 - `EntryResult` / `enterIfUnlocked`: kept `@discardableResult`; `recoverIfUnlocked` returns `Bool` (internal, matches intent of the plan).
+- `lockNow` → `quitNow`, `stopAndLock` → `stopForQuit`: a normal quit no longer sends `FE 08` (user decision after the first real-keyboard run); only a quit during the unlock countdown still does. Spec "Lock on exit and yield" / "Lock robustness" updated accordingly (internal API rename, public behaviour change recorded in the delta spec).
 - `UnlockHintOr`: new internal wrapper; `LayerBadge`, `HUDView` and `OverlayController.init` gained an `unlock` parameter (internal, needed to pass `UnlockPromptState` into the views).
 
 ---
@@ -45,10 +46,12 @@
 | Task 2 | sequential | 9cb8f97..aaf83d4 | covered by whole-branch review (approve) | n/a |
 | Task 3 | sequential | aaf83d4..693af8c | covered by whole-branch review (approve) | n/a |
 
+Later commits on the branch (not separate lanes): `cc2cc16` larger hint, `ecaec30` leave the keyboard unlocked on quit, plus the apply and verify receipts.
+
 Whole-branch review (e8ffa69..693af8c): Approve; its MINOR items (unplug-during-unlock test, stale wording) were fixed in the last commit.
 
 ---
 
 ## Next step
 
-Run `/opsx-verify`. Real-keyboard checks (hold unlock keys once, quit → `FE 05` reports locked, idle footprint) are still to be done by hand.
+Run `/opsx-verify`.
