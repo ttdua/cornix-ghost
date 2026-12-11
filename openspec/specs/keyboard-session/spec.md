@@ -121,7 +121,7 @@ The menu SHALL have a **Hide When Unplugged** toggle, stored in settings, defaul
 - **THEN** the ghost visibility follows only Show Ghost
 
 ### Requirement: No main-thread HID
-All HID I/O and layout decoding SHALL run off the main thread; the main thread receives only connection-state changes, replaced layouts, live-mode changes and held-key diffs, and no timer and no polling run on it. While live with no keys moving, the polling loop MAY keep running off the main thread but MUST publish nothing.
+All HID I/O and layout decoding SHALL run off the main thread; the main thread receives only connection-state changes, replaced layouts, live-mode changes and held-key diffs, and no timer and no polling run on it, with one exception: while a layer-tap key awaits its hold threshold, one one-shot timer MAY run on the main thread (see `layer-tracking`). While live with no keys moving, the polling loop MAY keep running off the main thread but MUST publish nothing.
 
 #### Scenario: Responsive during refresh
 - **WHEN** a Bluetooth refresh takes about 2 s
@@ -134,6 +134,10 @@ All HID I/O and layout decoding SHALL run off the main thread; the main thread r
 #### Scenario: Live with no keys moving
 - **WHEN** the session is live and no key changes
 - **THEN** no update reaches the main thread
+
+#### Scenario: Layer-tap hold timer
+- **WHEN** live and no layer-tap key is held
+- **THEN** no timer exists on the main thread
 
 ### Requirement: Manual pause
 The session SHALL accept a manual pause that has the same effect as the Entropy gate: while it is set the session MUST NOT open the keyboard and MUST close an open one, and the cached layout stays shown. The session SHALL reconnect and refresh the layout only when the last pause reason clears. The manual pause MUST NOT be stored: a new run starts unpaused.
