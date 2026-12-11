@@ -56,11 +56,11 @@ Each layer SHALL have a color from a fixed ten-color palette indexed by layer nu
 ## ADDED Requirements
 
 ### Requirement: Key effect settings
-The app SHALL provide a Ripples setting (on by default) and a colour mode setting with the choices Layer colours (default) and Rainbow, both in the Appearance menu and stored in user defaults. In Rainbow the glow hue SHALL be a static function of the key's horizontal position on the board; no timer SHALL run to change it. The glow of a held layer key MUST use its target layer's colour in both modes. In Layer colours every other glow uses the shown layer's colour.
+The app SHALL provide a Ripples setting (on by default) and a colour mode setting with the choices Layer Colours (default) and Rainbow, both in the Appearance menu and stored in user defaults. In Rainbow the glow hue SHALL be a static function of the key's horizontal position on the board; no timer SHALL run to change it. The glow of a held layer key MUST use its target layer's colour in both modes. In Layer Colours every other glow uses the shown layer's colour.
 
 #### Scenario: Defaults
 - **WHEN** the app runs with fresh defaults
-- **THEN** Ripples is on and the colour mode is Layer colours
+- **THEN** Ripples is on and the colour mode is Layer Colours
 
 #### Scenario: Setting persists
 - **WHEN** the user turns Ripples off and restarts

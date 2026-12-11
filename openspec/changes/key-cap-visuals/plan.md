@@ -91,7 +91,7 @@ Files: modify `Sources/CornixGhost/KeyView.swift`, `Sources/CornixGhost/GhostVie
 **Difficulty:** Easy
 **Blocked by:** Task 1
 
-Files: modify `Sources/CornixGhost/GhostView.swift` (`LayerBadge`), `Sources/CornixGhost/AppDelegate.swift`, `Tests/CornixGhostTests/LiveMenuTests.swift`; create `Sources/CornixGhost/LayerPill.swift`, `Tests/CornixGhostTests/LayerPillTests.swift`.
+Files: modify `Sources/CornixGhost/GhostView.swift` (`LayerBadge`), `Sources/CornixGhost/AppDelegate.swift`, create `Sources/CornixGhost/LayerPill.swift`, `Sources/CornixGhost/KeyEffectMenu.swift`, `Tests/CornixGhostTests/LayerPillTests.swift`, `Tests/CornixGhostTests/KeyEffectMenuTests.swift` (the menu helper replaces a LiveMenuTests change).
 
 - [ ] **Step 1:** Failing test for the pill label text `"LAYER \(n)"` (pure helper) and for Ripples and Colour Mode menu items reflecting and changing `Settings`.
 - [ ] **Step 2:** Compact `LayerBadge`: dark capsule with name, a dot in `LayerPalette.color(for:)` and the label; the large placeholder branch unchanged.

@@ -26,8 +26,8 @@ Blocked by: 1, 2
 
 Blocked by: 1
 
-- [ ] 4.1 Add the "LAYER n" badge and status dot to the compact `LayerBadge`
-- [ ] 4.2 Add Ripples and Colour Mode items to the Appearance menu
+- [x] 4.1 Add the "LAYER n" badge and status dot to the compact `LayerBadge`
+- [x] 4.2 Add Ripples and Colour Mode items to the Appearance menu
 
 ## 5. Verification
 

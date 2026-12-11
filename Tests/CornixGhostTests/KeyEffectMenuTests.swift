@@ -3,13 +3,6 @@ import Testing
 @testable import CornixGhost
 
 @Suite struct KeyEffectMenuTests {
-    private func withSettings<T>(_ body: (Settings) throws -> T) throws -> T {
-        let suite = "cornix-ghost-tests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-        return try body(Settings(defaults: defaults))
-    }
-
     @Test func colourModeItemsInOrder() {
         #expect(KeyEffectMenu.colourModes.map(\.title) == ["Layer Colours", "Rainbow"])
         #expect(KeyEffectMenu.colourModes.map(\.mode) == [.layerColors, .rainbow])
