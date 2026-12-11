@@ -2,9 +2,9 @@
 
 Blocked by: none
 
-- [ ] 1.1 Add `MenuLayout` (pure values: top-level entries, submenus, item titles, purpose lines) and tests for the order, submenu contents and non-empty purposes
-- [ ] 1.2 Add the connect-once status line rule and its test
-- [ ] 1.3 Add `AppInfo.releasesURL` and the licence notice constants
+- [x] 1.1 Add `MenuLayout` (pure values: top-level entries, submenus, item titles, purpose lines) and tests for the order, submenu contents and non-empty purposes
+- [x] 1.2 Add the connect-once status line rule and its test
+- [x] 1.3 Add `AppInfo.releasesURL` and the licence notice constants
 
 ## 2. Render the grouped menu
 
