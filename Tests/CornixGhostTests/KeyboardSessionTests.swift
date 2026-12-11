@@ -888,6 +888,18 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         session.stop()
     }
 
+    @Test func unplugWhileUnlockingSendsNoLock() async {
+        let session = await connect(lockedScript)
+        #expect(await wait { count(fe06) == 1 })
+        source.unplug()
+        await session.settle()
+        #expect(await source.waitForClose(count: 1))
+        #expect(count(fe08) == 0)
+        #expect(hook.all.isEmpty)
+        #expect(await waitFor(.cached))
+        session.stop()
+    }
+
     @Test func deviceSwitchWhileLiveSendsNoLock() async {
         let session = makeSession(unlockedScript)
         session.start()

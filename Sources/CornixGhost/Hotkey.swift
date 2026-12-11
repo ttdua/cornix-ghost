@@ -107,7 +107,7 @@ enum HotkeyAction: String, CaseIterable, Codable {
         case .nextDisplayMode: return "Panel or HUD"
         case .nextLayer, .previousLayer: return "Steps through the cached layout's layers, wrapping around"
         case .baseLayer: return "Clears the tracked layers and shows layer 0"
-        case .unlockLive: return "Starts live keys; hold the keys the prompt shows"
+        case .unlockLive: return "Starts live keys; hold the keys the ghost shows"
         }
     }
 
