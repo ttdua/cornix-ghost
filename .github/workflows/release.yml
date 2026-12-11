@@ -1,0 +1,126 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    name: Preflight
+    runs-on: macos-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check tag against Info.plist
+        id: tag
+        run: |
+          APP_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+          scripts/check-release-tag.sh "$GITHUB_REF_NAME" "$APP_VERSION" >> "$GITHUB_OUTPUT"
+      - name: Test
+        run: swift test -Xswiftc -warnings-as-errors
+
+  build:
+    name: Build and package
+    needs: preflight
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build app
+        run: scripts/build-app.sh "$VERSION" "$GITHUB_RUN_NUMBER"
+      - name: Check architectures
+        run: |
+          archs="$(lipo -archs "build/Cornix Ghost.app/Contents/MacOS/CornixGhost")"
+          echo "archs: $archs"
+          [[ " $archs " == *" arm64 "* ]] || { echo "error: arm64 slice missing" >&2; exit 1; }
+          [[ " $archs " == *" x86_64 "* ]] || { echo "error: x86_64 slice missing" >&2; exit 1; }
+      - name: Verify signature
+        run: codesign --verify --deep --strict "build/Cornix Ghost.app"
+      - name: Check built version
+        run: |
+          built="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "build/Cornix Ghost.app/Contents/Info.plist")"
+          if [[ "$built" != "$VERSION" ]]; then
+            echo "error: built version '$built' does not match '$VERSION'" >&2
+            exit 1
+          fi
+      # NOTARIZATION HOOK (disabled): to ship a Developer ID build, enable this step and add the
+      # repository secrets APPLE_DEVELOPER_ID_CERT (signing certificate) and APPLE_NOTARY_*
+      # (notarytool credentials). It must run before packaging so the zip and dmg contain the
+      # signed, stapled app. No secret is referenced until then.
+      - name: NOTARIZATION HOOK
+        if: github.ref_name == ''  # never true: step is disabled
+        run: echo "Sign with Developer ID, notarize and staple here."
+      - name: Test release scripts
+        run: bash scripts/test-release-scripts.sh
+      - name: Package
+        run: scripts/package-release.sh "$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: build/release/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish release
+    needs: [preflight, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PRERELEASE: ${{ needs.preflight.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: assets
+      - name: Verify assets
+        working-directory: assets
+        run: |
+          for f in *.sha256; do
+            sha256sum -c "$f"
+          done
+          expected="$(printf '%s\n' \
+            "cornix-ghost-$GITHUB_REF_NAME-macos-universal.dmg" \
+            "cornix-ghost-$GITHUB_REF_NAME-macos-universal.dmg.sha256" \
+            "cornix-ghost-$GITHUB_REF_NAME-macos-universal.zip" \
+            "cornix-ghost-$GITHUB_REF_NAME-macos-universal.zip.sha256")"
+          actual="$(find . -maxdepth 1 -type f -exec basename {} \; | LC_ALL=C sort)"
+          if [[ "$actual" != "$expected" ]]; then
+            echo "error: unexpected asset set:" >&2
+            echo "$actual" >&2
+            exit 1
+          fi
+      - name: Create or update release
+        run: |
+          # The releases API lists drafts too, so it is the authoritative lookup.
+          existing="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .draft" | sort -u | sed -n 1p)"
+          if [[ -n "$existing" ]]; then
+            echo "Release $GITHUB_REF_NAME exists (draft=$existing); updating."
+            gh release upload "$GITHUB_REF_NAME" assets/* --clobber
+            gh release edit "$GITHUB_REF_NAME" "--prerelease=$PRERELEASE"
+            if [[ "$existing" == "true" ]]; then
+              gh release edit "$GITHUB_REF_NAME" --draft=false
+            fi
+          else
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes \
+              --title "$GITHUB_REF_NAME" --notes-file .github/release-notes.md
+            gh release upload "$GITHUB_REF_NAME" assets/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --draft=false "--prerelease=$PRERELEASE"
+          fi
