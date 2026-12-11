@@ -73,8 +73,8 @@ The app SHALL provide `Show base layer ghost` (default off) as a persisted setti
 - **WHEN** the user turns `Show base layer ghost` on and restarts the app
 - **THEN** it is still on
 
-### Requirement: Pressed key shows its legend
-A key that is held, or fading after its release, SHALL draw its full cap and legend, whatever the cap level, so a typed key prints its character on a hidden base layer. The cap SHALL be drawn at opacity `min(1, press / 0.55)`, where `press` is the intensity of the key's glow (0.55 or more while held), so it stays solid while held and fades out with the glow. A key that only receives ripple pulses MUST NOT draw its legend. At rest it draws nothing and no timer runs.
+### Requirement: Lit key shows its legend
+A key that is lit SHALL draw its full cap and legend, whatever the cap level, so a typed key and a key a ripple passes over print their characters on a hidden base layer as they normally do. A key is lit while it is held, while it fades after its release, and while a ripple pulse is on it. The cap SHALL be drawn at opacity `max(min(1, press / 0.55), pulseFraction)`, where `press` is the intensity of the key's press glow (0.55 or more while held) and `pulseFraction` is the strongest ripple pulse on the key as a fraction of its own peak (1 when the pulse starts, falling linearly to 0 over its 1.2 s). So the cap stays solid while held and fades out with the glow or the pulse. At rest it draws nothing and no timer runs.
 
 #### Scenario: Typing on a hidden base layer
 - **WHEN** the mode is Light Show, the base layer is shown with the cap level 0, and the key `A` is pressed
@@ -84,13 +84,13 @@ A key that is held, or fading after its release, SHALL draw its full cap and leg
 - **WHEN** the key is released
 - **THEN** its cap and legend fade out together with its glow and are gone when the fade ends
 
-#### Scenario: Ripple only
-- **WHEN** a key only receives a ripple pulse
-- **THEN** it draws the pulse and no legend
+#### Scenario: Ripple reaches a key
+- **WHEN** the mode is Light Show on the base layer and a ripple pulse reaches a neighbour of a pressed key
+- **THEN** the neighbour draws its cap and legend with the pulse, and they fade out as the pulse ends
 
 #### Scenario: Cap opacity function
-- **WHEN** the glow intensity is 0, 0.55 and 1
-- **THEN** the cap opacity is 0, 1 and 1, and it falls to 0 while the glow fades
+- **WHEN** the press intensity is 0, 0.55 and 1 with no pulse, and when the press intensity is 0 with a pulse fraction of 0.5
+- **THEN** the cap opacity is 0, 1 and 1 in the first three cases and 0.5 in the last, and the larger of the two applies when both are present
 
 ### Requirement: Off-base layer ghost
 In Light Show + Off-Base Layers, while the shown layer is not the base layer, the board SHALL show that layer's keys (cap level 1), and in every mode that shows caps a key SHALL be drawn as the key cap logic specifies: a key SHALL be tinted with the colour of its target layer when it is a layer key and with the shown layer's colour when it has its own assignment, and a key that falls through (`KC_TRNS`) SHALL stay uncoloured. The key cap logic MUST NOT change per mode.

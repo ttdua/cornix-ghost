@@ -11,7 +11,7 @@ The ghost today is either a full panel or a layer-name HUD, with a glass backgro
 - Impact: non-breaking; existing users keep their choice.
 
 **Settings**
-- New `Show base layer ghost` (default off, Light Show modes). No dimming setting; keys pressed on a hidden base draw their legend.
+- New `Show base layer ghost` (default off, Light Show modes). No dimming setting; keys lit by a press or a ripple on a hidden base draw their legend.
 
 **Panel chrome**
 - From: keys sit on a glass panel with a border.

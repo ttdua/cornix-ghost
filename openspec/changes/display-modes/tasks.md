@@ -46,5 +46,5 @@ Blocked by: 3, 4, 5
 
 Blocked by: 3, 4, 5
 
-- [x] 7.1 Draw the legend of held and fading keys when the cap is hidden (`KeyGlow.capOpacity`, `KeyGlowView`)
+- [x] 7.1 Draw the legend of lit keys (held, fading, ripple) when the cap is hidden (`KeyGlow.capOpacity`, `KeyGlow.pulseFraction`, `KeyGlowView`)
 - [x] 7.2 Cap level only 0 or 1; remove `Dim on base layer` and `KeyActivity`; update tests and docs

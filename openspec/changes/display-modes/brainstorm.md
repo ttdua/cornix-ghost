@@ -12,7 +12,7 @@ Modes (menu **Display**, the "Next display mode" hotkey cycles them):
 | Light Show + Off-Base Layers (default) | Light Show, plus the shown non-base layer as a faint ghost, tinted by the layer-key colour. `KC_TRNS` keys stay uncoloured. |
 | HUD (Layer Name Only) | The pill with the layer name; own position and size; holding the hotkey peeks at the full layout. |
 
-One extra setting: `Show base layer ghost` (default off; Light Show modes only, shows the base layer at the normal overlay opacity). There is no dimming: only the hover fade and the Opacity setting change how opaque the overlay is (user decision, iteration 2). A key that is pressed on a hidden base draws its full cap and legend, as a layer held with `MO` does.
+One extra setting: `Show base layer ghost` (default off; Light Show modes only, shows the base layer at the normal overlay opacity). There is no dimming: only the hover fade and the Opacity setting change how opaque the overlay is (user decision, iteration 2). A key lit by a press or a ripple on a hidden base draws its full cap and legend, as a layer held with `MO` does.
 
 Two visual requirements added by the user:
 

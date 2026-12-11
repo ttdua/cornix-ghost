@@ -186,7 +186,7 @@ Decided with the user while trying the build:
 1. Only the hover fade (0.1) and the Opacity setting change opacity: the cap level is only 0 or 1 (no 0.3 / 0.25 / 0.12).
 2. `Dim on base layer` is removed (setting, `DisplayMode.usesDim`, menu item). `Show base layer ghost` stays and shows the base at level 1.
 3. `KeyActivity` / `anyKeyHeld` are removed; they only served dimming.
-4. A pressed key (held or fading) draws its cap and legend whatever the cap level: `KeyGlow.capOpacity(press:) = min(1, press / 0.55)`, drawn by `KeyGlowView`.
+4. A lit key (held, fading, or under a ripple pulse) draws its cap and legend whatever the cap level: `KeyGlow.capOpacity(press:pulseFraction:)`, drawn by `KeyGlowView`.
 
 ### Contracts (iteration 2 changes)
 
@@ -197,14 +197,14 @@ Decided with the user while trying the build:
 | `Settings.dimOnBase`, `DisplayMode.usesDim` | removed | — | no |
 | `KeyActivity`, `GhostModel.activity` | removed | — | no |
 | `DisplayMenu.Item.Kind` | modified | `.mode(DisplayMode)`, `.baseGhost` (the `.dim` case is removed; 6 items) | no |
-| `KeyGlow.capOpacity` | new | `static func capOpacity(press: Double) -> Double` = `min(1, press / 0.55)`, 0 at 0 | no |
-| `KeyGlowView` | modified | takes `resolved: ResolvedKey` and draws the key's `KeyView` under the glow while `press > 0` | no |
+| `KeyGlow.capOpacity` / `KeyGlow.pulseFraction` | new | `static func capOpacity(press: Double, pulseFraction: Double) -> Double` = `max(min(1, press / 0.55), pulseFraction)`; `static func pulseFraction(_ p: Pulse, now: TimeInterval) -> Double` = `pulse(p, now) / p.strength` (1 at start, 0 after 1.2 s) | no |
+| `KeyGlowView` | modified | takes `resolved: ResolvedKey` and draws the key's `KeyView` under the glow while `capOpacity > 0` (press or pulse) | no |
 
 ### Scenario → test (iteration 2)
 
 - Full Layout / Only Off the Base Layer / Light Show / Light Show with off-base layers tables → `DisplayPolicyTests` (levels 0 or 1 only)
 - Base layer ghost setting (default, item enabled per mode, persisted) → `SettingsTests`, `DisplayMenuTests`
-- Typing on a hidden base layer, Release, Ripple only → hand check (Task 6) plus `KeyGlowTests.capOpacity…` for the pure part
+- Typing on a hidden base layer, Release, Ripple reaches a key → hand check (Task 6) plus `KeyGlowTests.capOpacity…` and `pulseFraction…` for the pure part
 - Cap opacity function → `KeyGlowTests.capOpacityIsZeroAtRestAndOneAtFloor`, `capOpacityFallsWithTheFade`
 - Legend with the cap hidden (live-keys) → hand check
 - Removed: the Any-key-held signal scenarios (`KeyActivityTests`) and the `Dim on base layer` scenarios.
