@@ -9,6 +9,21 @@ enum KeycodeTables {
     /// Icon of a basic key that is drawn as a glyph when it stands alone.
     static func icon(_ code: UInt16) -> KeyIcon? { iconKeys[code] }
 
+    /// Caption of a mouse key (`0xCD–0xDF`), or nil outside that range.
+    static func mouseCaption(_ code: UInt16) -> String? { mouseCaptions[code] }
+
+    private static let mouseCaptions: [UInt16: String] = {
+        var table: [UInt16: String] = [:]
+        let arrows = ["↑", "↓", "←", "→"]
+        for (offset, arrow) in arrows.enumerated() {
+            table[0xCD + UInt16(offset)] = arrow
+            table[0xD9 + UInt16(offset)] = arrow
+        }
+        for number in 1...8 { table[0xD0 + UInt16(number)] = String(number) }
+        for level in 0...2 { table[0xDD + UInt16(level)] = "Acl\(level)" }
+        return table
+    }()
+
     /// Modifier symbols for the 5-bit mod field (`0x01` ctrl, `0x02` shift, `0x04` alt, `0x08` gui).
     /// `0x10` (right hand) prefixes one `R` to the whole group. Nil when no modifier bit is set.
     static func modifiers(_ mods: UInt16) -> String? {
@@ -100,13 +115,18 @@ enum KeycodeTables {
         return table
     }()
 
-    private static let iconKeys: [UInt16: KeyIcon] = [
+    private static let iconKeys: [UInt16: KeyIcon] = mouseIcons.merging(systemIcons) { first, _ in first }
+
+    private static let mouseIcons: [UInt16: KeyIcon] = Dictionary(uniqueKeysWithValues: (0xCD...0xDF).map { (UInt16($0), KeyIcon.mouse) })
+
+    private static let systemIcons: [UInt16: KeyIcon] = [
         0x28: .enter, 0x29: .escape, 0x2A: .backspace, 0x2B: .tab, 0x2C: .space, 0x39: .capsLock,
         0x46: .printScreen, 0x4A: .home, 0x4B: .pageUp, 0x4C: .delete, 0x4D: .end, 0x4E: .pageDown,
         0x4F: .arrowRight, 0x50: .arrowLeft, 0x51: .arrowDown, 0x52: .arrowUp,
         0x7F: .mute, 0x80: .volumeUp, 0x81: .volumeDown,
         0xA8: .mute, 0xA9: .volumeUp, 0xAA: .volumeDown, 0xAB: .next, 0xAC: .previous,
         0xAD: .stop, 0xAE: .playPause, 0xB0: .eject, 0xBD: .brightnessUp, 0xBE: .brightnessDown,
+        0xA5: .power,
         0xE0: .control, 0xE1: .shift, 0xE2: .option, 0xE3: .command,
         0xE4: .control, 0xE5: .shift, 0xE6: .option, 0xE7: .command,
     ]

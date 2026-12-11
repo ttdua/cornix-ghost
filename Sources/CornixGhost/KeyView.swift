@@ -80,7 +80,7 @@ struct KeyView: View, Equatable {
     @ViewBuilder private var face: some View {
         switch resolved.face {
         case .icon(let icon):
-            Image(systemName: KeyIconSymbol.name(for: icon))
+            Image(systemName: KeyIconSymbol.name(for: icon) ?? "wave.3.right") // placeholder until the glyph is drawn
                 .font(.system(size: unit * 0.28, weight: .medium))
                 .foregroundColor(.white)
         case .text(let text):

@@ -11,6 +11,7 @@ import Testing
         var targetLayer: Int? = nil
         var layerOp: LayerOp? = nil
         var transparent = false
+        var badge: ProfileDot? = nil
     }
 
     private static func text(_ string: String, caption: String? = nil) -> Expected {
@@ -19,6 +20,10 @@ import Testing
 
     private static func icon(_ icon: KeyIcon, caption: String? = nil) -> Expected {
         Expected(face: .icon(icon), caption: caption)
+    }
+
+    private static func bluetooth(caption: String? = nil, badge: ProfileDot? = nil) -> Expected {
+        Expected(face: .icon(.bluetooth), caption: caption, badge: badge)
     }
 
     private static func momentary(_ layer: Int) -> Expected {
@@ -56,9 +61,9 @@ import Testing
         0x004E: icon(.pageDown), 0x004F: icon(.arrowRight), 0x0050: icon(.arrowLeft),
         0x0051: icon(.arrowDown), 0x0052: icon(.arrowUp),
         // System power, audio mute/vol, media next/prev/play, brightness, mouse button 3
-        0x00A5: text("Power"), 0x00A8: icon(.mute), 0x00A9: icon(.volumeUp), 0x00AA: icon(.volumeDown),
+        0x00A5: icon(.power), 0x00A8: icon(.mute), 0x00A9: icon(.volumeUp), 0x00AA: icon(.volumeDown),
         0x00AB: icon(.next), 0x00AC: icon(.previous), 0x00AE: icon(.playPause),
-        0x00BD: icon(.brightnessUp), 0x00BE: icon(.brightnessDown), 0x00D3: text("Btn3"),
+        0x00BD: icon(.brightnessUp), 0x00BE: icon(.brightnessDown), 0x00D3: icon(.mouse, caption: "3"),
         // LCTL, LSFT, LALT, LGUI; RSFT and RGUI keep the R caption
         0x00E0: icon(.control), 0x00E1: icon(.shift), 0x00E2: icon(.option), 0x00E3: icon(.command),
         0x00E5: icon(.shift, caption: "R"), 0x00E7: icon(.command, caption: "R"),
@@ -83,8 +88,8 @@ import Testing
         // QK_MACRO_0
         0x7700: text("M0"),
         // Custom keycodes: BT0, BT1, BT2, CLR_BT, SWITCH, CLR_PEER
-        0x7E00: text("BT0"), 0x7E01: text("BT1"), 0x7E02: text("BT2"),
-        0x7E05: text("Clear\nBT"), 0x7E06: text("Switch\nOutput"), 0x7E07: text("Clear\nPeer"),
+        0x7E00: bluetooth(badge: .green), 0x7E01: bluetooth(badge: .red), 0x7E02: bluetooth(badge: .blue),
+        0x7E05: bluetooth(caption: "✕"), 0x7E06: text("USB\nBLE"), 0x7E07: text("Peer", caption: "✕"),
     ]
 
     private func layout() throws -> VialLayout {
@@ -97,7 +102,7 @@ import Testing
 
     private func expected(of legend: Legend) -> Expected {
         Expected(face: legend.face, caption: legend.caption, targetLayer: legend.targetLayer,
-                 layerOp: legend.layerOp, transparent: legend.isTransparent)
+                 layerOp: legend.layerOp, transparent: legend.isTransparent, badge: legend.badge)
     }
 
     @Test func everyFixtureKeycodeHasGoldenEntry() throws {
