@@ -97,40 +97,21 @@ struct KeyView: View, Equatable {
         }
     }
 
-    /// Proportions of the Bluetooth face, chosen so the rune stays readable at scale 0.6 (cap about 20 px).
-    private enum Glyph {
-        static let sideRatio: CGFloat = 0.34      // glyph height per key unit
-        static let minSide: CGFloat = 11          // floor in points; the rune turns blobby below this
-        static let widthRatio: CGFloat = 0.7      // glyph width per height
-        static let strokeRatio: CGFloat = 0.1
-        static let minStroke: CGFloat = 1.1
-        static let padRatio: CGFloat = 0.12
-        static let dotRatio: CGFloat = 0.55       // dot diameter per glyph height
-        static let dotRingRatio: CGFloat = 0.12
-        static let minDotRing: CGFloat = 0.6
-        static let dotOffsetX: CGFloat = 0.85     // in dot diameters: dot sits in the cap corner, off the rune
-        static let dotOffsetY: CGFloat = -0.2
+    /// The Bluetooth rune, white and centred; the profile is shown by the cap tint, not by a mark on the face.
+    private var bluetoothFace: some View {
+        let side = max(unit * 0.34, 11) // floor in points: the rune turns blobby below this at scale 0.6
+        return BluetoothGlyph()
+            .stroke(.white, style: StrokeStyle(lineWidth: max(side * 0.1, 1.1), lineCap: .round, lineJoin: .round))
+            .frame(width: side * 0.7, height: side)
+            .padding(side * 0.12)
     }
 
-    /// The drawn Bluetooth rune with the profile dot at its top-right; the dot colour is fixed, not a layer colour.
-    private var bluetoothFace: some View {
-        let side = max(unit * Glyph.sideRatio, Glyph.minSide)
-        let dot = side * Glyph.dotRatio
-        return BluetoothGlyph()
-            .stroke(.white, style: StrokeStyle(lineWidth: max(side * Glyph.strokeRatio, Glyph.minStroke),
-                                               lineCap: .round, lineJoin: .round))
-            .frame(width: side * Glyph.widthRatio, height: side)
-            .padding(side * Glyph.padRatio)
-            .overlay(alignment: .topTrailing) {
-                if let badge = resolved.badge {
-                    Circle()
-                        .fill(Self.color(for: badge))
-                        .overlay(Circle().strokeBorder(Color(white: 0.09),
-                                                       lineWidth: max(dot * Glyph.dotRingRatio, Glyph.minDotRing)))
-                        .frame(width: dot, height: dot)
-                        .offset(x: dot * Glyph.dotOffsetX, y: dot * Glyph.dotOffsetY)
-                }
-            }
+    /// Cap tint: the profile colour of a Bluetooth key (on every layer), else the layer colour of a key that is
+    /// not dimmed; a dimmed key falls through from a lower layer and stays untinted.
+    static func tint(for resolved: ResolvedKey) -> Color? {
+        if let badge = resolved.badge, !resolved.dimmed { return color(for: badge) }
+        let layer = resolved.dimmed ? nil : (resolved.tintLayer ?? resolved.ownLayer)
+        return layer.map(LayerPalette.color(for:))
     }
 
     static func color(for dot: ProfileDot) -> Color {
@@ -142,8 +123,7 @@ struct KeyView: View, Equatable {
     }
 
     var body: some View {
-        let layer = resolved.dimmed ? nil : (resolved.tintLayer ?? resolved.ownLayer)
-        let tint = layer.map(LayerPalette.color(for:))
+        let tint = Self.tint(for: resolved)
         let radius = unit * 0.12
         let inset = unit * 0.04
         ZStack {
