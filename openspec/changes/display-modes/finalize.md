@@ -2,7 +2,7 @@
 
 **Change**: `display-modes`
 **Finalized at**: `2026-12-11 18:15`
-**Outcome**: `pr-updated` (pushed to the feature branch; no PR exists yet, see PR below)
+**Outcome**: `pr-created`
 
 ---
 
@@ -10,8 +10,8 @@
 
 - **Branch**: `feat/display-modes`
 - **Base branch**: `main`
-- **Final state**: `pr-updated` (branch pushed, PR not opened yet)
-- **PR URL**: N/A (none yet; opening one is a separate prompt)
+- **Final state**: `pr-open`
+- **PR URL**: https://github.com/ttdua/cornix-ghost/pull/36
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## PR comment
 
-- **PR comment status**: `skipped (no PR)`
+- **PR comment status**: `posted`
 
 ---
 
@@ -52,4 +52,4 @@
 
 ## Next step
 
-Open a PR for `feat/display-modes` (closes ttdua/cornix-ghost#16), wait for review, then run `/opsx-archive` on this feature branch, push the archive commits, and merge the PR.
+Wait for PR #36 review (closes ttdua/cornix-ghost#16), then run `/opsx-archive` on this feature branch, push the archive commits, and merge the PR.
