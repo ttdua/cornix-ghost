@@ -178,7 +178,7 @@ import Testing
         let (model, _) = rippleModel(clock: clock)
         clock.now += .milliseconds(1500)
         model.apply(.keys(pressed: [rippleP]))
-        let state = try? #require(model.pressStates[rippleP])
+        let state = model.pressStates[rippleP]
         #expect(state?.pressedAt == 1.5)
         clock.now += .milliseconds(250)
         model.apply(.keys(pressed: []))
@@ -191,7 +191,7 @@ import Testing
         let (model, _) = rippleModel(clock: clock)
         model.apply(.keys(pressed: [rippleP]))
         let press = model.glowNow
-        let neighbour = try? #require(model.pressStates[rippleN1])
+        let neighbour = model.pressStates[rippleN1]
         #expect(neighbour?.pulses.count == 1)
         #expect(abs((neighbour?.pulses.first?.start ?? 0) - (press + 0.3)) < 1e-9)
         #expect(model.pressStates[rippleP]?.pulses.isEmpty == true)
