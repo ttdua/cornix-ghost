@@ -126,6 +126,7 @@ final class OverlayController: NSObject {
     private let host: NSHostingView<GhostView>
     private let dragView = DragCatcherView()
     private var bag = Set<AnyCancellable>()
+    private var hover: HoverMonitor?
     /// The HUD and the ghost are different sizes and each keeps its own position.
     private var showsHUD = false
     /// Set while we move the panel ourselves, so the move isn't taken for the user's.
@@ -163,6 +164,8 @@ final class OverlayController: NSObject {
         dragView.onResizeMoved = { [weak self] dx, dy in self?.resize(dx: dx, dy: dy) }
         dragView.onResizeEnded = { [weak self] in self?.resizeStart = nil }
 
+        hover = HoverMonitor(frame: { [panel] in panel.frame },
+                             onChange: { [model] in model.isPointerOver = $0 })
         showsHUD = GhostView.showsHUD(model: model, settings: settings)
         applySize()
         applyVisible(effectiveVisible)
@@ -190,7 +193,12 @@ final class OverlayController: NSObject {
             .sink { [weak self] peeking in
                 guard let self else { return }
                 DispatchQueue.main.async { self.updatePresentation() }
-                if peeking { self.panel.orderFrontRegardless() } else { self.applyVisible(self.effectiveVisible) }
+                if peeking {
+                    self.panel.orderFrontRegardless()
+                    self.syncHover()
+                } else {
+                    self.applyVisible(self.effectiveVisible)
+                }
             }
             .store(in: &bag)
         settings.$displayMode.dropFirst().removeDuplicates()
@@ -326,8 +334,14 @@ final class OverlayController: NSObject {
         } else {
             resizeStart = nil
             place() // a ghost left close to the middle of the screen snaps to it
-            if !effectiveVisible { panel.orderOut(nil) }
+            if !effectiveVisible && !model.isPeeking { panel.orderOut(nil) }
         }
+        syncHover()
+    }
+
+    /// Watch the pointer only while the panel is on screen and not being edited.
+    private func syncHover() {
+        if panel.isVisible && !model.isEditing { hover?.start() } else { hover?.stop() }
     }
 
     private var effectiveVisible: Bool {
@@ -341,6 +355,7 @@ final class OverlayController: NSObject {
         } else {
             panel.orderOut(nil)
         }
+        syncHover()
     }
 
     // MARK: Size & position
