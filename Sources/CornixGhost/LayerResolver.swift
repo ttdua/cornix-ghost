@@ -35,7 +35,8 @@ enum LayerResolver {
             guard rows.indices.contains(row), rows[row].indices.contains(col) else { return empty }
             let legend = KeycodeLegends.legend(for: rows[row][col], custom: layout.customKeycodes)
             if legend.isTransparent { continue }
-            let caption = legend.layerOp != nil ? legend.targetLayer.map(layerName) : legend.caption
+            let namesLayer = legend.layerOp.map { $0 != .mo } ?? false
+            let caption = namesLayer ? legend.targetLayer.map(layerName) : legend.caption
             return ResolvedKey(face: legend.face, caption: caption, dimmed: index != layer,
                                tintLayer: legend.targetLayer,
                                ownLayer: index == layer && layer > 0 ? layer : nil,

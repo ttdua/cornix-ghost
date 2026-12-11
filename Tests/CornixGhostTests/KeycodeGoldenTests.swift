@@ -137,7 +137,7 @@ import Testing
                     #expect(!key.isFallback, "layer \(layer) (\(row),\(col)) is a fallback")
                     if let golden = Self.golden[code], let target = golden.targetLayer, golden.layerOp != nil {
                         #expect(key.tintLayer == target)
-                        #expect(key.caption == "L\(target)")
+                        #expect(key.caption == (golden.layerOp == .mo ? nil : "L\(target)"))
                     }
                 }
             }

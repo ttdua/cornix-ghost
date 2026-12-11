@@ -83,7 +83,7 @@ import Testing
         let settings = Settings(defaults: defaults)
         let model = GhostModel(settings: settings)
         model.layout = VialLayout(uid: "u", name: "", firmware: "", rows: 1, cols: 2,
-                                  keymap: [[[0x5221, 0x14]], [[0x0001, 0x0001]]], customKeycodes: [],
+                                  keymap: [[[0x5261, 0x14]], [[0x0001, 0x0001]]], customKeycodes: [],
                                   kle: Data(#"[["0,0","0,1"]]"#.utf8))
         #expect(model.resolvedKeys.map(\.caption) == ["Layer 1", nil])
         let q = model.resolvedKeys[1]

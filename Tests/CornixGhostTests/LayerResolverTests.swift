@@ -46,12 +46,25 @@ import Testing
     }
 
     @Test func layerKeyCaptionUsesLayerName() {
-        let l = Self.layout([Self.mo1, Self.keyQ])
+        let l = Self.layout([0x5261, Self.keyQ])
         let named = LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0) { $0 == 1 ? "Nav" : "x" }
         #expect(named.caption == "Nav")
         #expect(LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0, layerName: Self.name).caption == "Layer 1")
         let lt = Self.layout([0x412C, Self.keyQ])
         #expect(LayerResolver.resolve(layout: lt, layer: 0, row: 0, col: 0) { _ in "Nav" }.caption == "Nav")
+    }
+
+    @Test func momentaryKeyHasNoCaption() {
+        let l = Self.layout([Self.mo1, Self.keyQ])
+        let r = LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0) { $0 == 1 ? "Nav" : "x" }
+        #expect(r.caption == nil && r.tintLayer == 1)
+    }
+
+    @Test func toggleKeyKeepsLayerName() {
+        let tg1: UInt16 = 0x5261
+        let l = Self.layout([tg1, Self.keyQ])
+        let r = LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0) { $0 == 1 ? "Nav" : "x" }
+        #expect(r.caption == "Nav")
     }
 
     @Test func modTapCaptionStaysHoldModifier() {
