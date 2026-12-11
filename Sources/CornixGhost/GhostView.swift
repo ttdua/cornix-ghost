@@ -149,14 +149,49 @@ struct LayerBadge: View {
                 .minimumScaleFactor(0.4)
                 .multilineTextAlignment(.center)
                 .foregroundColor(.white.opacity(0.9))
+        } else if compact {
+            compactPill
         } else {
             Text(model.layerName)
-                .font(.system(size: unit * (compact ? 0.26 : 0.36), weight: .bold, design: .rounded))
+                .font(.system(size: unit * 0.36, weight: .bold, design: .rounded))
                 .foregroundColor(.white)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.4)
-                .padding(unit * (compact ? 0.05 : 0.2))
+                .padding(unit * 0.2)
         }
+    }
+
+    /// Keys branch: the layer name over a dot and "LAYER n", on a dark rounded pill.
+    private var compactPill: some View {
+        VStack(spacing: unit * 0.04) {
+            Text(model.layerName)
+                .font(.system(size: unit * 0.26, weight: .bold, design: .rounded))
+                .foregroundColor(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+            HStack(spacing: unit * 0.08) {
+                Circle()
+                    .fill(LayerPalette.color(for: model.layerIndex))
+                    .frame(width: unit * 0.12, height: unit * 0.12)
+                Text(LayerPill.label(layer: model.layerIndex))
+                    .font(.system(size: unit * 0.16, weight: .semibold, design: .rounded))
+                    .tracking(unit * 0.02)
+                    .foregroundColor(.white.opacity(0.7))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            }
+        }
+        .padding(.horizontal, unit * 0.12)
+        .padding(.vertical, unit * 0.05)
+        .background(
+            RoundedRectangle(cornerRadius: unit * 0.3, style: .continuous)
+                .fill(Color.black.opacity(0.6))
+                .overlay(
+                    RoundedRectangle(cornerRadius: unit * 0.3, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                )
+        )
+        .padding(unit * 0.05)
     }
 }

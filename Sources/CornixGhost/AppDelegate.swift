@@ -179,6 +179,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         sub.addItem(.separator())
         sub.addItem(positionMenu())
         sub.addItem(screenMenu())
+        sub.addItem(.separator())
+        sub.addItem(item("Ripples", #selector(toggleRipples), on: settings.ripples))
+        sub.addItem(colourModeMenu())
+        parent.submenu = sub
+        return parent
+    }
+
+    private func colourModeMenu() -> NSMenuItem {
+        let parent = NSMenuItem(title: "Colour Mode", action: nil, keyEquivalent: "")
+        let sub = NSMenu()
+        for (mode, title) in KeyEffectMenu.colourModes {
+            let entry = item(title, #selector(setColourMode(_:)), on: settings.keyColorMode == mode)
+            entry.representedObject = mode.rawValue
+            sub.addItem(entry)
+        }
         parent.submenu = sub
         return parent
     }
@@ -267,6 +282,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func setScale(_ sender: NSMenuItem) {
         if let value = sender.representedObject as? Double { settings.scale = value }
+    }
+
+    @objc private func toggleRipples() { KeyEffectMenu.toggleRipples(settings: settings) }
+
+    @objc private func setColourMode(_ sender: NSMenuItem) {
+        if let raw = sender.representedObject as? String, let mode = KeyColorMode(rawValue: raw) {
+            KeyEffectMenu.selectColourMode(mode, settings: settings)
+        }
     }
 
     @objc private func setDisplayMode(_ sender: NSMenuItem) {
