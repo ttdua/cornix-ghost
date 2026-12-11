@@ -49,3 +49,5 @@ intended as required; it passes when every job succeeded or was skipped.
 - The app is ad-hoc signed, not Developer ID signed or notarized. macOS Gatekeeper blocks the first launch; the
   release notes and the README describe the workaround.
 - Downloads from a private repository need a logged-in GitHub session.
+
+Known CI follow-ups: [#24](https://github.com/ttdua/cornix-ghost/issues/24), [#25](https://github.com/ttdua/cornix-ghost/issues/25), [#26](https://github.com/ttdua/cornix-ghost/issues/26).
