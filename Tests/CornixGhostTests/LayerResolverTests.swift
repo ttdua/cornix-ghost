@@ -73,11 +73,10 @@ import Testing
     }
 
     @Test func iconSymbolsExist() {
-        let icons: [KeyIcon] = [.shift, .control, .option, .command, .capsLock, .backspace, .delete, .enter, .tab,
-            .escape, .space, .arrowUp, .arrowDown, .arrowLeft, .arrowRight, .home, .end, .pageUp, .pageDown,
+        let icons: [KeyIcon] = [.shift, .control, .option, .command, .capsLock, .backspace, .enter, .tab,
+            .escape, .space, .arrowUp, .arrowDown, .arrowLeft, .arrowRight,
             .playPause, .next, .previous, .stop, .volumeUp, .volumeDown, .mute, .brightnessUp, .brightnessDown,
-            .eject, .printScreen, .layerMomentary, .layerToggle, .layerTo, .layerDefault, .layerOneShot,
-            .layerTapToggle, .power, .mouse]
+            .eject, .printScreen, .power, .mouse]
         for icon in icons {
             let name = KeyIconSymbol.name(for: icon)
             #expect(name.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) } != nil, "\(icon)")

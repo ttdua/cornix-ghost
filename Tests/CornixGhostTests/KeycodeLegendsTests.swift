@@ -41,12 +41,23 @@ import Testing
     }
 
     @Test func layerKeysCarryTargetAndOperation() {
-        #expect(legend(0x5221) == Legend(face: .icon(.layerMomentary), targetLayer: 1, layerOp: .mo))
-        #expect(legend(0x5200) == Legend(face: .icon(.layerTo), targetLayer: 0, layerOp: .to))
-        #expect(legend(0x52C3) == Legend(face: .icon(.layerTapToggle), targetLayer: 3, layerOp: .tt))
-        #expect(legend(0x5262) == Legend(face: .icon(.layerToggle), targetLayer: 2, layerOp: .tg))
-        #expect(legend(0x5241) == Legend(face: .icon(.layerDefault), targetLayer: 1, layerOp: .df))
-        #expect(legend(0x5283) == Legend(face: .icon(.layerOneShot), targetLayer: 3, layerOp: .osl))
+        #expect(legend(0x5221) == Legend(face: .text(""), targetLayer: 1, layerOp: .mo))
+    }
+
+    @Test func layerOperationsAreText() {
+        #expect(legend(0x5200) == Legend(face: .text("To"), targetLayer: 0, layerOp: .to))
+        #expect(legend(0x5262) == Legend(face: .text("Tgl"), targetLayer: 2, layerOp: .tg))
+        #expect(legend(0x5241) == Legend(face: .text("Def"), targetLayer: 1, layerOp: .df))
+        #expect(legend(0x5283) == Legend(face: .text("1x"), targetLayer: 3, layerOp: .osl))
+        #expect(legend(0x52C3) == Legend(face: .text("Tap"), targetLayer: 3, layerOp: .tt))
+    }
+
+    @Test func navigationAndDeleteAreText() {
+        #expect(legend(0x004A) == Legend(face: .text("Home")))
+        #expect(legend(0x004D) == Legend(face: .text("End")))
+        #expect(legend(0x004B) == Legend(face: .text("PgUp")))
+        #expect(legend(0x004E) == Legend(face: .text("PgDn")))
+        #expect(legend(0x004C) == Legend(face: .text("Del")))
     }
 
     private func custom(_ names: [String]) -> [CustomKeycode] {
@@ -167,9 +178,9 @@ import Testing
     @Test func iconKeys() {
         let expected: [(UInt16, KeyIcon)] = [
             (0x00E1, .shift), (0x00E0, .control), (0x00E2, .option), (0x00E3, .command), (0x0039, .capsLock),
-            (0x002A, .backspace), (0x004C, .delete), (0x0028, .enter), (0x002B, .tab), (0x0029, .escape),
+            (0x002A, .backspace), (0x0028, .enter), (0x002B, .tab), (0x0029, .escape),
             (0x002C, .space), (0x0052, .arrowUp), (0x0051, .arrowDown), (0x0050, .arrowLeft),
-            (0x004F, .arrowRight), (0x004A, .home), (0x004D, .end), (0x004B, .pageUp), (0x004E, .pageDown),
+            (0x004F, .arrowRight),
             (0x00B0, .eject), (0x0046, .printScreen),
         ]
         for (code, icon) in expected {
@@ -206,7 +217,7 @@ import Testing
             legend(layout.keymap[0][row][col], custom: layout.customKeycodes)
         }
         #expect(at(0, 1).text == "Q")
-        #expect(at(3, 4) == Legend(face: .icon(.layerMomentary), targetLayer: 1, layerOp: .mo))
+        #expect(at(3, 4) == Legend(face: .text(""), targetLayer: 1, layerOp: .mo))
         #expect(at(1, 1).text == "A")
         #expect(at(1, 2).text == "S")
     }
