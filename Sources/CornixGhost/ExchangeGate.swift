@@ -22,14 +22,17 @@ final class ExchangeGate: @unchecked Sendable {
     private var current: Request?
     private var timer: DispatchSourceTimer?
     private var quarantine: DispatchSourceTimer?
-    private static let maxQuarantine = Duration.milliseconds(250)
+    private static let defaultMaxQuarantine = Duration.milliseconds(250)
+    private let maxQuarantine: Duration
     private var nextID: UInt64 = 0
     /// Requests whose ID is issued but which have not reached `waiting` yet, and those of them already cancelled.
     private var announced: Set<UInt64> = []
     private var cancelledEarly: Set<UInt64> = []
 
-    init(queue: DispatchQueue) {
+    /// `maxQuarantine` is injectable so tests can use a margin that survives slow CI runners.
+    init(queue: DispatchQueue, maxQuarantine: Duration = ExchangeGate.defaultMaxQuarantine) {
         self.queue = queue
+        self.maxQuarantine = maxQuarantine
     }
 
     func run(
@@ -106,7 +109,7 @@ final class ExchangeGate: @unchecked Sendable {
     private func finishAbandoned(_ request: Request, error: Error) {
         finishCurrent(.failure(error), startNext: false)
         let source = DispatchSource.makeTimerSource(queue: queue)
-        source.schedule(deadline: .now() + Self.interval(min(request.timeout, Self.maxQuarantine)))
+        source.schedule(deadline: .now() + Self.interval(min(request.timeout, maxQuarantine)))
         source.setEventHandler { [weak self] in
             guard let self else { return }
             self.quarantine?.cancel()

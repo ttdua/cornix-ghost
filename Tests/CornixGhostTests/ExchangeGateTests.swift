@@ -109,18 +109,22 @@ import Testing
     }
 
     @Test func lateVialReplyQuarantined() async throws {
-        let gate = ExchangeGate(queue: queue)
+        // A 2 s quarantine leaves a wide margin for slow CI runners; the in-flight request is abandoned by
+        // cancelling it, which starts the quarantine immediately (no timeout wait).
+        let gate = ExchangeGate(queue: queue, maxQuarantine: .seconds(2))
         let block = VialProtocol.definitionBlockCommand(3)
         let keyboardID = VialProtocol.keyboardIDCommand()
         let lateBlock = [UInt8](repeating: 0xAA, count: 32)
         let idReply = [UInt8](repeating: 0xBB, count: 32)
-        // 250 ms is the longest quarantine (`min(timeout, 250 ms)`): a wide margin for slow CI runners.
-        let timeout = Duration.milliseconds(250)
         let log = SendLog()
 
-        await #expect(throws: VialTransportError.timeout) {
-            try await gate.run(timeout: timeout, send: {}, accepts: { VialReplyMatch.isReply($0, to: block) })
+        let abandoned = Task {
+            try await gate.run(timeout: .seconds(5), send: { log.record("block") },
+                               accepts: { VialReplyMatch.isReply($0, to: block) })
         }
+        _ = await log.next()
+        abandoned.cancel()
+        await #expect(throws: CancellationError.self) { try await abandoned.value }
         let next = Task {
             try await gate.run(timeout: .seconds(5), send: { log.record("id") },
                                accepts: { VialReplyMatch.isReply($0, to: keyboardID) })
@@ -128,7 +132,7 @@ import Testing
         // The block reply arrives late, inside the quarantine; FE 00 must not be sent yet nor take it.
         try await Task.sleep(for: .milliseconds(10))
         queue.sync { gate.deliver(lateBlock) }
-        #expect(queue.sync { log.count } == 0, "next request waits for the quarantine")
+        #expect(queue.sync { log.count } == 1, "next request waits for the quarantine")
 
         _ = await log.next()
         queue.async { gate.deliver(idReply) }
