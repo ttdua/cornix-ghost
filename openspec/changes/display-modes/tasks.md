@@ -16,9 +16,9 @@ Blocked by: none
 
 Blocked by: 1, 2
 
-- [ ] 3.1 Remove `GlassPanel` from `GhostView` and `EffectsViews`; draw only caps and glow
-- [ ] 3.2 Split `KeyBoardView` into a cap layer driven by the cap level (0.25 s ease-in-out) and the glow layer drawn always; extract `KeyView.tint(for:)` and test the tint and `KC_TRNS` rule
-- [ ] 3.3 Apply the overlay opacity (0.15 s animation) in `GhostView` and `HUDView`; HUD-in-edit and peek behaviour per spec
+- [x] 3.1 Remove `GlassPanel` from `GhostView` and `EffectsViews`; draw only caps and glow
+- [x] 3.2 Split `KeyBoardView` into a cap layer driven by the cap level (0.25 s ease-in-out) and the glow layer drawn always; extract `KeyView.tint(for:)` and test the tint and `KC_TRNS` rule
+- [x] 3.3 Apply the overlay opacity (0.15 s animation) in `GhostView` and `HUDView`; HUD-in-edit and peek behaviour per spec
 
 ## 4. Pointer hover
 
