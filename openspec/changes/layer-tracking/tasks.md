@@ -28,9 +28,9 @@ Blocked by: 2
 
 Blocked by: 3
 
-- [ ] 4.1 Rename Base Layer to Reset Layer in the menu, Shortcuts window title and detail, keeping the `baseLayer` ID, with tests
-- [ ] 4.2 Expose the menu title as a testable constant and test it
-- [ ] 4.3 Update README: layer following, Reset Layer, blind spots list
+- [x] 4.1 Rename Base Layer to Reset Layer in the menu, Shortcuts window title and detail, keeping the `baseLayer` ID, with tests
+- [x] 4.2 Expose the menu title as a testable constant and test it
+- [x] 4.3 Update README: layer following, Reset Layer, blind spots list
 
 ## 5. Whole-app performance check
 
