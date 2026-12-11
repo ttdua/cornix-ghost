@@ -24,10 +24,6 @@ final class CardWindow: NSPanel {
 
     override func cancelOperation(_ sender: Any?) { close() }
 
-    override func keyDown(with event: NSEvent) {
-        if event.keyCode == 53 { close() } else { super.keyDown(with: event) }
-    }
-
     private static func blurred(_ content: NSView) -> NSView {
         let blur = NSVisualEffectView()
         blur.material = .hudWindow
@@ -55,7 +51,8 @@ final class CardController: NSObject, NSWindowDelegate {
     private let size: NSSize
     private let content: () -> AnyView
     private let onClose: () -> Void
-    private var window: CardWindow?
+    /// Nil while the card is closed; each show builds a fresh window, so no view state outlives a close.
+    private(set) var window: CardWindow?
 
     init(size: NSSize, onClose: @escaping () -> Void = {}, content: @escaping () -> AnyView) {
         self.size = size
@@ -77,6 +74,10 @@ final class CardController: NSObject, NSWindowDelegate {
     func close() { window?.close() }
 
     nonisolated func windowWillClose(_ notification: Notification) {
-        MainActor.assumeIsolated { onClose() }
+        MainActor.assumeIsolated {
+            window?.delegate = nil
+            window = nil
+            onClose()
+        }
     }
 }

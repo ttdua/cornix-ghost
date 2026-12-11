@@ -23,12 +23,19 @@ enum CardText {
         Block(symbol: "cable.connector", title: "Connect once",
               body: "Plug the keyboard in once so the app can read its layout. It remembers the layout afterwards."),
         Block(symbol: "lock.open", title: "Live keys is optional",
-              body: "To light up keys as you press them, hold two keys once to unlock it. The app never writes to your keymap."),
+              body: "To light up keys as you press them, hold the two keys the overlay shows, once, to unlock it. The app never writes to your keymap."),
     ]
+    static let statusItemLabel = AppInfo.name
+    static let iconLabel = "\(AppInfo.name) icon"
+    static let getStartedLabel = "Get started and close the welcome"
+    static let projectLinkLabel = "Open the \(AppInfo.name) project page"
+    static let welcomeButtonLabel = "Show the welcome again"
+    static let closeButtonLabel = "Close About"
+    static let aboutLabel = "About \(AppInfo.name)"
     static let getStarted = "Get Started"
 
     static let projectLinkTitle = "Project page"
-    static let welcomeButton = "Welcome"
+    static let welcomeButton = "Show Welcome"
     static let closeButton = "Close"
 
     static var aboutName: String { AppInfo.name }

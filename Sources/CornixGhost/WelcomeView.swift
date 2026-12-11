@@ -7,7 +7,7 @@ struct CardIcon: View {
             .scaleEffect(size / 1024)
             .frame(width: size, height: size)
             .accessibilityElement()
-            .accessibilityLabel("\(AppInfo.name) icon")
+            .accessibilityLabel(CardText.iconLabel)
     }
 }
 
@@ -36,7 +36,7 @@ struct WelcomeView: View {
             Button(CardText.getStarted, action: done)
                 .keyboardShortcut(.defaultAction)
                 .controlSize(.large)
-                .accessibilityLabel("Get started and close the welcome")
+                .accessibilityLabel(CardText.getStartedLabel)
         }
         .padding(28)
         .frame(width: 440)

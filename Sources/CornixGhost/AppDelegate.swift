@@ -52,7 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.autoenablesItems = false
         statusItem.menu = menu
         statusItem.button?.image = IconRenderer.menuBarImage()
-        statusItem.button?.setAccessibilityLabel(AppInfo.name)
+        statusItem.button?.setAccessibilityLabel(CardText.statusItemLabel)
         statusItem.button?.toolTip = AppInfo.name
 
         hotkey.onAction = { [weak self] action, pressed in self?.shortcutActions.perform(action, pressed: pressed) }

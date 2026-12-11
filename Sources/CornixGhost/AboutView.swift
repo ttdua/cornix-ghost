@@ -10,7 +10,7 @@ struct AboutView: View {
             Text(CardText.aboutName).font(.title2.weight(.semibold))
             Text(CardText.aboutVersion).font(.callout).foregroundStyle(.secondary)
             Link(CardText.projectLinkTitle, destination: AppInfo.projectURL)
-                .accessibilityLabel("Open the \(AppInfo.name) project page")
+                .accessibilityLabel(CardText.projectLinkLabel)
             VStack(spacing: 2) {
                 ForEach(CardText.aboutNotices, id: \.self) { Text($0) }
             }
@@ -18,15 +18,15 @@ struct AboutView: View {
             .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button(CardText.welcomeButton, action: showWelcome)
-                    .accessibilityLabel("Show the welcome again")
+                    .accessibilityLabel(CardText.welcomeButtonLabel)
                 Button(CardText.closeButton, action: close)
                     .keyboardShortcut(.defaultAction)
-                    .accessibilityLabel("Close About")
+                    .accessibilityLabel(CardText.closeButtonLabel)
             }
             .padding(.top, 4)
         }
         .padding(28)
         .frame(width: 400)
-        .accessibilityLabel("About \(AppInfo.name)")
+        .accessibilityLabel(CardText.aboutLabel)
     }
 }
