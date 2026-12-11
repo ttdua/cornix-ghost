@@ -28,7 +28,7 @@ Blocked by: 1
 
 Blocked by: 2, 3
 
-- [ ] 4.1 Audit menu, Shortcuts, Layer Names and overlay texts for developer wording, abbreviations and inconsistent titles; fix them
-- [ ] 4.2 Update the README for the welcome, About, updates link and the grouped menu
-- [ ] 4.3 Verify app and menu-bar icons at all sizes (`scripts/render-icon.sh`, inspect output)
-- [ ] 4.4 Run `swift build`, `swift test`, build the app, check idle footprint and CPU, and write the item/purpose checklist for verify
+- [x] 4.1 Audit menu, Shortcuts, Layer Names and overlay texts for developer wording, abbreviations and inconsistent titles; fix them
+- [x] 4.2 Update the README for the welcome, About, updates link and the grouped menu
+- [x] 4.3 Verify app and menu-bar icons at all sizes (`scripts/render-icon.sh`, inspect output)
+- [x] 4.4 Run `swift build`, `swift test`, build the app, check idle footprint and CPU, and write the item/purpose checklist for verify

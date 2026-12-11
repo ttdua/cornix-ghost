@@ -91,21 +91,19 @@ Files: modify `Sources/CornixGhost/ShortcutsWindow.swift`, `Sources/CornixGhost/
 
 ## Scenario → test
 
-- Top level → `MenuLayoutTests.topLevelOrder`
-- Submenu contents → `MenuLayoutTests.submenuContents`
+- Top level → `MenuLayoutTests.topLevelOrder`, `topLevelSeparators`
+- Submenu contents, No device UI → `MenuLayoutTests.submenuContents`, `LiveMenuTests.keyboardItemsAreExactlyTheAllowedOnes`
 - Every item has a purpose → `MenuLayoutTests.everyItemHasPurpose`
-- No developer items → `MenuLayoutTests.noDeveloperWording` plus the `rg` check in Task 4
-- Fresh profile → `SettingsTests.hasSeenWelcomeDefault`, `WelcomeTests.showsOnFreshProfile`, manual fresh-profile run
-- Closed once → `WelcomeTests.closeStoresFlag`
-- Not a dialog → `CardWindowTests.isBorderlessAndTransparent`
-- Reopen from About → `WelcomeTests.reopenKeepsFlag`
+- No developer items → `MenuLayoutTests.noDeveloperWording`, `CardTests.textMentionsOnlyPlainWords`, `rg` check in Task 4
+- Fresh profile → `CardTests.welcomeShowsOnlyUntilSeen`, `WelcomeSettingsTests.hasSeenWelcomeDefaultsFalseAndPersists`, manual fresh-profile run
+- Closed once → `CardTests.closingStoresTheFlag`, `everyClosePathStoresTheFlag`
+- Not a dialog → `CardTests.cardWindowIsBorderlessAndClear`
+- Reopen from About → `CardTests.reopeningFromAboutLeavesTheFlagAlone`
 - No layout yet / Layout cached → `MenuLayoutTests.connectOnceLine`
-- About content → `AboutViewTests.showsNameVersionLicences` (pure text model `AboutText`)
-- About closes → `CardWindowTests.escapeCloses`
+- About content → `AppInfoTests.licenceNoticesNameBothHolders`, `CardTests.textMentionsOnlyPlainWords`, manual
+- About closes → `CardTests.everyClosePathStoresTheFlag` (cancelOperation path)
 - Open releases / Update link only opens the browser → `AppInfoTests.releasesURL`; manual click
-- No network from the app → `rg 'URLSession|URLRequest' Sources/` returns nothing (Task 4)
-- No network or HID / Source grep → existing check plus `rg -i 'voyager' Sources/` shows only the credit and the About notice
-- Enable / Failure (Launch at Login) → manual on the built app (`SMAppService` cannot run in tests); error path code reviewed
-- Status item label → `AppInfoTests.statusItemLabel`
-- Card controls → `AboutViewTests.accessibilityLabelsPresent`
-- No device UI → `MenuLayoutTests.keyboardSubmenuItems`
+- No network from the app → `rg 'URLSession|URLRequest' Sources/` returns nothing
+- No network or HID / Source grep → `rg -i 'oryx|keymapp|voyager|zsa|navigator|trackball' Sources/` hits only the credit comment and the About notice
+- Enable / Failure (Launch at Login) → manual on the built app (`SMAppService` cannot run in tests)
+- Status item label, Card controls → `CardTests.accessibilityLabelsExist` (constants); labels applied by hand in VoiceOver

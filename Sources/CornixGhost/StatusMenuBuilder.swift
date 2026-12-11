@@ -35,8 +35,9 @@ struct StatusMenuBuilder {
     func populate(_ menu: NSMenu) {
         menu.removeAllItems()
         let showLogin = MenuLayout.showsLaunchAtLogin(bundleExtension: Bundle.main.bundleURL.pathExtension)
-        for entry in MenuLayout.topLevel(hasLayout: context.layoutDate != nil) {
+        for entry in MenuLayout.topLevel(hasLayout: model.layout != nil) {
             if entry.id == .launchAtLogin, !showLogin { continue }
+            if entry.id == .layoutDate, context.layoutDate == nil { continue } // cached, but its date is unreadable
             menu.addItem(render(entry))
         }
     }
