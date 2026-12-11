@@ -149,8 +149,7 @@ struct KeyBoardView: View {
             KeyCapLayer(keys: keys, resolved: resolved, unit: unit, origin: origin, settings: settings,
                         activity: model.activity, onBase: model.layerIndex == 0,
                         peeking: model.isPeeking, editing: model.isEditing)
-            // Above the caps and outside their fade, so a press draws with no cap beneath.
-            // Above every cap, so a lit key's glow is never hidden under a later neighbour.
+            // Above every cap and outside their fade: a press draws with no cap beneath and is never hidden by a neighbour.
             ForEach(pressStates.indices, id: \.self) { i in
                 if keys.indices.contains(i), resolved.indices.contains(i) {
                     KeyGlowView(state: pressStates[i], model: model, key: keys[i], tintLayer: resolved[i].tintLayer,

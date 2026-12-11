@@ -54,8 +54,6 @@ struct GhostView: View {
     var body: some View {
         if Self.showsHUD(model: model, settings: settings) {
             HUDView(model: model, settings: settings, unlock: unlock)
-                .opacity(overlayOpacity)
-                .animation(.easeOut(duration: OverlayOpacity.fadeDuration), value: overlayOpacity)
         } else {
             panel
         }
