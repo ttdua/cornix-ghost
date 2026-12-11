@@ -18,14 +18,14 @@
 
 ## Commits
 
-- **Range**: `4157da6..58c57b6` (feature-branch HEAD 4157da6; implementation commits 0f3be95, ba2eb02, 58c57b6)
+- **Range**: `4157da6..58c57b6` (feature-branch HEAD 4157da6; implementation commits 0f3be95, ba2eb02, 58c57b6; range ends at the receipt commit)
 - **Count**: `3`
 
 ---
 
 ## Tasks
 
-- **Completed**: `16 of 16` checkboxes in tasks.md flipped to `- [x]`
+- **Completed**: `18 of 18` checkboxes in tasks.md flipped to `- [x]`
 - **Remaining**: none
 
 Per-key check (4.2): `CORNIX_DUMP_LEGENDS=1 swift test --filter dumpLegendTable` dumped all 4 layers (all 56 positions each) of the real keymap; every key matches the QMK v6 meaning, no hex fallback. 137 distinct keycodes are covered by the golden list. Build zero warnings, 389 tests pass. Footprint 19 MB (main 18 MB); idle CPU same as main (~4.5-5 % by `ps`, not caused by this change; no timers added). Not done: visual check of icon/caption rendering on a running keyboard and SF Symbols on macOS 14 (host macOS only).
