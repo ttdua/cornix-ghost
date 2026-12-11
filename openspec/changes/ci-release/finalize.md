@@ -10,8 +10,8 @@
 
 - **Branch**: `feat/ci-release`
 - **Base branch**: `main`
-- **Final state**: `pr-updated` (branch pushed; PR opened in the next step, see below)
-- **PR URL**: `pending`
+- **Final state**: `pr-updated`
+- **PR URL**: `https://github.com/ttdua/cornix-ghost/pull/23`
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## PR comment
 
-- **PR comment status**: `skipped (no PR)`
+- **PR comment status**: `posted`
 
 ---
 
