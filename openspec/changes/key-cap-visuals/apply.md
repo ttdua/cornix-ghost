@@ -25,8 +25,9 @@
 
 ## Tasks
 
-- **Completed**: `12 of 13` checkboxes in tasks.md flipped to `- [x]` (1.1-1.3, 2.1-2.3, 3.1-3.3, 4.1 (dropped by the user), 4.2, 5.1)
-- **Remaining**: `5.2` (by hand: compare with both reference images and a fast-typing burst on the real Cornix)
+- **Completed**: `13 of 13` (5.2 confirmed by hand by the user after finalize; the former `12 of 13` was at apply time)
+- **Previously**: `12 of 13` checkboxes in tasks.md flipped to `- [x]` (1.1-1.3, 2.1-2.3, 3.1-3.3, 4.1 (dropped by the user), 4.2, 5.1)
+- **Remaining**: `none`
 
 Evidence recorded for 5.1 / partial 5.2 (no keyboard attached to the session):
 - `swift build`: 0 warnings; `swift test`: 432 passed (HEAD 919c2e4).

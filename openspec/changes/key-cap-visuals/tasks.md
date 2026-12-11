@@ -34,4 +34,4 @@ Blocked by: 1
 Blocked by: 3, 4
 
 - [x] 5.1 `swift build` with zero warnings and `swift test` green
-- [ ] 5.2 Record `footprint` and CPU at idle and during a burst of fast typing; compare by hand with both reference images
+- [x] 5.2 Record `footprint` and CPU at idle and during a burst of fast typing; compare by hand with both reference images (by-hand check done by the user on the real Cornix: looks fine; footprint 22 MB and idle CPU about 4 % equal to `main` were measured earlier; no burst-typing numbers were recorded)

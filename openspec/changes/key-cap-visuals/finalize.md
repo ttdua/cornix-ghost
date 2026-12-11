@@ -44,4 +44,4 @@
 
 ## Next step
 
-Task 5.2 (by-hand comparison and burst-typing measurement on the Cornix) is still open; record its result in `apply.md`/`verify.md` if it changes the outcome. Then open the PR, run `/opsx-archive` on this branch, push, and merge. Then remove the worktree with `wt remove key-cap-visuals`.
+Task 5.2 was confirmed by hand by the user (looks fine; no burst-typing numbers recorded). PR opened, then run `/opsx-archive` on this branch, push, and merge. Then remove the worktree with `wt remove key-cap-visuals`.
