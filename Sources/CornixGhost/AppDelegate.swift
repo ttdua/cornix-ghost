@@ -155,13 +155,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func displayMenu() -> NSMenuItem {
         let parent = NSMenuItem(title: "Display", action: nil, keyEquivalent: "")
         let sub = NSMenu()
-        for mode in DisplayMode.allCases {
-            let entry = item(mode.title, #selector(setDisplayMode(_:)), on: settings.displayMode == mode)
-            entry.representedObject = mode.rawValue
-            sub.addItem(entry)
+        sub.autoenablesItems = false // the setting is disabled outside their modes
+        let entries = DisplayMenu.items(mode: settings.displayMode, showBaseGhost: settings.showBaseGhost)
+        for entry in entries {
+            switch entry.kind {
+            case .mode(let mode):
+                let menuItem = item(entry.title, #selector(setDisplayMode(_:)), on: entry.isOn)
+                menuItem.representedObject = mode.rawValue
+                sub.addItem(menuItem)
+            case .baseGhost:
+                sub.addItem(.separator())
+                sub.addItem(toggleItem(entry, #selector(toggleBaseGhost)))
+            }
         }
         parent.submenu = sub
         return parent
+    }
+
+    private func toggleItem(_ entry: DisplayMenu.Item, _ action: Selector) -> NSMenuItem {
+        let menuItem = item(entry.title, action, on: entry.isOn)
+        menuItem.isEnabled = entry.isEnabled
+        return menuItem
     }
 
     private func appearanceMenu() -> NSMenuItem {
@@ -297,6 +311,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             settings.displayMode = mode
         }
     }
+
+    @objc private func toggleBaseGhost() { settings.showBaseGhost.toggle() }
 
     @objc private func nextLayer() { model.step(by: 1) }
     @objc private func previousLayer() { model.step(by: -1) }

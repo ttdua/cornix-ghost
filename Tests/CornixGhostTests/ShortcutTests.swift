@@ -48,6 +48,23 @@ import Testing
         #expect(HotkeyAction.nextDisplayMode.hotkeyID == 8)
     }
 
+    @MainActor
+    @Test func nextDisplayModeWrapsFromHud() {
+        let name = "ShortcutTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = Settings(defaults: defaults)
+        let actions = ShortcutActions(model: GhostModel(settings: settings), settings: settings,
+                                      snapToPointer: {}, beginUnlock: {})
+        settings.displayMode = .hud
+        actions.perform(.nextDisplayMode, pressed: true)
+        #expect(settings.displayMode == .fullLayout)
+        for expected in DisplayMode.allCases.dropFirst() {
+            actions.perform(.nextDisplayMode, pressed: true)
+            #expect(settings.displayMode == expected)
+        }
+    }
+
     @Test func layerDefaultsAreHyperLK0() {
         #expect(HotkeyAction.nextLayer.defaultShortcut == .hyper(kVK_ANSI_L, "L"))
         #expect(HotkeyAction.previousLayer.defaultShortcut == .hyper(kVK_ANSI_K, "K"))

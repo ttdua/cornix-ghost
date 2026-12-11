@@ -1,17 +1,39 @@
 import CoreGraphics
 import Foundation
 
+/// The display modes, in menu order.
 enum DisplayMode: String, CaseIterable {
-    /// The ghost panel: the layer badge on the placeholder canvas.
-    case panel
+    case fullLayout
+    case onlyOffBase
+    case lightShow
+    case lightShowLayers
     /// Heads-up display: just the active layer's name in a small pill, nothing else.
     case hud
 
+    static let fallback: DisplayMode = .lightShowLayers
+
     var title: String {
         switch self {
-        case .panel: return "Panel"
+        case .fullLayout: return "Full Layout"
+        case .onlyOffBase: return "Only Off the Base Layer"
+        case .lightShow: return "Light Show"
+        case .lightShowLayers: return "Light Show + Off-Base Layers"
         case .hud: return "HUD (Layer Name Only)"
         }
+    }
+
+    /// Light Show modes draw the base layer's keys as a faint ghost when `showBaseGhost` is on.
+    var usesBaseGhost: Bool { self == .lightShow || self == .lightShowLayers }
+
+    var next: DisplayMode {
+        let modes = Self.allCases
+        return modes[(modes.firstIndex(of: self)! + 1) % modes.count]
+    }
+
+    /// Reads a stored value: `panel` (earlier builds) becomes Full Layout; a missing or unknown value becomes `fallback`.
+    static func migrated(from stored: String?) -> DisplayMode {
+        if stored == "panel" { return .fullLayout }
+        return stored.flatMap(DisplayMode.init(rawValue:)) ?? fallback
     }
 }
 
@@ -33,6 +55,7 @@ final class Settings: ObservableObject {
         static let hideWhenUnplugged = "hideWhenUnplugged"
         static let lockKeyboardOnQuit = "lockKeyboardOnQuit"
         static let displayMode = "displayMode"
+        static let showBaseGhost = "showBaseGhost"
         static let shortcuts = "shortcuts"
         static let placement = "placement"
         static let hudPlacement = "hudPlacement"
@@ -53,6 +76,8 @@ final class Settings: ObservableObject {
     /// Sends `FE 08` when the app quits while the keyboard is live or may be unlocked. Off: the keyboard stays unlocked for the next launch.
     @Published var lockKeyboardOnQuit: Bool { didSet { defaults.set(lockKeyboardOnQuit, forKey: Key.lockKeyboardOnQuit) } }
     @Published var displayMode: DisplayMode { didSet { defaults.set(displayMode.rawValue, forKey: Key.displayMode) } }
+    /// Light Show modes: draw the base layer's keys as a faint ghost.
+    @Published var showBaseGhost: Bool { didSet { defaults.set(showBaseGhost, forKey: Key.showBaseGhost) } }
     /// Pulses a wave to neighbouring keys on each press.
     @Published var ripples: Bool { didSet { defaults.set(ripples, forKey: Key.ripples) } }
     @Published var keyColorMode: KeyColorMode { didSet { defaults.set(keyColorMode.rawValue, forKey: Key.keyColorMode) } }
@@ -140,7 +165,6 @@ final class Settings: ObservableObject {
             Key.ghostVisible: true,
             Key.hideWhenUnplugged: false,
             Key.lockKeyboardOnQuit: false,
-            Key.displayMode: DisplayMode.panel.rawValue,
             Key.ripples: true,
             Key.keyColorMode: KeyColorMode.layerColors.rawValue,
         ])
@@ -149,10 +173,11 @@ final class Settings: ObservableObject {
         ghostVisible = defaults.bool(forKey: Key.ghostVisible)
         hideWhenUnplugged = defaults.bool(forKey: Key.hideWhenUnplugged)
         lockKeyboardOnQuit = defaults.bool(forKey: Key.lockKeyboardOnQuit)
-        // A stored mode that is no longer offered (the old list had five) falls back to the panel and is saved back.
-        let mode = DisplayMode(rawValue: defaults.string(forKey: Key.displayMode) ?? "") ?? .panel
+        // Migrated on every load and saved back, so a fresh install stores the resolved mode.
+        let mode = DisplayMode.migrated(from: defaults.string(forKey: Key.displayMode))
         displayMode = mode
         defaults.set(mode.rawValue, forKey: Key.displayMode)
+        showBaseGhost = defaults.bool(forKey: Key.showBaseGhost)
         ripples = defaults.bool(forKey: Key.ripples)
         keyColorMode = KeyColorMode(rawValue: defaults.string(forKey: Key.keyColorMode) ?? "") ?? .layerColors
         shortcuts = Self.loadShortcuts(defaults)

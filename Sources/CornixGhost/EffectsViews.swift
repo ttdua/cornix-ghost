@@ -1,17 +1,5 @@
 import SwiftUI
 
-/// The translucent panel the ghost sits on.
-struct GlassPanel: View {
-    let radius: CGFloat
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        shape
-            .fill(Color.black.opacity(0.5))
-            .overlay(shape.strokeBorder(Color.white.opacity(0.2), lineWidth: 1))
-    }
-}
-
 // MARK: - Edit-mode chrome
 
 struct EditChrome: View {

@@ -14,6 +14,8 @@ final class GhostModel: ObservableObject {
     @Published var isEditing = false
     /// Hotkey held: show the ghost at full strength, whatever the mode.
     @Published var isPeeking = false
+    /// The pointer is over the overlay; set by the window layer.
+    @Published var isPointerOver = false
     /// What the keyboard session reports; drives the menu status and Hide When Unplugged.
     @Published var connection: ConnectionState = .notConnected
     /// The keyboard layout; setting it recomputes `keys` and keeps `layerIndex` in range.
@@ -50,6 +52,7 @@ final class GhostModel: ObservableObject {
     private(set) var keyPressStates: [KeyPressState] = []
     /// What the last `.keys` event reported, so the next one only touches the positions that changed.
     private var pressed: Set<MatrixPosition> = []
+    /// Whether any key is held; updated with each press diff, reset with the glow.
 
     /// The free span between the left and right halves, in key units.
     private(set) var centreGapMinX = 0.0

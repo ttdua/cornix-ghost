@@ -8,6 +8,7 @@ struct KeyGlowView: View {
     @ObservedObject var state: KeyPressState
     let model: GhostModel
     let key: KLEKey
+    let resolved: ResolvedKey
     /// The layer a held layer key switches to, if any.
     let tintLayer: Int?
     let style: GlowStyle
@@ -34,13 +35,27 @@ struct KeyGlowView: View {
             let remaining = end - model.glowNow
             if remaining > 0 {
                 TimelineView(KeyGlowSchedule(end: Date().addingTimeInterval(remaining))) { _ in
-                    glow(now: model.glowNow)
-                        .modifier(KeyPlacement(key: key, unit: unit, origin: origin))
+                    content(now: model.glowNow)
                 }
             } else if state.pressed {
                 // Held past the rise: a static full glow, no frames.
-                glow(now: model.glowNow).modifier(KeyPlacement(key: key, unit: unit, origin: origin))
+                content(now: model.glowNow)
             }
+        }
+    }
+
+    /// The pressed key's own cap and legend (independent of the cap layer's level, so a key typed while the
+    /// board is hidden stays readable), then the glow above it. A ripple pulse draws the legend too.
+    private func content(now: TimeInterval) -> some View {
+        ZStack(alignment: .topLeading) {
+            let pulseFraction = state.pulses.map { KeyGlow.pulseFraction($0, now: now) }.max() ?? 0
+            let capOpacity = KeyGlow.capOpacity(press: pressLevel(now: now), pulseFraction: pulseFraction)
+            if capOpacity > 0 {
+                KeyView(key: key, resolved: resolved, unit: unit, origin: origin)
+                    .opacity(capOpacity)
+                    .allowsHitTesting(false)
+            }
+            glow(now: now).modifier(KeyPlacement(key: key, unit: unit, origin: origin))
         }
     }
 

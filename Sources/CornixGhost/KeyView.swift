@@ -93,9 +93,14 @@ struct KeyView: View, Equatable {
         }
     }
 
+    /// The layer whose colour tints the key: a layer key's target, else the shown layer for an own assignment;
+    /// none for a transparent key or a plain base legend.
+    static func tint(for resolved: ResolvedKey) -> Int? {
+        resolved.dimmed ? nil : (resolved.tintLayer ?? resolved.ownLayer)
+    }
+
     var body: some View {
-        let layer = resolved.dimmed ? nil : (resolved.tintLayer ?? resolved.ownLayer)
-        let tint = layer.map(LayerPalette.color(for:))
+        let tint = Self.tint(for: resolved).map(LayerPalette.color(for:))
         let radius = unit * 0.12
         let inset = unit * 0.04
         ZStack {
@@ -136,22 +141,49 @@ struct KeyBoardView: View {
     let unit: CGFloat
     let model: GhostModel
     let glow: GlowStyle
+    let settings: Settings
 
     var body: some View {
         let origin = CGPoint(x: bounds.minX, y: bounds.minY)
         ZStack(alignment: .topLeading) {
-            ForEach(keys.indices, id: \.self) { i in
-                KeyView(key: keys[i], resolved: resolved[i], unit: unit, origin: origin)
-                    .equatable()
-            }
-            // Above every cap, so a lit key's glow is never hidden under a later neighbour.
+            KeyCapLayer(keys: keys, resolved: resolved, unit: unit, origin: origin, settings: settings,
+                        onBase: model.layerIndex == 0,
+                        peeking: model.isPeeking, editing: model.isEditing)
+            // Above every cap and outside their fade: a press draws with no cap beneath and is never hidden by a neighbour.
             ForEach(pressStates.indices, id: \.self) { i in
                 if keys.indices.contains(i), resolved.indices.contains(i) {
-                    KeyGlowView(state: pressStates[i], model: model, key: keys[i], tintLayer: resolved[i].tintLayer,
+                    KeyGlowView(state: pressStates[i], model: model, key: keys[i], resolved: resolved[i], tintLayer: resolved[i].tintLayer,
                                 style: glow, unit: unit, origin: origin)
                 }
             }
         }
         .frame(width: bounds.width * unit, height: bounds.height * unit, alignment: .topLeading)
+    }
+}
+
+/// The caps at the opacity the display mode asks for. Level is 0 or 1; only hover and the Opacity setting scale the
+/// whole overlay.
+private struct KeyCapLayer: View {
+    let keys: [KLEKey]
+    let resolved: [ResolvedKey]
+    let unit: CGFloat
+    let origin: CGPoint
+    @ObservedObject var settings: Settings
+    let onBase: Bool
+    let peeking: Bool
+    let editing: Bool
+
+    var body: some View {
+        let level = DisplayPolicy.capLevel(.init(
+            mode: settings.displayMode, onBase: onBase, peeking: peeking,
+            editing: editing, showBaseGhost: settings.showBaseGhost))
+        ZStack(alignment: .topLeading) {
+            ForEach(keys.indices, id: \.self) { i in
+                KeyView(key: keys[i], resolved: resolved[i], unit: unit, origin: origin)
+                    .equatable()
+            }
+        }
+        .opacity(level)
+        .animation(.easeInOut(duration: DisplayPolicy.fadeDuration), value: level)
     }
 }

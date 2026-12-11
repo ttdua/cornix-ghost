@@ -70,7 +70,6 @@ final class ShortcutActions {
     }
 
     private func nextDisplayMode() {
-        let modes = DisplayMode.allCases
-        settings.displayMode = modes[((modes.firstIndex(of: settings.displayMode) ?? 0) + 1) % modes.count]
+        settings.displayMode = settings.displayMode.next
     }
 }
