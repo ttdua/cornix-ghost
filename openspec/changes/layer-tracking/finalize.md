@@ -2,7 +2,7 @@
 
 **Change**: `layer-tracking`
 **Finalized at**: `2026-12-11 10:16`
-**Outcome**: `pr-updated` (no PR existed yet; see PR comment below, a PR is opened after this push if the user agrees)
+**Outcome**: `pr-updated`
 
 ---
 
@@ -11,7 +11,7 @@
 - **Branch**: `feat/layer-tracking`
 - **Base branch**: `main`
 - **Final state**: `pr-updated`
-- **PR URL**: `N/A` (filled in by the PR step, if any)
+- **PR URL**: `https://github.com/ttdua/cornix-ghost/pull/12`
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## PR comment
 
-- **PR comment status**: `skipped (no PR)`
+- **PR comment status**: `posted`
 
 ---
 
