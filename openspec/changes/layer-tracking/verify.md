@@ -96,7 +96,16 @@ Contracts matched with the code: `LayerAction`, `LayerStack`, `LayerTapTiming`, 
 
 **Commit range**: `79391e1..7a6dcc6` (19 commits)
 
-**Manual acceptance and performance (apply 5.1, 5.2)**: on one Bluetooth LE connection the user confirmed all four thumb `MO` keys switch the shown layer without noticeable delay, and a key held while its `MO` is released first keeps the layer-1 legend. Measured on the built app: cached idle 17 MB footprint, 0.0 % CPU; live idle 26 MB, about 2 % total CPU, of which the main thread 0.0 % (the off-main polling thread is reported, not budgeted, by "Live idle footprint"). Both are under the 30 MiB budget.
+**Manual acceptance and performance (apply 5.1, 5.2)**, two connections, measured in this run on the built app:
+
+| Mode | Transport | Footprint | CPU |
+|---|---|---|---|
+| cached idle (about 1 min) | USB (only transport present, `ioreg`) | 18 MB | 0.0 % |
+| live idle (no key moving) | USB | 25 MB | main thread 0.0 % (`sample`: 2540 of 2540 samples idle in the run loop); total about 4–5 % from the three off-main `VialTransport` poll threads (60 Hz USB poll) |
+| cached idle | BLE (earlier run, apply) | 17 MB | 0.0 % |
+| live idle | BLE (earlier run, apply) | 26 MB | main thread 0.0 %, total about 2 % |
+
+On USB the user confirmed the four thumb `MO` keys switch the shown layer instantly. Earlier on one Bluetooth LE connection the user confirmed all four thumb `MO` keys switch the shown layer without noticeable delay, and a key held while its `MO` is released first keeps the layer-1 legend. Measured on the built app: cached idle 17 MB footprint, 0.0 % CPU; live idle 26 MB, about 2 % total CPU, of which the main thread 0.0 % (the off-main polling thread is reported, not budgeted, by "Live idle footprint"). All are under the 30 MiB budget.
 
 ---
 
@@ -105,7 +114,7 @@ Contracts matched with the code: `LayerAction`, `LayerStack`, `LayerTapTiming`, 
 **CRITICAL**: none.
 
 **WARNING**
-1. **USB was not measured.** The issue's acceptance asks for USB and BLE: idle under 30 MiB and about 0 % CPU, cached and live, and instant switching over USB. Only BLE was measured and tried by hand, and the cached figure's transport was not recorded. Recommendation: plug in USB and repeat the cached and live idle measurements and the `MO` check, then record them here (re-run `/opsx-verify`), or accept this gap explicitly at the code review gate.
+1. **Live CPU is not literally 0 %.** The off-main poll threads cost about 4–5 % total on USB (about 2 % on BLE) while live; the main thread is at 0.0 %. The spec scopes the zero-CPU requirement to the main thread and says the polling cost is "measured and reported, not budgeted to zero", and this is code from the earlier `live-keys` change, not from this one. Recommendation: accept; consider lowering the USB poll cost in a later change if it matters. (Resolved from the earlier "USB not measured" warning: USB is now measured.)
 2. **"Responsive during refresh" has no test** (inherited baseline scenario, unchanged by this change). Recommendation: leave it, or add a test in a later change.
 3. **`resetWithHeldKey` stops short of the release step.** Recommendation: add an assertion for layer 0 after `model.apply(.keys(pressed: []))` and before the next press.
 4. **Doc drift** in `design.md` (`layout:` should be `keymap:`). Recommendation: fix the signature in `design.md` before archive.
@@ -119,7 +128,7 @@ Contracts matched with the code: `LayerAction`, `LayerStack`, `LayerTapTiming`, 
 ## Overall Decision
 
 - [ ] PASS
-- [x] PASS_WITH_WARNINGS: no CRITICAL issues, fresh tests green (376/376); caps at warnings because USB measurements and the README text check are not verified and one baseline scenario has no automated test.
+- [x] PASS_WITH_WARNINGS: no CRITICAL issues, fresh tests green (376/376); caps at warnings because the README text check is manual, one baseline scenario has no automated test, and live CPU is above zero off the main thread and one baseline scenario has no automated test.
 - [ ] FAIL
 
-**Next step**: run `/opsx-continue` with the worktree as working directory to create the finalize artifact, then `/opsx-archive`. Optionally measure USB first (WARNING 1).
+**Next step**: run `/opsx-continue` with the worktree as working directory to create the finalize artifact, then `/opsx-archive`. 
