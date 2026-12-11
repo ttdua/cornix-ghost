@@ -2,8 +2,8 @@
 
 Blocked by: none
 
-- [ ] 1.1 Add `LayerAction` decoding of QMK v6 keycodes (`MO/TG/TO/DF/OSL/LT/TT`, plain-modifier and `OSM` detection), sharing the ranges of `KeycodeLegends`, with tests
-- [ ] 1.2 Test decoding against the real keymap fixture (`(3,4)` is `MO(1)`)
+- [x] 1.1 Add `LayerAction` decoding of QMK v6 keycodes (`MO/TG/TO/DF/OSL/LT/TT`, plain-modifier and `OSM` detection), sharing the ranges of `KeycodeLegends`, with tests
+- [x] 1.2 Test decoding against the real keymap fixture (`(3,4)` is `MO(1)`)
 
 ## 2. LayerTracker state machine
 
