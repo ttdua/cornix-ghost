@@ -99,3 +99,16 @@ Compared: `check-release-tag.sh` and `package-release.sh` match their Contracts 
 **Next step**:
 
 Run `/opsx-continue` in the worktree to create `finalize`; open the PR, then complete 5.2 and 5.3 and append the results here.
+
+---
+
+## Manual results (task 5.2, PR run)
+
+**PR**: https://github.com/ttdua/cornix-ghost/pull/23 — run: https://github.com/ttdua/cornix-ghost/actions/runs/48753250189
+
+- First run failed (`ci-ok` red, correctly): `Build and test` hit two compile errors that already existed on `main` and only show on the `macos-latest` runner (Swift 6.3.3, macOS 26) with warnings as errors:
+  - `Sources/CornixGhost/VialProtocol.swift` (`parseUnlockStatus`): "unable to type-check this expression in reasonable time". Fixed by splitting the closure, behaviour unchanged.
+  - `Tests/CornixGhostTests/GhostModelLiveTests.swift` lines 181 and 194: `try? #require(...)` reported as redundant. Fixed by dropping the macro.
+- Final run: `Build and test` pass (42 s), `Detect changes`, `Lint workflows`, `Lint and test scripts` pass, `ci-ok` pass. Local: 449 tests pass with `-warnings-as-errors` after merging `main`.
+- Scenarios now confirmed on GitHub: code change runs build and tests, warning fails the build (the real compile errors failed the job), a job fails → `ci-ok` fails, all jobs pass → `ci-ok` passes, workflows lint clean, release script tests run in CI.
+- Still open: docs-only skip check, superseded-run cancel, `ci-ok` as required check (needs repo settings), and all of 5.3.
