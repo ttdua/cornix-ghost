@@ -109,3 +109,74 @@ import Testing
         }
     }
 }
+
+@Suite struct VialClientLiveTests {
+    private func padded(_ bytes: [UInt8], fill: UInt8 = 0) -> [UInt8] { bytes + [UInt8](repeating: fill, count: 32 - bytes.count) }
+
+    private func device(_ script: FakeVialDevice.LiveScript) throws -> FakeVialDevice {
+        let device = try FakeVialDevice.cornix()
+        device.setLive(script)
+        return device
+    }
+
+    @Test func unlockStatusReadsKeys() async throws {
+        let device = try device(.init(status: padded([0, 0, 1, 1, 1, 2], fill: 0xFF)))
+        let status = try await VialClient(device: device).unlockStatus()
+        #expect(status == .init(unlocked: false, inProgress: false, keys: [.init(row: 1, col: 1), .init(row: 1, col: 2)]))
+        #expect(device.sent == [VialProtocol.unlockStatusCommand()])
+    }
+
+    @Test func startUnlockSendsFE06() async throws {
+        let device = try device(.init(status: []))
+        try await VialClient(device: device).startUnlock()
+        #expect(device.sent == [VialProtocol.unlockStartCommand()])
+    }
+
+    @Test func pollUnlockConsumesQueueThenRepeatsLast() async throws {
+        let device = try device(.init(status: [], polls: [padded([0, 1, 6]), padded([0, 1, 5])]))
+        let client = VialClient(device: device)
+        #expect(try await client.pollUnlock().remaining == 6)
+        #expect(try await client.pollUnlock().remaining == 5)
+        #expect(try await client.pollUnlock().remaining == 5)
+    }
+
+    @Test func lockSendsFE08() async throws {
+        let device = try device(.init(status: []))
+        try await VialClient(device: device).lock()
+        #expect(device.sent == [VialProtocol.lockCommand()])
+    }
+
+    @Test func matrixStateDecodes() async throws {
+        let device = try device(.init(status: [], matrices: [padded([0x02, 0x03, 0x00, 0x06])]))
+        let pressed = try await VialClient(device: device).matrixState(rows: 8, cols: 7)
+        #expect(pressed == [.init(row: 1, col: 1), .init(row: 1, col: 2)])
+    }
+
+    @Test func matrixReplyWithoutEchoTimesOut() async throws {
+        let device = try device(.init(status: [], matrices: [padded([0x11, 0x0A])]))
+        await #expect(throws: VialTransportError.timeout) {
+            _ = try await VialClient(device: device, timeout: .milliseconds(100)).matrixState(rows: 8, cols: 7)
+        }
+    }
+
+    @Test func liveRunSendsOnlyLiveCommands() async throws {
+        let device = try device(.init(status: padded([1, 0]), polls: [padded([1, 0, 0])], matrices: [padded([0x02, 0x03])]))
+        let client = VialClient(device: device)
+        _ = try await client.unlockStatus()
+        try await client.startUnlock()
+        _ = try await client.pollUnlock()
+        _ = try await client.matrixState(rows: 8, cols: 7)
+        try await client.lock()
+        for report in device.sent {
+            #expect((report[0] == 0xFE && (0x05...0x08).contains(report[1])) || (report[0] == 0x02 && report[1] == 0x03))
+        }
+        #expect(device.sent.count == 5)
+    }
+
+    @Test func replyDelayHoldsReply() async throws {
+        let device = try device(.init(status: padded([1, 0]), replyDelay: .milliseconds(80)))
+        let start = ContinuousClock.now
+        _ = try await VialClient(device: device).unlockStatus()
+        #expect(ContinuousClock.now - start >= .milliseconds(70))
+    }
+}

@@ -103,3 +103,59 @@ import Testing
         #expect(throws: VialProtocol.Failure.self) { try VialProtocol.decompress([]) }
     }
 }
+
+@Suite struct VialLiveProtocolTests {
+    private func padded(_ bytes: [UInt8]) -> [UInt8] { bytes + [UInt8](repeating: 0, count: 32 - bytes.count) }
+
+    @Test func liveCommandEncoding() {
+        #expect(VialProtocol.unlockStatusCommand() == padded([0xFE, 0x05]))
+        #expect(VialProtocol.unlockStartCommand() == padded([0xFE, 0x06]))
+        #expect(VialProtocol.unlockPollCommand() == padded([0xFE, 0x07]))
+        #expect(VialProtocol.lockCommand() == padded([0xFE, 0x08]))
+        #expect(VialProtocol.matrixCommand() == padded([0x02, 0x03]))
+    }
+
+    @Test func unlockStatusWithEmptySlots() throws {
+        let status = try VialProtocol.parseUnlockStatus(padded([0x00, 0x00, 0x01, 0x01, 0x01, 0x02]) .enumerated().map { $0.offset >= 6 ? 0xFF : $0.element })
+        #expect(status == .init(unlocked: false, inProgress: false, keys: [.init(row: 1, col: 1), .init(row: 1, col: 2)]))
+    }
+
+    @Test func unlockStatusSkipsPairsWithEitherByteFF() throws {
+        let reply = padded([0x01, 0x01, 0x00, 0xFF, 0xFF, 0x03, 0x02, 0x04])
+        let status = try VialProtocol.parseUnlockStatus(reply.enumerated().map { $0.offset >= 8 ? 0xFF : $0.element })
+        #expect(status.keys == [.init(row: 2, col: 4)])
+        #expect(status.unlocked && status.inProgress)
+    }
+
+    @Test func unlockFlagsTrueOnlyForOne() throws {
+        let status = try VialProtocol.parseUnlockStatus([0x02, 0x7F])
+        #expect(!status.unlocked && !status.inProgress)
+        #expect(throws: VialProtocol.Failure.shortReply) { try VialProtocol.parseUnlockStatus([0x01]) }
+        #expect(throws: VialProtocol.Failure.shortReply) { try VialProtocol.parseUnlockStatus([]) }
+    }
+
+    @Test func unlockPollParses() throws {
+        #expect(try VialProtocol.parseUnlockPoll(padded([0x00, 0x01, 0x06])) == .init(unlocked: false, inProgress: true, remaining: 6))
+        #expect(try VialProtocol.parseUnlockPoll([0x01, 0x00, 0x00]).unlocked)
+        #expect(throws: VialProtocol.Failure.shortReply) { try VialProtocol.parseUnlockPoll([0x00, 0x01]) }
+    }
+
+    @Test func cornixMatrix() throws {
+        let pressed = try VialProtocol.decodeMatrix(padded([0x02, 0x03, 0x00, 0x06]), rows: 8, cols: 7)
+        #expect(pressed == [.init(row: 1, col: 1), .init(row: 1, col: 2)])
+    }
+
+    @Test func wideMatrixUsesLastByteForLowColumns() throws {
+        // cols 10: 2 bytes per row; cols 0-7 in the second byte, 8-9 in the first.
+        let pressed = try VialProtocol.decodeMatrix(padded([0x02, 0x03, 0x02, 0x01]), rows: 2, cols: 10)
+        #expect(pressed == [.init(row: 0, col: 0), .init(row: 0, col: 9)])
+    }
+
+    @Test func allZeroMatrixIsEmpty() throws {
+        #expect(try VialProtocol.decodeMatrix(padded([0x02, 0x03]), rows: 8, cols: 7).isEmpty)
+    }
+
+    @Test func truncatedMatrixThrows() {
+        #expect(throws: VialProtocol.Failure.shortReply) { try VialProtocol.decodeMatrix([0x02, 0x03, 0x00], rows: 8, cols: 7) }
+    }
+}

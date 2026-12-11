@@ -1,7 +1,8 @@
 import Foundation
 
 /// Reads a Vial keyboard's identity and layout over a `VialDevice`.
-/// Sends only read commands (`FE 00`, `FE 01`, `FE 02`, `11`, `12`); any failed step throws, no partial layout.
+/// Sends read commands (`FE 00`, `FE 01`, `FE 02`, `11`, `12`), the unlock handshake (`FE 05`-`FE 07`), lock (`FE 08`)
+/// and matrix reads (`02 03`); never writes the keymap. Any failed step throws, no partial layout.
 struct VialClient: Sendable {
     enum Failure: Error, Equatable {
         case definitionTooLarge
@@ -34,6 +35,29 @@ struct VialClient: Sendable {
         guard layers > 0 else { throw Failure.badLayerCount }
         let keymap = try await readKeymap(size: try Self.keymapSize(layers: layers, rows: rows, cols: cols))
         return try VialLayout.decode(definition: definition, keymap: keymap, uid: uid)
+    }
+
+    // MARK: Live keys
+
+    func unlockStatus() async throws -> VialProtocol.UnlockStatus {
+        try VialProtocol.parseUnlockStatus(try await exchange(VialProtocol.unlockStatusCommand()))
+    }
+
+    /// Starts the unlock countdown; the keyboard replies with no useful payload.
+    func startUnlock() async throws {
+        _ = try await exchange(VialProtocol.unlockStartCommand())
+    }
+
+    func pollUnlock() async throws -> VialProtocol.UnlockPoll {
+        try VialProtocol.parseUnlockPoll(try await exchange(VialProtocol.unlockPollCommand()))
+    }
+
+    func lock() async throws {
+        _ = try await exchange(VialProtocol.lockCommand())
+    }
+
+    func matrixState(rows: Int, cols: Int) async throws -> Set<MatrixPosition> {
+        try VialProtocol.decodeMatrix(try await exchange(VialProtocol.matrixCommand()), rows: rows, cols: cols)
     }
 
     private func readDefinition() async throws -> Data {

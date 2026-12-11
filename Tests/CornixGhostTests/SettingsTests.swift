@@ -17,6 +17,18 @@ import Testing
         }
     }
 
+    /// Fresh settings list Unlock… with no shortcut; a saved set from before the action existed gets none either.
+    @Test func unlockHotkeyHasNoShortcutOnFreshOrOldSettings() throws {
+        try withDefaults { defaults in
+            let fresh = Settings(defaults: defaults)
+            #expect(fresh.shortcuts[.unlockLive] == nil)
+            #expect(fresh.shortcuts[.toggleGhost] != nil)
+            let old: [String: Shortcut?] = ["toggleGhost": .hyper(5, "G")]
+            defaults.set(try JSONEncoder().encode(old), forKey: "shortcuts")
+            #expect(Settings(defaults: defaults).shortcuts[.unlockLive] == nil)
+        }
+    }
+
     @Test func hideWhenUnpluggedPersists() throws {
         try withDefaults { defaults in
             Settings(defaults: defaults).hideWhenUnplugged = true

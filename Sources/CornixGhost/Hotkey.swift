@@ -78,6 +78,7 @@ enum HotkeyAction: String, CaseIterable, Codable {
     case toggleGhost, editPosition, snapToPointer, opacityUp, opacityDown, sizeUp, sizeDown, nextDisplayMode
     // Appended last so the hotkey IDs of the cases above stay the same.
     case nextLayer, previousLayer, baseLayer
+    case unlockLive
 
     var title: String {
         switch self {
@@ -92,6 +93,7 @@ enum HotkeyAction: String, CaseIterable, Codable {
         case .nextLayer: return "Next layer"
         case .previousLayer: return "Previous layer"
         case .baseLayer: return "Base layer (layer 0)"
+        case .unlockLive: return "Unlock…"
         }
     }
 
@@ -105,6 +107,7 @@ enum HotkeyAction: String, CaseIterable, Codable {
         case .nextDisplayMode: return "Panel or HUD"
         case .nextLayer, .previousLayer: return "Steps through the cached layout's layers, wrapping around"
         case .baseLayer: return "Back to the first layer"
+        case .unlockLive: return "Starts live keys; hold the keys the prompt shows"
         }
     }
 
@@ -121,6 +124,7 @@ enum HotkeyAction: String, CaseIterable, Codable {
         case .nextLayer: return .hyper(kVK_ANSI_L, "L")
         case .previousLayer: return .hyper(kVK_ANSI_K, "K")
         case .baseLayer: return .hyper(kVK_ANSI_0, "0")
+        case .unlockLive: return nil
         }
     }
 

@@ -26,6 +26,15 @@ enum GhostVisibility {
         }
     }
 
+    /// The Live keys menu item. Unlock… is offered only while connected, known locked (no lock owed) and not paused.
+    static func liveMenuTitle(mode: LiveMode, connection: ConnectionState, lockPending: Bool = false) -> (title: String, enabled: Bool) {
+        switch mode {
+        case .live: ("Live keys: on", false)
+        case .cached where reloadEnabled(connection) && !lockPending: ("Live keys: off — Unlock…", true)
+        case .cached, .unlocking: ("Live keys: off", false)
+        }
+    }
+
     static func statusText(_ connection: ConnectionState) -> String {
         switch connection {
         case .usb: "Keyboard: USB"

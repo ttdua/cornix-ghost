@@ -185,3 +185,19 @@ import Testing
         #expect(try await gate.run(timeout: .seconds(5), send: { gate.deliver([7]) }) == [7])
     }
 }
+
+@Suite struct VialReplyMatchTests {
+    private func padded(_ bytes: [UInt8]) -> [UInt8] { bytes + [UInt8](repeating: 0, count: 32 - bytes.count) }
+
+    @Test func matrixRequestAcceptsOnlyItsEcho() {
+        let request = VialProtocol.matrixCommand()
+        #expect(VialReplyMatch.isReply(padded([0x02, 0x03, 0x00, 0x06]), to: request))
+        #expect(!VialReplyMatch.isReply(padded([0x11, 0x0A]), to: request))
+        #expect(!VialReplyMatch.isReply(padded([0x02, 0x04]), to: request))
+        #expect(!VialReplyMatch.isReply([0x02], to: request))
+    }
+
+    @Test func vialRepliesStillAcceptAnyReport() {
+        #expect(VialReplyMatch.isReply(padded([0x01, 0x00, 0x03]), to: VialProtocol.unlockPollCommand()))
+    }
+}

@@ -10,7 +10,7 @@ final class FakeDeviceSource: VialDeviceSource, @unchecked Sendable {
     private var handler: ((VialTransportEvent) -> Void)?
     private var opens = 0
     private var closes = 0
-    private var closeWaiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+    private var closeSnapshots: [[[UInt8]]] = []
 
     init(makeDevice: @escaping () throws -> FakeVialDevice = { try FakeVialDevice.cornix() }) {
         self.makeDevice = makeDevice
@@ -44,26 +44,24 @@ final class FakeDeviceSource: VialDeviceSource, @unchecked Sendable {
         return device
     }
 
+    /// For each `close()`, every report sent to the devices opened so far at that moment.
+    var sentAtClose: [[[UInt8]]] { lock.withLock { closeSnapshots } }
+
     func close() {
-        let ready = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
+        lock.withLock {
             closes += 1
-            let due = closeWaiters.filter { $0.count <= closes }.map(\.continuation)
-            closeWaiters.removeAll { $0.count <= closes }
-            return due
+            closeSnapshots.append(devices.flatMap(\.sent))
         }
-        for continuation in ready { continuation.resume() }
     }
 
-    /// Returns once `close()` has been called at least `count` times.
-    func waitForClose(count: Int) async {
-        await withCheckedContinuation { continuation in
-            let ready = lock.withLock { () -> Bool in
-                if closes >= count { return true }
-                closeWaiters.append((count, continuation))
-                return false
-            }
-            if ready { continuation.resume() }
+    /// Returns true once `close()` has been called at least `count` times; false after `timeout`.
+    func waitForClose(count: Int, timeout: Duration = .seconds(3)) async -> Bool {
+        let deadline = ContinuousClock.now + timeout
+        while ContinuousClock.now < deadline {
+            if lock.withLock({ closes >= count }) { return true }
+            try? await Task.sleep(for: .milliseconds(5))
         }
+        return lock.withLock { closes >= count }
     }
 
     func plug(id: String = "1", product: String = "Cornix LP", transport: ConnectionKind = .usb) {

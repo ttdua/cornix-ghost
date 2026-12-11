@@ -75,7 +75,7 @@ The app SHALL provide edit mode, nine-anchor placement, per-screen choice with f
 - **THEN** next layer, previous layer and base layer appear in both
 
 ### Requirement: No ZSA-specific code
-`Sources/` SHALL contain no Oryx, Keymapp, Voyager, ZSA, Navigator or trackball code or text, except one comment crediting Voyager Ghost. The app MUST NOT link sqlite or check for updates, and MUST NOT communicate with a keyboard other than the read-only Vial raw HID exchange of the `vial-protocol` capability.
+`Sources/` SHALL contain no Oryx, Keymapp, Voyager, ZSA, Navigator or trackball code or text, except one comment crediting Voyager Ghost. The app MUST NOT link sqlite or check for updates, and MUST NOT communicate with a keyboard other than the Vial raw HID exchange of the `vial-protocol` capability (reads, unlock, lock and matrix state; never keymap writes).
 
 #### Scenario: Source grep
 - **WHEN** `rg -i 'oryx|keymapp|voyager|zsa|navigator|trackball' Sources/` is run
@@ -108,14 +108,14 @@ The repo SHALL have an MIT `LICENSE` with the copyright lines of Tomas Bulva fir
 - **THEN** it describes Cornix Ghost, links Voyager Ghost as the origin and gives build and run steps
 
 ### Requirement: Keyboard-dependent features deferred
-Idle dimming (it needs key activity), hold-action and LED-color toggles, live keys, unlock and polling SHALL NOT be present in this change. Only the connection status, layout date, Reload Layout, Pause / Resume and Hide When Unplugged items of the `keyboard-session` capability are allowed in the menu.
+Idle dimming (it needs key activity), hold-action and LED-color toggles SHALL NOT be present. Only the connection status, layout date, Reload Layout, Pause / Resume, Hide When Unplugged and Live keys items of the `keyboard-session` and `live-keys` capabilities are allowed in the menu.
 
 #### Scenario: No device UI
 - **WHEN** the menu is opened
-- **THEN** it has no unlock, idle-dimming, hold-action or LED-color items, and its keyboard items are exactly status, layout date, Reload Layout, Pause / Resume and Hide When Unplugged
+- **THEN** it has no idle-dimming, hold-action or LED-color items, and its keyboard items are exactly status, layout date, Reload Layout, Pause / Resume, Hide When Unplugged and Live keys
 
 ### Requirement: Idle performance budget
-With the ghost idle, with or without a cached layout shown, the app SHALL use under 30 MiB physical footprint and about 0 % CPU, and MUST run no timer, polling or animation while nothing changes.
+With the ghost idle, with or without a cached layout shown, the app SHALL use under 30 MiB physical footprint and about 0 % CPU, and MUST run no timer, polling or animation while nothing changes. Live mode with no key moving counts as idle for the main thread: it MUST stay at about 0 % CPU and publish nothing; the cost of the off-main polling thread is measured and reported, not budgeted to zero.
 
 #### Scenario: No timers or animation when idle
 - **WHEN** the ghost is idle and nothing changes
@@ -124,6 +124,10 @@ With the ghost idle, with or without a cached layout shown, the app SHALL use un
 #### Scenario: Idle footprint
 - **WHEN** the built app idles for a minute with the ghost visible
 - **THEN** `footprint <pid>` reports under 30 MiB and CPU is about 0 %
+
+#### Scenario: Live idle footprint
+- **WHEN** the app is live with no key moving for a minute
+- **THEN** `footprint <pid>` reports under 30 MiB and the main thread is about 0 % CPU
 
 ### Requirement: Paused badge
 While the connection state is paused (for Entropy or manually) the overlay SHALL show a small text badge under the layer name, reading "Paused — Entropy is open" or "Paused" to match the state. It MUST NOT be shown in any other state, and drawing it MUST NOT start a timer or animation.

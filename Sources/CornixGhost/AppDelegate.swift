@@ -19,7 +19,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var overlay: OverlayController!
     private var statusItem: NSStatusItem!
     private let hotkey = HotkeyManager()
-    private var hotkeyDownAt: Date?
+    private lazy var shortcutActions = ShortcutActions(
+        model: model, settings: settings,
+        snapToPointer: { [weak self] in self?.overlay.snapToPointer() },
+        beginUnlock: { [weak self] in self?.session?.beginUnlock() })
+    private let unlockPrompt = UnlockPromptState()
+    private var unlockPromptController: UnlockPromptController?
+    private var suspension: SuspensionObserver?
     private lazy var shortcutsWindow = ShortcutsWindowController(
         settings: settings,
         pause: { [weak self] paused in
@@ -39,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         overlay = OverlayController(model: model, settings: settings)
         startSession()
+        startLiveUI()
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let menu = NSMenu()
@@ -47,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu = menu
         statusItem.button?.image = IconRenderer.menuBarImage()
 
-        hotkey.onAction = { [weak self] action, pressed in self?.perform(action, pressed: pressed) }
+        hotkey.onAction = { [weak self] action, pressed in self?.shortcutActions.perform(action, pressed: pressed) }
         settings.$shortcuts
             .sink { [weak self] shortcuts in self?.hotkey.register(shortcuts) }
             .store(in: &bag)
@@ -55,74 +62,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// The session shows the last used layout first, then follows the keyboard. All HID work stays off the main thread.
     private func startSession() {
-        let session = KeyboardSession(devices: transport, cache: .standard, entropy: WorkspaceEntropyWatcher()) { [model] update in
+        let session = KeyboardSession(devices: transport, cache: .standard, entropy: WorkspaceEntropyWatcher()) {
+            [model, unlockPrompt] update in
             switch update {
             case .state(let state): model.connection = state
             case .layout(let layout): model.layout = layout
+            case .live(let event):
+                model.apply(event)
+                unlockPrompt.apply(event)
+            case .lockPending(let pending): model.lockPending = pending
             }
         }
         self.session = session
         session.start()
     }
 
+    /// The unlock prompt and the polling suspension reasons (hidden, asleep, screen locked).
+    private func startLiveUI() {
+        unlockPromptController = UnlockPromptController(
+            state: unlockPrompt, layout: { [model] in model.layout },
+            cancel: { [weak self] in self?.session?.cancelUnlock() })
+        suspension = SuspensionObserver(settings: settings, model: model) { [weak self] reason, on in
+            self?.session?.setSuspended(reason, on)
+        }
+    }
+
+    /// Locks the keyboard when live mode may have left it unlocked; blocks at most 300 ms, the process exits next.
     func applicationWillTerminate(_ notification: Notification) {
-        session?.stop()
+        session?.stopAndLock(timeout: .milliseconds(300))
     }
 
     // MARK: Shortcuts
 
-    private func perform(_ action: HotkeyAction, pressed: Bool) {
-        if action == .toggleGhost {
-            if pressed { hotkeyPressed() } else { hotkeyReleased() }
-            return
-        }
-        guard pressed else { return }
-        Log.debug("Shortcut: \(action.rawValue)")
-        switch action {
-        case .toggleGhost: break
-        case .editPosition: model.isEditing.toggle()
-        case .snapToPointer: overlay.snapToPointer()
-        case .opacityUp: stepOpacity(by: 0.1)
-        case .opacityDown: stepOpacity(by: -0.1)
-        case .sizeUp: stepScale(by: 0.1)
-        case .sizeDown: stepScale(by: -0.1)
-        case .nextDisplayMode:
-            let modes = DisplayMode.allCases
-            let next = modes[((modes.firstIndex(of: settings.displayMode) ?? 0) + 1) % modes.count]
-            settings.displayMode = next
-        case .nextLayer: model.step(by: 1)
-        case .previousLayer: model.step(by: -1)
-        case .baseLayer: model.resetLayer()
-        }
-    }
-
-    private func stepOpacity(by step: Double) {
-        settings.opacity = (min(max(settings.opacity + step, 0.1), 1.0) * 20).rounded() / 20
-    }
-
-    private func stepScale(by step: Double) {
-        let range = OverlayController.scaleRange
-        settings.scale = (min(max(settings.scale + step, range.lowerBound), range.upperBound) * 20).rounded() / 20
-    }
-
     private func shortcutLabel(_ action: HotkeyAction) -> String {
         settings.shortcuts[action].map { "  (\($0.title))" } ?? ""
-    }
-
-    // MARK: Show/hide shortcut: tap toggles the ghost, hold peeks at it
-
-    private func hotkeyPressed() {
-        guard hotkeyDownAt == nil else { return } // ignore auto-repeat
-        hotkeyDownAt = Date()
-        model.isPeeking = true
-    }
-
-    private func hotkeyReleased() {
-        let held = Date().timeIntervalSince(hotkeyDownAt ?? Date())
-        hotkeyDownAt = nil
-        model.isPeeking = false
-        if held < 0.35 { settings.ghostVisible.toggle() }
-        Log.debug(String(format: "Hotkey held %.2fs, ghost visible: %@", held, settings.ghostVisible ? "yes" : "no"))
     }
 
     // MARK: Menu
@@ -131,15 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.removeAllItems()
 
         // Keyboard
-        menu.addItem(info(GhostVisibility.statusText(model.connection)))
-        if let uid = model.layout?.uid, let date = LayoutCache.standard.date(uid: uid) {
-            menu.addItem(info(LayoutDateFormatter.text(for: date)))
-        }
-        let reload = item("Reload Layout", #selector(reloadLayout))
-        reload.isEnabled = GhostVisibility.reloadEnabled(model.connection)
-        menu.addItem(reload)
-        menu.addItem(item(isManuallyPaused ? "Resume" : "Pause", #selector(togglePause)))
-        menu.addItem(item("Hide When Unplugged", #selector(toggleHideWhenUnplugged), on: settings.hideWhenUnplugged))
+        for entry in KeyboardMenu.items(keyboardMenuInput()) { menu.addItem(menuItem(entry)) }
         menu.addItem(.separator())
 
         // Ghost
@@ -163,6 +128,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(item("Launch at Login", #selector(toggleLoginItem), on: SMAppService.mainApp.status == .enabled))
         }
         menu.addItem(item("Quit Cornix Ghost", #selector(quit), key: "q"))
+    }
+
+    private func keyboardMenuInput() -> KeyboardMenu.Input {
+        KeyboardMenu.Input(
+            connection: model.connection,
+            layoutDate: model.layout.flatMap { LayoutCache.standard.date(uid: $0.uid) },
+            isManuallyPaused: isManuallyPaused, hideWhenUnplugged: settings.hideWhenUnplugged,
+            liveMode: model.liveMode, lockPending: model.lockPending)
+    }
+
+    private func menuItem(_ entry: KeyboardMenu.Item) -> NSMenuItem {
+        guard let action = entry.action else { return info(entry.title) }
+        let selector: Selector
+        switch action {
+        case .reload: selector = #selector(reloadLayout)
+        case .togglePause: selector = #selector(togglePause)
+        case .toggleHideWhenUnplugged: selector = #selector(toggleHideWhenUnplugged)
+        case .unlockLive: selector = #selector(unlockLive)
+        }
+        let menuItem = item(entry.title + (action == .unlockLive ? shortcutLabel(.unlockLive) : ""), selector, on: entry.isOn)
+        menuItem.isEnabled = entry.isEnabled
+        return menuItem
     }
 
     private func displayMenu() -> NSMenuItem {
@@ -267,6 +254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         session?.setPaused(isManuallyPaused)
     }
     @objc private func toggleHideWhenUnplugged() { settings.hideWhenUnplugged.toggle() }
+    @objc private func unlockLive() { session?.beginUnlock() }
     @objc private func toggleEditing() { model.isEditing.toggle() }
     @objc private func resetPosition() { overlay.resetPosition() }
     @objc private func setScreen(_ sender: NSMenuItem) { overlay.setScreen(id: sender.representedObject as? String) }
