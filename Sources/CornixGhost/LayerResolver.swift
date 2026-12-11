@@ -13,6 +13,8 @@ struct ResolvedKey: Equatable {
     var isFallback: Bool
     /// Profile dot of a Bluetooth key, independent of the layer tint.
     var badge: ProfileDot?
+    /// The key resets the keyboard or its pairings; drawn with a red outline.
+    var isDestructive = false
 
     /// The text of a text face; empty for an icon.
     var text: String {
@@ -37,7 +39,8 @@ enum LayerResolver {
             return ResolvedKey(face: legend.face, caption: caption, dimmed: index != layer,
                                tintLayer: legend.targetLayer,
                                ownLayer: index == layer && layer > 0 ? layer : nil,
-                               isFallback: legend.isFallback, badge: legend.badge)
+                               isFallback: legend.isFallback, badge: legend.badge,
+                               isDestructive: legend.isDestructive)
         }
         return empty
     }
