@@ -33,6 +33,9 @@ import Testing
         #expect(legend(0x0235).text == "~")
         #expect(legend(0x0231).text == "|")
         #expect(legend(0x122D).text == "_")
+        for code: UInt16 in [0x021E, 0x021F, 0x0235, 0x0231, 0x122D] {
+            #expect(legend(code).caption == nil)
+        }
     }
 
     @Test func shiftWithOtherModifierOrNoShiftedForm() {
