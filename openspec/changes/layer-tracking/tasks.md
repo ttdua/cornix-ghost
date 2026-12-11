@@ -36,5 +36,5 @@ Blocked by: 3
 
 Blocked by: 4
 
-- [ ] 5.1 Run the final performance check (idle under 30 MiB and ~0 % CPU, cached and live, USB and BLE) and record results for verify
-- [ ] 5.2 By hand on the Cornix: the four thumb `MO` keys switch the shown layer instantly over USB and without noticeable delay over BLE
+- [x] 5.1 Run the final performance check (idle under 30 MiB and ~0 % CPU, cached and live, USB and BLE) and record results for verify
+- [x] 5.2 By hand on the Cornix: the four thumb `MO` keys switch the shown layer instantly over USB and without noticeable delay over BLE
