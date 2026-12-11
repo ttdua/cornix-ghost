@@ -34,6 +34,12 @@ enum KeyGlow {
         return level * pow(remaining, 1.6)
     }
 
+    /// Opacity of a key's own cap and legend while its press glow is `press`: 1 from the press level
+    /// at which a held key starts (0.55), then fading to 0 with the release fade.
+    static func capOpacity(press: Double) -> Double {
+        min(1, max(press, 0) / 0.55)
+    }
+
     /// Whether a key `distance` units from the press is within `reach`. Tolerates floating error from rotated
     /// key centres, so a key exactly `reach` away is included.
     static func isInReach(distance: Double) -> Bool {

@@ -152,7 +152,7 @@ struct KeyBoardView: View {
             // Above every cap and outside their fade: a press draws with no cap beneath and is never hidden by a neighbour.
             ForEach(pressStates.indices, id: \.self) { i in
                 if keys.indices.contains(i), resolved.indices.contains(i) {
-                    KeyGlowView(state: pressStates[i], model: model, key: keys[i], tintLayer: resolved[i].tintLayer,
+                    KeyGlowView(state: pressStates[i], model: model, key: keys[i], resolved: resolved[i], tintLayer: resolved[i].tintLayer,
                                 style: glow, unit: unit, origin: origin)
                 }
             }
