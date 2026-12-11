@@ -17,7 +17,7 @@
 |---|---|---|---|
 | `MenuLayout` | new | `enum MenuLayout { struct Entry { let title: String; let purpose: String; let kind: Kind }; enum Kind { case item(id: String), submenu(children: [Entry]), separator }; static func topLevel(hasLayout: Bool) -> [Entry] }` | no |
 | `MenuLayout.connectOnceLine` | new | `static let connectOnceLine = "Connect the keyboard once to load its layout"` | no |
-| `AppInfo.releasesURL` | new | `static let releasesURL: URL` = `https://github.com/ttdua/cornix-ghost/releases` | no |
+| `AppInfo.releasesURL` | new | `static let releasesURL: URL` = `https://github.com/ttdua/cornix-ghost/releases`; `AppInfo` moved to `Sources/CornixGhost/AppInfo.swift` | no |
 | `AppInfo.licenceNotices` | new | `static let licenceNotices: [String]` (Voyager Ghost MIT Tomas Bulva, Cornix Ghost MIT ttdua) | no |
 | `Settings.hasSeenWelcome` | new | `@Published var hasSeenWelcome: Bool` persisted under key `hasSeenWelcome`, default `false` | no |
 | `CardWindow` | new | `final class CardWindow: NSPanel` borderless, `isOpaque = false`, `backgroundColor = .clear`, `canBecomeKey = true`, Esc closes | no |

@@ -31,10 +31,10 @@ enum KeyboardMenu {
         if let date = input.layoutDate {
             items.append(Item(title: LayoutDateFormatter.text(for: date), isEnabled: false))
         }
-        items.append(Item(title: "Reload Layout", isEnabled: GhostVisibility.reloadEnabled(input.connection), action: .reload))
+        items.append(Item(title: MenuTitles.reloadLayout, isEnabled: GhostVisibility.reloadEnabled(input.connection), action: .reload))
         items.append(Item(title: input.isManuallyPaused ? "Resume" : "Pause", action: .togglePause))
-        items.append(Item(title: "Hide When Unplugged", isOn: input.hideWhenUnplugged, action: .toggleHideWhenUnplugged))
-        items.append(Item(title: "Lock Keyboard on Quit", isOn: input.lockKeyboardOnQuit, action: .toggleLockOnQuit))
+        items.append(Item(title: MenuTitles.hideWhenUnplugged, isOn: input.hideWhenUnplugged, action: .toggleHideWhenUnplugged))
+        items.append(Item(title: MenuTitles.lockKeyboardOnQuit, isOn: input.lockKeyboardOnQuit, action: .toggleLockOnQuit))
         let live = GhostVisibility.liveMenuTitle(mode: input.liveMode, connection: input.connection,
                                                  lockPending: input.lockPending)
         items.append(Item(title: live.title, isEnabled: live.enabled, action: .unlockLive))

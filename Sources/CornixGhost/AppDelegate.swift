@@ -2,17 +2,6 @@ import AppKit
 import Combine
 import ServiceManagement
 
-enum AppInfo {
-    static let name = "Cornix Ghost"
-    static let bundleID = "dev.ttdua.cornix-ghost"
-    /// Folder name under ~/Library/Application Support.
-    static let supportDirectoryName = "CornixGhost"
-    static let projectURL = URL(string: "https://github.com/ttdua/cornix-ghost")!
-    static var version: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
-    }
-}
-
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let settings = Settings.shared
