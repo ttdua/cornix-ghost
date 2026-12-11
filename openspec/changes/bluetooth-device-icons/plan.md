@@ -54,8 +54,8 @@ Files: `Sources/CornixGhost/KeycodeLegends.swift`, `KeycodeTables.swift`, `Layer
 Files: `Sources/CornixGhost/Icon.swift`, `KeyView.swift`, `Package.swift` not touched; a render helper test file `Tests/CornixGhostTests/KeyRenderTests.swift` (new).
 
 - [ ] **Step 1:** Add `BluetoothGlyph: Shape` (rune: vertical stem, two diagonal arms each side, in unit space like `GhostShape`).
-- [ ] **Step 2:** In `KeyView.face`, for `.bluetooth` draw the glyph stroked white at `0.28 * unit`, with a `Circle` overlay top-right (about 0.4 of the glyph, dark ring) filled by a fixed colour from `resolved.badge`, inside the dimming `.opacity` group so a fall-through key dims the dot too; other icons keep `Image(systemName:)`.
-- [ ] **Step 3:** Add `KeyRenderTests` with an `ImageRenderer` helper behind `CORNIX_DUMP_KEYS=1` (like `dumpLegendTable`) that writes PNGs of the fixture keys at scales 0.6 and 1.0 (layer 3 for BT0–2, a layer with `Btn3`, layer 0 for `Power`) to a temp folder; view the PNGs; fix legibility and wrapping.
+- [ ] **Step 2:** In `KeyView.face`, for `.bluetooth` draw the glyph stroked white at `0.34 * unit` tall (floor 11 pt), with a `Circle` overlay top-right (0.55 of the glyph height, dark ring, offset into the cap corner) filled by a fixed colour from `resolved.badge`, inside the dimming `.opacity` group so a fall-through key dims the dot too; other icons keep `Image(systemName:)`.
+- [ ] **Step 3:** Add `KeyRenderTests` with an `ImageRenderer` helper behind `CORNIX_DUMP_KEYS=1` (like `dumpLegendTable`) that writes PNGs (to the temp directory) of the fixture keys at scales 0.6 and 1.0 (layer 3 for BT0–2, a layer with `Btn3`, layer 0 for `Power`) to a temp folder; view the PNGs; fix legibility and wrapping.
 - [ ] **Step 4:** Check `footprint <pid>` under 30 MiB (record in `apply.md`) and no timers or animation were added; `swift build`, `swift test`; commit `feat: draw Bluetooth glyph with profile dot`.
 
 ---

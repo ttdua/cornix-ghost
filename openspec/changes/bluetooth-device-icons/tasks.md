@@ -12,9 +12,9 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 Draw `BluetoothGlyph` as a `Shape` in `Icon.swift`
-- [ ] 2.2 Render the glyph, the fixed profile dot and the power/mouse symbols in `KeyView.face` (`KeyIconSymbol` returns nil for the drawn glyph)
-- [ ] 2.3 Screenshot BT0–2 on fixture layer 3 and a mouse key at scales 0.6 and 1.0; check footprint under 30 MiB with no timers or animation
+- [x] 2.1 Draw `BluetoothGlyph` as a `Shape` in `Icon.swift`
+- [x] 2.2 Render the glyph, the fixed profile dot and the power/mouse symbols in `KeyView.face` (`KeyIconSymbol` returns nil for the drawn glyph)
+- [x] 2.3 Screenshot BT0–2 on fixture layer 3 and a mouse key at scales 0.6 and 1.0; check footprint under 30 MiB with no timers or animation
 
 ## 3. Specs
 

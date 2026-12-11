@@ -97,21 +97,38 @@ struct KeyView: View, Equatable {
         }
     }
 
+    /// Proportions of the Bluetooth face, chosen so the rune stays readable at scale 0.6 (cap about 20 px).
+    private enum Glyph {
+        static let sideRatio: CGFloat = 0.34      // glyph height per key unit
+        static let minSide: CGFloat = 11          // floor in points; the rune turns blobby below this
+        static let widthRatio: CGFloat = 0.7      // glyph width per height
+        static let strokeRatio: CGFloat = 0.1
+        static let minStroke: CGFloat = 1.1
+        static let padRatio: CGFloat = 0.12
+        static let dotRatio: CGFloat = 0.55       // dot diameter per glyph height
+        static let dotRingRatio: CGFloat = 0.12
+        static let minDotRing: CGFloat = 0.6
+        static let dotOffsetX: CGFloat = 0.85     // in dot diameters: dot sits in the cap corner, off the rune
+        static let dotOffsetY: CGFloat = -0.2
+    }
+
     /// The drawn Bluetooth rune with the profile dot at its top-right; the dot colour is fixed, not a layer colour.
     private var bluetoothFace: some View {
-        let side = max(unit * 0.34, 11)
-        let dot = side * 0.55
+        let side = max(unit * Glyph.sideRatio, Glyph.minSide)
+        let dot = side * Glyph.dotRatio
         return BluetoothGlyph()
-            .stroke(.white, style: StrokeStyle(lineWidth: max(side * 0.1, 1.1), lineCap: .round, lineJoin: .round))
-            .frame(width: side * 0.7, height: side)
-            .padding(side * 0.12)
+            .stroke(.white, style: StrokeStyle(lineWidth: max(side * Glyph.strokeRatio, Glyph.minStroke),
+                                               lineCap: .round, lineJoin: .round))
+            .frame(width: side * Glyph.widthRatio, height: side)
+            .padding(side * Glyph.padRatio)
             .overlay(alignment: .topTrailing) {
                 if let badge = resolved.badge {
                     Circle()
                         .fill(Self.color(for: badge))
-                        .overlay(Circle().strokeBorder(Color(white: 0.09), lineWidth: max(dot * 0.12, 0.6)))
+                        .overlay(Circle().strokeBorder(Color(white: 0.09),
+                                                       lineWidth: max(dot * Glyph.dotRingRatio, Glyph.minDotRing)))
                         .frame(width: dot, height: dot)
-                        .offset(x: dot * 0.85, y: -dot * 0.2)
+                        .offset(x: dot * Glyph.dotOffsetX, y: dot * Glyph.dotOffsetY)
                 }
             }
     }

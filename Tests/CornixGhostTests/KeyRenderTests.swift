@@ -35,7 +35,7 @@ import Testing
             ("MouseUp", LayerResolver.resolve(layout: mouse, layer: 0, row: 0, col: 0, layerName: name)),
             ("BT0-dimmed", fixture(4, 3, 2)),
         ]
-        let folder = URL(fileURLWithPath: "/tmp/cornix-keys", isDirectory: true)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("cornix-keys", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for scale in [0.6, 1.0] {
             let unit = CGFloat((34 * scale).rounded())
