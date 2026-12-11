@@ -10,9 +10,9 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 Render `MenuLayout` in `AppDelegate.menuNeedsUpdate` with the Layers, Position, Appearance and Keyboard submenus and the existing actions
-- [ ] 2.2 Add Check for Updates… (opens the Releases URL) and About Cornix Ghost; keep Launch at Login `.app`-only with its error alert
-- [ ] 2.3 Set the status item accessibility label and help
+- [x] 2.1 Render `MenuLayout` in `AppDelegate.menuNeedsUpdate` with the Layers, Position, Appearance and Keyboard submenus and the existing actions
+- [x] 2.2 Add Check for Updates… (opens the Releases URL) and About Cornix Ghost; keep Launch at Login `.app`-only with its error alert
+- [x] 2.3 Set the status item accessibility label and help
 
 ## 3. Borderless cards: welcome and About
 
