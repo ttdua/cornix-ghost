@@ -44,7 +44,7 @@ Evidence recorded for 5.1 / partial 5.2 (no keyboard attached to the session):
 - Pulses are cleared when Ripples turns off (settings subscription), not at the next press.
 - Pulse colour ignores the held-layer-key target colour; only a held layer key glows in its target colour.
 - Menu: `KeyEffectMenu` helper added instead of editing `LiveMenuTests`.
-- Scope change by the user's decision: the "LAYER n" layer pill is not built (removed `LayerPill`, `LayerBadge` unchanged); spec scenarios "Layer pill label" and "Pill without a cache" and the pill sentence were removed from `specs/layout-view/spec.md`. The issue's scope item "Layer pill" is therefore not met on purpose.
+- Scope change by the user's decision: the "LAYER n" layer pill is not built (removed `LayerPill`); the layer name in the centre gap over the keys is also no longer drawn (`LayerBadge` compact draws nothing outside edit mode); spec scenarios "Layer pill label" and "Pill without a cache" and the pill sentence were removed and "Custom name" reworded in `specs/layout-view/spec.md`, and a scenario "No layer name over the keys" added. The issue's scope item "Layer pill" is therefore not met on purpose.
 
 ---
 

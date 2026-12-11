@@ -135,7 +135,8 @@ private extension GhostView {
     }
 }
 
-/// The layer name, centred on the panel; while editing, the drag and resize hints.
+/// The layer name, centred on the panel; while editing, the drag and resize hints. The compact form (keys shown)
+/// has no layer name: the legends and tints already tell the layer apart.
 struct LayerBadge: View {
     @ObservedObject var model: GhostModel
     let unit: CGFloat
@@ -149,14 +150,14 @@ struct LayerBadge: View {
                 .minimumScaleFactor(0.4)
                 .multilineTextAlignment(.center)
                 .foregroundColor(.white.opacity(0.9))
-        } else {
+        } else if !compact {
             Text(model.layerName)
-                .font(.system(size: unit * (compact ? 0.26 : 0.36), weight: .bold, design: .rounded))
+                .font(.system(size: unit * 0.36, weight: .bold, design: .rounded))
                 .foregroundColor(.white)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.4)
-                .padding(unit * (compact ? 0.05 : 0.2))
+                .padding(unit * 0.2)
         }
     }
 }

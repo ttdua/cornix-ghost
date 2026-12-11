@@ -8,7 +8,7 @@ The ghost draws keys as flat tinted rectangles and a press is a static white fil
 - A press flashes a bloom and soft shadow whose intensity grows with hold time, then fades after release; a held layer key glows in its target layer colour.
 - An optional ripple spreads from the pressed key to nearby keys (setting "Ripples", default on).
 - Transparent (`KC_TRNS`) keys show the base layer's look, dimmed, with no tint.
-- Layer pill with a "LAYER n" badge: dropped by the user's decision; the existing layer-name badge stays as it is.
+- Layer pill and the centre layer name over the keys: dropped by the user's decision; the layer is told apart by legends and tints.
 - A colour-mode setting chooses rainbow or layer colours.
 
 **Held-key highlight**

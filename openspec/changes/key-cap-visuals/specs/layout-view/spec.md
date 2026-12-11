@@ -31,7 +31,7 @@ A key whose keycode is `KC_TRNS` on the shown layer SHALL show the legend resolv
 - **THEN** it shows `7` undimmed and its own-layer index is 1
 
 ### Requirement: Layer colors and names
-Each layer SHALL have a color from a fixed ten-color palette indexed by layer number modulo ten. A layer-switch key SHALL be tinted with the color of its target layer, and on a layer above 0 a key with its own assignment SHALL be tinted with the shown layer's color; a transparent key MUST have no tint. Layers SHALL be named "Layer n" unless the user has set a name in Settings, and the name SHALL be stored in user defaults. A layer-switch key's target color takes precedence over the shown layer's color.
+Each layer SHALL have a color from a fixed ten-color palette indexed by layer number modulo ten. A layer-switch key SHALL be tinted with the color of its target layer, and on a layer above 0 a key with its own assignment SHALL be tinted with the shown layer's color; a transparent key MUST have no tint. Layers SHALL be named "Layer n" unless the user has set a name in Settings, and the name SHALL be stored in user defaults. With a cached layout, the centre gap between the halves MUST NOT show the layer name (only edit hints and the paused badge may appear there); the large name on the placeholder canvas and the HUD are unchanged. A layer-switch key's target color takes precedence over the shown layer's color.
 
 #### Scenario: Layer key tint
 - **WHEN** layer 0 is shown and `(3,4)` is `MO(1)`
@@ -39,7 +39,11 @@ Each layer SHALL have a color from a fixed ten-color palette indexed by layer nu
 
 #### Scenario: Custom name
 - **WHEN** the user names layer 2 "Symbols"
-- **THEN** the badge and HUD show "Symbols" while layer 2 is shown, and "Layer 3" for layer 3
+- **THEN** the HUD and the captions of layer keys show "Symbols" for layer 2, and "Layer 3" for layer 3
+
+#### Scenario: No layer name over the keys
+- **WHEN** a layout is cached, the keys are shown and the ghost is not in edit mode
+- **THEN** no layer name is drawn in the centre gap
 
 #### Scenario: Layer key tint precedence
 - **WHEN** layer 1 is shown and a position is `MO(2)` on layer 1

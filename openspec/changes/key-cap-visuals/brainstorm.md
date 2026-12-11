@@ -67,4 +67,4 @@ Alternative B. Pure value types compute everything from timestamps (hold-time in
 
 ## Change After Approval
 
-- Goal 5 (layer pill with "LAYER n" badge) was dropped during apply by the user's decision, after the built pill was seen cut off in the narrow centre gap. The layer-name badge stays as it was. Not tracked as follow-up.
+- Goal 5 (layer pill with "LAYER n" badge) was dropped during apply by the user's decision, after the built pill was seen cut off in the narrow centre gap. The layer name in the centre gap over the keys was removed as well (the user tells layers apart by legends and tints); edit hints, paused badge, placeholder and HUD are unchanged. Not tracked as follow-up.
