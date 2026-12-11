@@ -56,7 +56,11 @@ enum VialProtocol {
     static func parseUnlockStatus(_ reply: [UInt8]) throws -> UnlockStatus {
         guard reply.count >= 2 else { throw Failure.shortReply }
         let keys = stride(from: 2, to: reply.count - 1, by: 2).compactMap { i -> MatrixPosition? in
-            reply[i] == 0xFF || reply[i + 1] == 0xFF ? nil : MatrixPosition(row: Int(reply[i]), col: Int(reply[i + 1]))
+            // Kept as separate statements: one ternary here makes Swift 6.3 give up type-checking.
+            let row = reply[i]
+            let col = reply[i + 1]
+            if row == 0xFF || col == 0xFF { return nil }
+            return MatrixPosition(row: Int(row), col: Int(col))
         }
         return UnlockStatus(unlocked: reply[0] == 1, inProgress: reply[1] == 1, keys: keys)
     }
