@@ -2,9 +2,9 @@
 
 Blocked by: none
 
-- [ ] 1.1 `LiveKeys.enterIfUnlocked` starts the unlock flow when the status says locked, not suspended (connect only), returning `live` / `unlocking` / `cached`; add `recoverIfUnlocked` (old behaviour) for recovery
-- [ ] 1.2 `LiveCoordinator.connected` sets `mayBeUnlocked` only for `live` and `mode = .unlocking` for `unlocking`, so a quit still locks and a declined flow re-enables Unlock…
-- [ ] 1.3 Remove user cancel: `KeyboardSession.cancelUnlock`, `SessionEvent.cancelUnlock`, `LiveCoordinator.cancelUnlock`
+- [x] 1.1 `LiveKeys.enterIfUnlocked` starts the unlock flow when the status says locked, not suspended (connect only), returning `live` / `unlocking` / `cached`; add `recoverIfUnlocked` (old behaviour) for recovery
+- [x] 1.2 `LiveCoordinator.connected` sets `mayBeUnlocked` only for `live` and `mode = .unlocking` for `unlocking`, so a quit still locks and a declined flow re-enables Unlock…
+- [x] 1.3 Remove user cancel: `KeyboardSession.cancelUnlock`, `SessionEvent.cancelUnlock`, `LiveCoordinator.cancelUnlock`
 
 ## 2. Hint in the ghost
 
