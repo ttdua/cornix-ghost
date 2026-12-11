@@ -36,3 +36,11 @@ import Testing
         #expect(!state.isUnlocking)
     }
 }
+
+@Suite struct UnlockHintSelectionTests {
+    @Test func editHintsWinOverUnlockHint() {
+        #expect(UnlockHint.shows(isUnlocking: true, isEditing: false))
+        #expect(!UnlockHint.shows(isUnlocking: true, isEditing: true))
+        #expect(!UnlockHint.shows(isUnlocking: false, isEditing: false))
+    }
+}

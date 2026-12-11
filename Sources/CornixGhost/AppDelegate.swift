@@ -25,7 +25,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         snapToPointer: { [weak self] in self?.overlay.snapToPointer() },
         beginUnlock: { [weak self] in self?.session?.beginUnlock() })
     private let unlockPrompt = UnlockPromptState()
-    private var unlockPromptController: UnlockPromptController?
     private var suspension: SuspensionObserver?
     private lazy var shortcutsWindow = ShortcutsWindowController(
         settings: settings,
@@ -44,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
 
-        overlay = OverlayController(model: model, settings: settings)
+        overlay = OverlayController(model: model, settings: settings, unlock: unlockPrompt)
         startSession()
         startLiveUI()
 
@@ -78,11 +77,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         session.start()
     }
 
-    /// The unlock prompt and the polling suspension reasons (hidden, asleep, screen locked).
+    /// The polling suspension reasons (hidden, asleep, screen locked).
     private func startLiveUI() {
-        unlockPromptController = UnlockPromptController(
-            state: unlockPrompt, layout: { [model] in model.layout },
-            cancel: {})
         suspension = SuspensionObserver(settings: settings, model: model) { [weak self] reason, on in
             self?.session?.setSuspended(reason, on)
         }
