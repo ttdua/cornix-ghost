@@ -121,15 +121,19 @@ The menu SHALL have a **Hide When Unplugged** toggle, stored in settings, defaul
 - **THEN** the ghost visibility follows only Show Ghost
 
 ### Requirement: No main-thread HID
-All HID I/O and layout decoding SHALL run off the main thread; the main thread receives only connection-state changes and replaced layouts, and no timer or polling runs while nothing changes.
+All HID I/O and layout decoding SHALL run off the main thread; the main thread receives only connection-state changes, replaced layouts, live-mode changes and held-key diffs, and no timer and no polling run on it. While live with no keys moving, the polling loop MAY keep running off the main thread but MUST publish nothing.
 
 #### Scenario: Responsive during refresh
 - **WHEN** a Bluetooth refresh takes about 2 s
 - **THEN** the overlay and menu stay responsive
 
 #### Scenario: Idle
-- **WHEN** the session is connected and nothing changes
+- **WHEN** the session is connected in cached mode and nothing changes
 - **THEN** no timer fires and no HID traffic occurs
+
+#### Scenario: Live with no keys moving
+- **WHEN** the session is live and no key changes
+- **THEN** no update reaches the main thread
 
 ### Requirement: Manual pause
 The session SHALL accept a manual pause that has the same effect as the Entropy gate: while it is set the session MUST NOT open the keyboard and MUST close an open one, and the cached layout stays shown. The session SHALL reconnect and refresh the layout only when the last pause reason clears. The manual pause MUST NOT be stored: a new run starts unpaused.
@@ -170,7 +174,7 @@ The state SHALL be "paused manually" while only the manual pause applies and "pa
 - **THEN** the Pause item is enabled
 
 ### Requirement: Yield hook
-`KeyboardSession` SHALL accept an optional hook that receives the open device, awaited just before the device is closed on entering a pause (manual or Entropy). The default MUST do nothing. The hook MUST NOT be called when no device is open, nor on unplug, a device switch or shutdown. This change MUST send no HID traffic through it.
+`KeyboardSession` SHALL accept an optional hook that receives the open device, awaited just before the device is closed on entering a pause (manual or Entropy). The default MUST do nothing. The hook MUST NOT be called when no device is open, nor on unplug, a device switch or shutdown. The session MUST send the lock command before calling the hook when it is live; the hook itself is not required to send HID traffic.
 
 #### Scenario: Hook before close
 - **WHEN** a pause starts while a device is open
@@ -187,3 +191,7 @@ The state SHALL be "paused manually" while only the manual pause applies and "pa
 #### Scenario: Shutdown
 - **WHEN** the session is stopped while a device is open
 - **THEN** the hook is not called
+
+#### Scenario: Lock precedes the hook
+- **WHEN** a pause starts while live
+- **THEN** `FE 08` is sent before the hook is called
