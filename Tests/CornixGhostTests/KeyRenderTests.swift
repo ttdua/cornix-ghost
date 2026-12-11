@@ -32,6 +32,69 @@ import Testing
         #expect(KeyView.capTint(for: key(badge: .green, tintLayer: nil, ownLayer: nil, dimmed: true)) == nil)
     }
 
+    private static func destructive(dimmed: Bool = false, tintLayer: Int? = nil, ownLayer: Int? = nil) -> ResolvedKey {
+        ResolvedKey(face: .text("Boot"), caption: nil, dimmed: dimmed, tintLayer: tintLayer, ownLayer: ownLayer,
+                    isFallback: false, badge: nil, isDestructive: true)
+    }
+
+    private static func plain(dimmed: Bool = false, tintLayer: Int? = nil, ownLayer: Int? = nil) -> ResolvedKey {
+        ResolvedKey(face: .text("Q"), caption: nil, dimmed: dimmed, tintLayer: tintLayer, ownLayer: ownLayer,
+                    isFallback: false, badge: nil)
+    }
+
+    /// sRGB components [r, g, b, a], so colours compare by value rather than `Color ==`.
+    private static func rgba(_ color: Color) -> [CGFloat] {
+        let c = NSColor(color).usingColorSpace(.sRGB)!
+        return [c.redComponent, c.greenComponent, c.blueComponent, c.alphaComponent]
+    }
+
+    private static func expectSame(_ a: Color, _ b: Color, sourceLocation: SourceLocation = #_sourceLocation) {
+        let (x, y) = (rgba(a), rgba(b))
+        for i in 0..<4 {
+            #expect(abs(x[i] - y[i]) <= 0.001, sourceLocation: sourceLocation)
+        }
+    }
+
+    /// Largest per-channel difference between two colours.
+    private static func distance(_ a: Color, _ b: Color) -> CGFloat {
+        let (x, y) = (rgba(a), rgba(b))
+        return (0..<3).map { abs(x[$0] - y[$0]) }.max() ?? 0
+    }
+
+    @Test func destructiveBorderIsTwoPointRed() {
+        #expect(KeyView.borderWidth(for: Self.destructive()) == 2)
+        #expect(KeyView.borderWidth(for: Self.plain()) == 1)
+        Self.expectSame(KeyView.borderColor(for: Self.destructive()), KeyView.destructiveRed)
+        Self.expectSame(KeyView.borderColor(for: Self.destructive(dimmed: true)), KeyView.destructiveRed)
+        #expect(Self.rgba(KeyView.borderColor(for: Self.destructive(dimmed: true)))[3] == 1)
+    }
+
+    @Test func ordinaryBordersKeepTheirValues() {
+        let tinted = Self.plain(tintLayer: 3)
+        let tintColour = KeyView.capTint(for: tinted)!.opacity(0.85)
+        Self.expectSame(KeyView.borderColor(for: tinted), tintColour)
+        Self.expectSame(KeyView.borderColor(for: Self.plain()), Color.white.opacity(0.18))
+        Self.expectSame(KeyView.borderColor(for: Self.plain(dimmed: true)), Color.white.opacity(0.08))
+    }
+
+    @Test func destructiveRedIsOutsideThePalettes() {
+        for layer in 0...9 {
+            #expect(Self.distance(KeyView.destructiveRed, LayerPalette.color(for: layer)) >= 0.15)
+        }
+        for dot in [ProfileDot.green, .red, .blue] {
+            #expect(Self.distance(KeyView.destructiveRed, KeyView.color(for: dot)) >= 0.15)
+        }
+    }
+
+    @Test func destructiveFlagTakesPartInViewEquality() {
+        func view(_ destructive: Bool) -> KeyView {
+            let resolved = ResolvedKey(face: .text("Boot"), caption: nil, dimmed: false, tintLayer: nil, ownLayer: nil,
+                                       isFallback: false, badge: nil, isDestructive: destructive)
+            return KeyView(key: Self.key, resolved: resolved, unit: 34)
+        }
+        #expect(view(true) != view(false))
+    }
+
     /// Manual aid: `CORNIX_DUMP_KEYS=1 swift test --filter dumpKeys` writes PNGs and prints the folder.
     @MainActor @Test func dumpKeys() throws {
         guard ProcessInfo.processInfo.environment["CORNIX_DUMP_KEYS"] != nil else { return }
