@@ -13,10 +13,9 @@ struct UnlockHintView: View {
             Text(UnlockPrompt.text(keys: state.keys, layout: layout()))
                 .font(.system(size: fontSize, weight: .bold, design: .rounded))
             Text(state.remaining.map { "Keep holding… \($0)" } ?? "Keep holding")
-                .font(.system(size: fontSize * 0.6, weight: .medium, design: .rounded).monospacedDigit())
-                .opacity(0.9)
+                .font(.system(size: fontSize * 0.75, weight: .semibold, design: .rounded).monospacedDigit())
         }
-        .foregroundColor(.white)
+        .foregroundColor(Color(red: 1, green: 0.85, blue: 0.3))
         .multilineTextAlignment(.center)
         .lineLimit(2)
         .minimumScaleFactor(0.4)

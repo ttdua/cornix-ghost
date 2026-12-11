@@ -151,7 +151,7 @@ struct LayerBadge: View {
                 .foregroundColor(.white.opacity(0.9))
         } else {
             let size = unit * (compact ? 0.26 : 0.36)
-            UnlockHintOr(state: unlock, layout: { model.layout }, fontSize: compact ? size * 0.8 : size) {
+            UnlockHintOr(state: unlock, layout: { model.layout }, fontSize: compact ? size * 1.45 : size) {
                 Text(model.layerName)
                     .font(.system(size: size, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
