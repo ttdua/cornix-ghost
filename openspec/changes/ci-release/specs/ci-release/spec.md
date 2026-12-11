@@ -20,7 +20,7 @@
 - **THEN** the earlier run is cancelled
 
 ### Requirement: Aggregate required check
-The CI workflow SHALL end with a job named `ci-ok` that depends on every other job, always runs, and fails when any of them failed or was cancelled. A skipped job SHALL count as passing. `ci-ok` SHALL be the only check intended as a required status check.
+The CI workflow SHALL end with a job named `ci-ok` that depends on every other job, always runs, and fails unless every one of them succeeded or was skipped (so `failure`, `cancelled` and `abandoned` all fail). A skipped job SHALL count as passing. `ci-ok` SHALL be the only check intended as a required status check.
 
 #### Scenario: All jobs pass
 - **WHEN** every job succeeded or was skipped
@@ -28,6 +28,10 @@ The CI workflow SHALL end with a job named `ci-ok` that depends on every other j
 
 #### Scenario: A job fails
 - **WHEN** the build and test job fails
+- **THEN** `ci-ok` fails
+
+#### Scenario: A job is abandoned
+- **WHEN** a job ends as `abandoned` because no runner picked it up
 - **THEN** `ci-ok` fails
 
 ### Requirement: Workflow and script lint

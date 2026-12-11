@@ -112,3 +112,5 @@ Run `/opsx-continue` in the worktree to create `finalize`; open the PR, then com
 - Final run: `Build and test` pass (42 s), `Detect changes`, `Lint workflows`, `Lint and test scripts` pass, `ci-ok` pass. Local: 449 tests pass with `-warnings-as-errors` after merging `main`.
 - Scenarios now confirmed on GitHub: code change runs build and tests, warning fails the build (the real compile errors failed the job), a job fails → `ci-ok` fails, all jobs pass → `ci-ok` passes, workflows lint clean, release script tests run in CI.
 - Still open: docs-only skip check, superseded-run cancel, `ci-ok` as required check (needs repo settings), and all of 5.3.
+
+- Run 48755392800: `Build and test` was never picked up (GitHub hosted macOS arm64 capacity) and ended `cancelled`, with job result `abandoned`. The old `ci-ok` only matched `failure|cancelled` and passed. Fixed in `ci.yml` with an allow-list (`success` or `skipped` only); spec requirement and scenario "A job is abandoned" added.

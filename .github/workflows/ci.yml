@@ -94,9 +94,11 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: |
-          if grep -Eq '"result": "(failure|cancelled)"' <<< "$RESULTS"; then
-            echo "error: a required job failed or was cancelled" >&2
-            echo "$RESULTS" >&2
+          # Allow-list: `abandoned` (runner never acquired) and any future state also fail.
+          bad="$(jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | "\(.key): \(.value.result)"' <<< "$RESULTS")"
+          if [[ -n "$bad" ]]; then
+            echo "error: required jobs did not succeed:" >&2
+            echo "$bad" >&2
             exit 1
           fi
           echo "All jobs passed or were skipped."
