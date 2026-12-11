@@ -64,3 +64,7 @@ Alternative B. Pure value types compute everything from timestamps (hold-time in
 
 - Hold-time ramp and fade durations are starting values; tune by hand on the Cornix against both reference images.
 - Whether "Rainbow" should slowly drift in hue like Voyager Ghost. Proposal: no, a static hue by key position, because drift would need a running timer while idle.
+
+## Change After Approval
+
+- Goal 5 (layer pill with "LAYER n" badge) was dropped during apply by the user's decision, after the built pill was seen cut off in the narrow centre gap. The layer-name badge stays as it was. Not tracked as follow-up.

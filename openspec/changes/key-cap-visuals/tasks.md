@@ -22,11 +22,11 @@ Blocked by: 1, 2
 - [x] 3.2 Replace `PressHighlight` with `KeyGlowView` (bloom, shadow, fade, ripple), paused when inactive
 - [x] 3.3 Apply the colour mode (layer colours, rainbow by position) and held-layer-key target colour
 
-## 4. Layer pill and menu
+## 4. Effect menu
 
 Blocked by: 1
 
-- [x] 4.1 Add the "LAYER n" badge and status dot to the compact `LayerBadge`
+- [x] 4.1 ~~Add the "LAYER n" badge and status dot~~ dropped by the user's decision; `LayerBadge` stays unchanged
 - [x] 4.2 Add Ripples and Colour Mode items to the Appearance menu
 
 ## 5. Verification

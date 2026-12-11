@@ -19,7 +19,7 @@
 - **Ripple reach is bounded.** On a press the model computes pulses only for keys within 4 key units (centre distance, key units from `KLEKey`); other keys are never notified. With Ripples off, no pulses are created.
 - **Tint source.** `ResolvedKey` gains `ownLayer: Int?` = the shown layer when the key has its own non-transparent assignment and the shown layer is above 0. Cap tint = `tintLayer` (layer key) else `ownLayer`; transparent keys get none.
 - **Colour mode.** `KeyColorMode { layerColors, rainbow }` stored in `Settings` (`keyColorMode`, default `layerColors`); `ripples` Bool default true. Rainbow hue = key centre x / board width × 0.85, static (no drift, no timer).
-- **Layer pill.** `LayerBadge` compact draws the name, a status dot in the shown layer's colour and "LAYER n" on a dark capsule; the large placeholder branch is unchanged.
+- **Layer pill dropped.** The "LAYER n" pill from the issue is not built: the user decided (after seeing it cut off in the narrow centre gap) that the layer name already in `LayerBadge` is enough. `LayerBadge` is unchanged.
 - **Equatable keys.** `KeyView ==` additionally compares the colour mode and ripple-free inputs it renders; press state stays compared by identity.
 
 ## Risks / Trade-offs

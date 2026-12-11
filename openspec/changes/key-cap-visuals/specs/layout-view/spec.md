@@ -31,7 +31,7 @@ A key whose keycode is `KC_TRNS` on the shown layer SHALL show the legend resolv
 - **THEN** it shows `7` undimmed and its own-layer index is 1
 
 ### Requirement: Layer colors and names
-Each layer SHALL have a color from a fixed ten-color palette indexed by layer number modulo ten. A layer-switch key SHALL be tinted with the color of its target layer, and on a layer above 0 a key with its own assignment SHALL be tinted with the shown layer's color; a transparent key MUST have no tint. Layers SHALL be named "Layer n" unless the user has set a name in Settings, and the name SHALL be stored in user defaults. A layer-switch key's target color takes precedence over the shown layer's color. With a cached layout, the layer pill in the centre gap SHALL show the layer name and a "LAYER n" label (n is the layer number); the placeholder canvas without a cache is unchanged.
+Each layer SHALL have a color from a fixed ten-color palette indexed by layer number modulo ten. A layer-switch key SHALL be tinted with the color of its target layer, and on a layer above 0 a key with its own assignment SHALL be tinted with the shown layer's color; a transparent key MUST have no tint. Layers SHALL be named "Layer n" unless the user has set a name in Settings, and the name SHALL be stored in user defaults. A layer-switch key's target color takes precedence over the shown layer's color.
 
 #### Scenario: Layer key tint
 - **WHEN** layer 0 is shown and `(3,4)` is `MO(1)`
@@ -44,14 +44,6 @@ Each layer SHALL have a color from a fixed ten-color palette indexed by layer nu
 #### Scenario: Layer key tint precedence
 - **WHEN** layer 1 is shown and a position is `MO(2)` on layer 1
 - **THEN** that key is tinted with layer 2's color, not layer 1's
-
-#### Scenario: Layer pill label
-- **WHEN** layer 1 is shown and a layout is cached
-- **THEN** the pill in the centre gap shows the layer name and the label "LAYER 1"
-
-#### Scenario: Pill without a cache
-- **WHEN** no layout is cached
-- **THEN** the placeholder canvas keeps the large layer name and no "LAYER n" label is added
 
 ## ADDED Requirements
 

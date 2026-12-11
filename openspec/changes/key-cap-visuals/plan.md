@@ -29,7 +29,6 @@
 | `GhostModel` clock for glow | modified | press times use the existing injected `now: () -> ContinuousClock.Instant`, stored as seconds since `GhostModel.glowOrigin` (fixed at init). The model exposes `var glowNow: TimeInterval` only; the view reads `model.glowNow` inside the `TimelineView` closure and ignores `context.date` (one clock for stamping and drawing; a wall-clock `glowSeconds` was dropped after review); tests inject `now`. Also `KeyGlow.isInReach(distance:)` (`<= reach + 1e-9`) | no |
 | `KeyGlow.endTime` / `KeyGlowSchedule` / `GlowStyle` / `KeyBounds.centre(of:)` | new | `KeyGlow.endTime(pressed:pressedAt:releasedAt:pulses:) -> TimeInterval?` (nil at rest; held: `max(pressedAt+0.6, last pulse end)`), a self-ending `TimelineSchedule`, `GlowStyle { colorMode, shownLayer, boardWidth }` (Equatable), shared rotated centre helper; `KeyView` no longer carries press state or colour inputs, glows are drawn in a second layer of `KeyBoardView` above all caps (deviation from the single-overlay wording, after review) | no |
 | `KeyGlowColor` | new | `enum KeyGlowColor` with `static func hue(centerX: Double, boardWidth: Double) -> Double` (`x/width*0.85`) and `static func layer(held target: Int?, shown: Int) -> Int` (target layer if the key is a held layer key, else shown layer) | no |
-| `LayerPill.label` | new | `static func label(layer: Int) -> String` returns `"LAYER \(layer)"` | no |
 | Ripple centre | new rule | centre of a key = `(x + w/2, y + h/2)` rotated by `angle` about `(originX, originY)`; the pressed key gets no pulse; when several keys share a matrix position the first in `keys` order sets the distance | no |
 | Pulse publishing | new rule | the new `KeyPressState` fields are plain stored properties; one `objectWillChange.send()` per state update, so only that position's observers refresh | no |
 | In-flight pulses on setting change | new rule | turning Ripples off drops pulses already in flight at the next press; pulses never created while off | no |
@@ -85,17 +84,17 @@ Files: modify `Sources/CornixGhost/KeyView.swift`, `Sources/CornixGhost/GhostVie
 
 ---
 
-## Task 4: Layer pill and menu — implements 4
+## Task 4: Effect menu — implements 4
 
 **Covers:** 4.1, 4.2
 **Difficulty:** Easy
 **Blocked by:** Task 1
 
-Files: modify `Sources/CornixGhost/GhostView.swift` (`LayerBadge`), `Sources/CornixGhost/AppDelegate.swift`, create `Sources/CornixGhost/LayerPill.swift`, `Sources/CornixGhost/KeyEffectMenu.swift`, `Tests/CornixGhostTests/LayerPillTests.swift`, `Tests/CornixGhostTests/KeyEffectMenuTests.swift` (the menu helper replaces a LiveMenuTests change).
+Files: modify `Sources/CornixGhost/AppDelegate.swift`, create `Sources/CornixGhost/KeyEffectMenu.swift`, `Tests/CornixGhostTests/KeyEffectMenuTests.swift` (the menu helper replaces a LiveMenuTests change).
 
-- [ ] **Step 1:** Failing test for the pill label text `"LAYER \(n)"` (pure helper) and for Ripples and Colour Mode menu items reflecting and changing `Settings`.
-- [ ] **Step 2:** Compact `LayerBadge`: dark capsule with name, a dot in `LayerPalette.color(for:)` and the label; the large placeholder branch unchanged.
-- [ ] **Step 3:** Add "Ripples" (checkmark) and "Colour Mode" (Layer Colours, Rainbow) to `appearanceMenu()`; green; commit `feat(key-cap-visuals): layer pill and effect menu`.
+- [ ] **Step 1:** Failing test for Ripples and Colour Mode menu items reflecting and changing `Settings`.
+- [ ] **Step 2:** (dropped by the user's decision: no layer pill; `LayerBadge` unchanged.)
+- [ ] **Step 3:** Add "Ripples" (checkmark) and "Colour Mode" (Layer Colours, Rainbow) to `appearanceMenu()`; green; commit `feat(key-cap-visuals): effect menu`.
 
 ---
 
@@ -137,7 +136,6 @@ Files: none in product code; evidence goes into `openspec/changes/key-cap-visual
 - Own assignment tinted → `LayerResolverTests.ownAssignmentHasOwnLayer`
 - Falls through / Multiple transparent layers → existing `LayerResolverTests` plus `transparentHasNoTint`
 - Layer key tint, Custom name → existing tests, unchanged
-- Layer pill label / Pill without a cache → `LayerPillTests.labelText`, placeholder branch unchanged (by hand)
 - Fixture imported / No cache → existing tests, unchanged
 - Defaults / Setting persists → `SettingsTests.keyEffectDefaults`, `SettingsTests.keyEffectPersist`
 - Rainbow hue is static / follows position → `KeyGlowColorTests.hueStaticAndByPosition`
