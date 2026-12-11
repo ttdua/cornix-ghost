@@ -10,9 +10,9 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 Extend `KeyPressState` with press/release times, release level and capped pulses
-- [ ] 2.2 Make `GhostModel.setPressed` record times with its clock and route ripple pulses to keys within reach only when Ripples is on
-- [ ] 2.3 Tests: one-position notification, pulse timing, reach, cap, Ripples off, reset on layout change
+- [x] 2.1 Extend `KeyPressState` with press/release times, release level and capped pulses
+- [x] 2.2 Make `GhostModel.setPressed` record times with its clock and route ripple pulses to keys within reach only when Ripples is on
+- [x] 2.3 Tests: one-position notification, pulse timing, reach, cap, Ripples off, reset on layout change
 
 ## 3. Key cap and glow drawing
 

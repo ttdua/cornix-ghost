@@ -26,7 +26,7 @@
 | `Settings.ripples` | new | `@Published var ripples: Bool`, key `"ripples"`, default `true` | no |
 | `Settings.keyColorMode` | new | `@Published var keyColorMode: KeyColorMode`, key `"keyColorMode"`, default `.layerColors` | no |
 | `ResolvedKey.ownLayer` | modified | `var ownLayer: Int?`: shown layer when the key has its own non-transparent assignment and layer > 0, else nil | no |
-| `GhostModel` clock for glow | modified | press times use the existing injected `now: () -> ContinuousClock.Instant`, stored as seconds since `GhostModel.glowOrigin` (fixed at init). The model exposes `func glowSeconds(_ date: Date) -> TimeInterval` and `var glowNow: TimeInterval` so the view converts the `TimelineView` date with the same origin; tests inject `now` | no |
+| `GhostModel` clock for glow | modified | press times use the existing injected `now: () -> ContinuousClock.Instant`, stored as seconds since `GhostModel.glowOrigin` (fixed at init). The model exposes `var glowNow: TimeInterval` only; the view reads `model.glowNow` inside the `TimelineView` closure and ignores `context.date` (one clock for stamping and drawing; a wall-clock `glowSeconds` was dropped after review); tests inject `now`. Also `KeyGlow.isInReach(distance:)` (`<= reach + 1e-9`) | no |
 | `KeyGlowColor` | new | `enum KeyGlowColor` with `static func hue(centerX: Double, boardWidth: Double) -> Double` (`x/width*0.85`) and `static func layer(held target: Int?, shown: Int) -> Int` (target layer if the key is a held layer key, else shown layer) | no |
 | `LayerPill.label` | new | `static func label(layer: Int) -> String` returns `"LAYER \(layer)"` | no |
 | Ripple centre | new rule | centre of a key = `(x + w/2, y + h/2)` rotated by `angle` about `(originX, originY)`; the pressed key gets no pulse; when several keys share a matrix position the first in `keys` order sets the distance | no |
@@ -79,7 +79,7 @@ Files: modify `Sources/CornixGhost/KeyView.swift`, `Sources/CornixGhost/GhostVie
 - [ ] **Step 1:** Failing tests for a pure `KeyGlowColor.hue(centerX:boardWidth:)` (`x/width*0.85`, equal for equal x) and `KeyGlowColor.layer(held:shown:)` (held layer key target wins in both modes; a non-layer key uses the shown layer).
 - [ ] **Step 2:** Implement `KeyGlowColor`; green.
 - [ ] **Step 3:** Redraw `KeyView` cap: dark fill, thin border, tint from `tintLayer ?? ownLayer` (none when dimmed), keep face and caption; pass colour mode and board width through `KeyBoardView`; include them in `KeyView ==`.
-- [ ] **Step 4:** Create `KeyGlowView` replacing `PressHighlight`: observes `KeyPressState`, `TimelineView(.animation(paused: !KeyGlow.isActive(...)))` with `now = model.glowSeconds(context.date)`, draws bloom (blurred fill), soft shadow and ripple pulse from `KeyGlow` values; nothing drawn at rest.
+- [ ] **Step 4:** Create `KeyGlowView` replacing `PressHighlight`: observes `KeyPressState`, `TimelineView(.animation(paused: !KeyGlow.isActive(...)))` with `now = model.glowNow` read inside the closure, draws bloom (blurred fill), soft shadow and ripple pulse from `KeyGlow` values; nothing drawn at rest.
 - [ ] **Step 5:** `swift build` zero warnings, `swift test` green; run the app (`swift run`) and check press, hold, release and idle by eye; commit `feat(key-cap-visuals): key caps and press glow`.
 
 ---
