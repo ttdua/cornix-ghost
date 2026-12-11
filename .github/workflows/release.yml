@@ -14,7 +14,7 @@ permissions:
 jobs:
   preflight:
     name: Preflight
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 30
     outputs:
       version: ${{ steps.tag.outputs.version }}
@@ -32,7 +32,7 @@ jobs:
   build:
     name: Build and package
     needs: preflight
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 30
     env:
       VERSION: ${{ needs.preflight.outputs.version }}
