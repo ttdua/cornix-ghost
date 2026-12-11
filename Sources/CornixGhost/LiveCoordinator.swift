@@ -55,6 +55,7 @@ actor LiveCoordinator {
     }
     private var reasons: Set<SuspendReason> = []
     private var recoveries = 0
+    private var recoveryTask: Task<Void, Never>?
     /// Once a lock was requested the keyboard is going away: no recovery, and (for quit) no more forwarding.
     private var locking = false
     private var muted: Bool {
@@ -174,23 +175,25 @@ actor LiveCoordinator {
 
     /// Before a pause closes the device: locks when a lock is owed; a failure is logged only.
     func lockForYield() async {
-        _ = await lockIfOwed()
+        _ = await lockIfOwed { await $0.lock() }
     }
 
-    /// Quit path. Same lock, but nothing more is forwarded: the caller may be the main thread, blocked on this.
+    /// Quit path. Same lock, but nothing more is forwarded (the caller may be the main thread, blocked on this), and
+    /// a live request in flight is abandoned so `FE 08` is written within the quit bound even when that request hangs.
     @discardableResult
     func lockNow() async -> Bool {
         muted = true
-        return await lockIfOwed()
+        // A recovery status read in flight is abandoned too; the cancelled recovery then stops at its `locking` check.
+        recoveryTask?.cancel()
+        return await lockIfOwed { await $0.lockAbandoningRequest() }
     }
 
-    /// Sends `FE 08` when owed. `LiveKeys.lock` first awaits any request in flight (up to `requestTimeout`) before it
-    /// sends, so this can take longer than one request; the semaphore in `KeyboardSession.stopAndLock` is what bounds quit latency.
-    @discardableResult
-    private func lockIfOwed() async -> Bool {
+    /// Sends `FE 08` through `send` when owed. `LiveKeys.lock` first awaits any request in flight (up to
+    /// `requestTimeout`) before it sends; only the quit path abandons that request instead.
+    private func lockIfOwed(_ send: (LiveKeys) async -> Bool) async -> Bool {
         guard let keys, mayBeUnlocked || mode == .unlocking || entering == token else { return true }
         locking = true
-        let locked = await keys.lock()
+        let locked = await send(keys)
         if locked { mayBeUnlocked = false } else { Log.debug("lock failed, keyboard may stay unlocked") }
         return locked
     }
@@ -236,7 +239,7 @@ actor LiveCoordinator {
     private func startRecovery(id: Int, keys: LiveKeys) {
         guard !locking, recoveries < timing.maxRecoveries, let client else { return }
         recoveries += 1
-        Task { await self.recover(id: id, keys: keys, client: client) }
+        recoveryTask = Task { await self.recover(id: id, keys: keys, client: client) }
     }
 
     private func recover(id: Int, keys: LiveKeys, client: VialClient) async {

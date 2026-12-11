@@ -1047,6 +1047,68 @@ private let liveTestTiming = LiveTiming(statusInterval: .seconds(60), requestTim
         }.value
         #expect(elapsed < .milliseconds(400))
     }
+    // MARK: Quit while a poll hangs
+
+    /// Live with the production request timeout, then the next `02 03` never answers. Returns once that poll
+    /// is in flight, with its send time.
+    private func liveWithHungPoll() async -> (KeyboardSession, ContinuousClock.Instant) {
+        var timing = liveTestTiming
+        timing.requestTimeout = LiveTiming().requestTimeout
+        let session = await connect(unlockedScript, timing: timing)
+        #expect(await waitFor(.live))
+        #expect(await wait { count(matrix) > 0 })
+        device.setSilent([[0x02, 0x03]])
+        let polls = count(matrix)
+        #expect(await wait { count(matrix) > polls })
+        return (session, device.sentAt.last!)
+    }
+
+    @Test func quitWritesLockWithinBoundWhilePollHangs() async {
+        let (session, _) = await liveWithHungPoll()
+        let start = ContinuousClock.now
+        session.stopAndLock(timeout: .milliseconds(300)) // on the main actor, like applicationWillTerminate
+        let written = device.firstSendTime(of: fe08)
+        #expect(written != nil)
+        if let written { #expect(written - start < .milliseconds(300)) }
+        #expect(ContinuousClock.now - start < .milliseconds(450))
+    }
+
+    @Test func quitWritesLockWithinBoundWhilePollHangsOffTheMainActor() async {
+        let (session, _) = await liveWithHungPoll()
+        let start = ContinuousClock.now
+        await Task.detached { session.stopAndLock(timeout: .milliseconds(300)) }.value
+        let written = device.firstSendTime(of: fe08)
+        #expect(written != nil)
+        if let written { #expect(written - start < .milliseconds(300)) }
+    }
+
+    /// Yielding is not bounded by quit, so it lets the hung poll time out instead of abandoning it.
+    @Test func entropyWhilePollHangsWaitsForThePollBeforeLock() async {
+        let (session, pollSent) = await liveWithHungPoll()
+        entropy.set(true)
+        #expect(await source.waitForClose(count: 1))
+        await session.settle()
+        let written = device.firstSendTime(of: fe08)
+        #expect(written != nil)
+        if let written { #expect(written - pollSent >= LiveTiming().requestTimeout) }
+        #expect(hook.all.first?.contains(fe08) == true)
+        session.stop()
+    }
+
+    @Test func quitWithoutHungPollSendsOneLock() async {
+        var timing = liveTestTiming
+        timing.requestTimeout = LiveTiming().requestTimeout
+        let session = await connect(unlockedScript, timing: timing)
+        #expect(await waitFor(.live))
+        #expect(await wait { count(matrix) > 2 })
+        session.stopAndLock(timeout: .milliseconds(300))
+        #expect(count(fe08) == 1)
+        await quiet()
+        #expect(count(fe08) == 1)
+        let sent = device.sent
+        #expect(!sent[sent.firstIndex(of: fe08)!...].contains(matrix))
+    }
+
     // MARK: Lock pending reaches the main actor
 
     private var lockPendingUpdates: [Bool] {

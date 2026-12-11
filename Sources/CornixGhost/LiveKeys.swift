@@ -162,6 +162,18 @@ actor LiveKeys {
         return await task.value
     }
 
+    /// Quit only: like `lock()`, but cancels the poll loop and unlock flow so their request in flight is abandoned and
+    /// `FE 08` is written after the gate's quarantine (at most 250 ms) instead of after that request's timeout.
+    /// Other paths stop by flag, because the quarantine also delays every later request.
+    @discardableResult
+    func lockAbandoningRequest() async -> Bool {
+        // The cancelled loop must not report its own end: `retireLoop` in `lock()` clears and `lock()` reports.
+        currentLoop = nil
+        loopTask?.cancel()
+        flowTask?.cancel()
+        return await lock()
+    }
+
     private func performLock() async -> Bool {
         await cancelUnlock()
         await retireLoop()

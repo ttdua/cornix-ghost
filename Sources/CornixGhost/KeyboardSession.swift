@@ -62,7 +62,8 @@ final class KeyboardSession: @unchecked Sendable {
 
     /// Quit: locks the keyboard when live mode may have left it unlocked, then stops. Blocks the caller for at most
     /// `timeout`; `lockNow` delivers nothing to the main actor first, so a main-thread caller cannot deadlock.
-    /// The lock first awaits any request in flight (up to the live request timeout), so this semaphore, not the lock, bounds the latency.
+    /// A live request in flight is abandoned, so `FE 08` is written after the transport's quarantine (at most 250 ms)
+    /// even when that request hangs; this semaphore bounds the wait for its reply.
     func stopAndLock(timeout: Duration) {
         let done = DispatchSemaphore(value: 0)
         Task.detached { [core] in

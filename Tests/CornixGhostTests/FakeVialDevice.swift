@@ -34,6 +34,7 @@ final class FakeVialDevice: VialDevice, @unchecked Sendable {
     private let layers: Int
     private let fault: Fault?
     private var sentReports: [[UInt8]] = []
+    private var sentTimes: [ContinuousClock.Instant] = []
     private var held: [UInt8]?
     private var live: LiveScript?
     private var silenced: Set<[UInt8]> = []
@@ -61,10 +62,19 @@ final class FakeVialDevice: VialDevice, @unchecked Sendable {
 
     var sent: [[UInt8]] { queue.sync { sentReports } }
 
+    /// When each report in `sent` was written, in the same order.
+    var sentAt: [ContinuousClock.Instant] { queue.sync { sentTimes } }
+
+    /// When `command` was first written, if ever.
+    func firstSendTime(of command: [UInt8]) -> ContinuousClock.Instant? {
+        queue.sync { sentReports.firstIndex(of: command).map { sentTimes[$0] } }
+    }
+
     func exchange(_ report: [UInt8], timeout: Duration) async throws -> [UInt8] {
         try await gate.run(timeout: timeout, send: { [self] in
             let index = sentReports.count
             sentReports.append(report)
+            sentTimes.append(.now)
             switch fault {
             case .silent(at: index)?:
                 return
