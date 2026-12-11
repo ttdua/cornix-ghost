@@ -115,12 +115,12 @@ Files: none in product code; evidence goes into `openspec/changes/key-cap-visual
 ## Scenario → test
 
 - One key redraws → `GhostModelLiveTests.oneKeyPressChangesExactlyOnePressState`
-- Release → `KeyPressStateTests.releaseStartsFade` and `KeyGlowTests.inactiveAfterFade`
+- Release → `KeyPressStateTests.releaseStartsFade` and `KeyGlowTests.releaseEndsAfterFade`
 - Intensity grows with hold time → `KeyGlowTests.levelRisesWithHold`
 - Fade after release → `KeyGlowTests.fadeFallsToZero`
 - Release before full intensity → `KeyPressStateTests.releaseLevelIsReachedLevel`
 - Re-press during fade → `KeyPressStateTests.rePressRestartsAtBase`
-- Idle does nothing → `KeyGlowTests.restIsInactive`
+- Idle does nothing → `KeyGlowTests.restHasNoEnd`
 - Held layer key colour → `KeyGlowColorTests.heldLayerKeyUsesTarget`
 - Highlight reset scenarios (Highlights cleared on pause, Resume baseline, Tracker reset on pause) → existing `GhostModelLiveTests.cachedClearsHighlights` and live tests, unchanged
 - No fade after reset → `GhostModelLiveTests.resetDropsGlowAndPulses`
