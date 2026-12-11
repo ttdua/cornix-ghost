@@ -27,6 +27,15 @@ import Testing
         #expect(zip(samples, samples.dropFirst()).allSatisfy { $0 >= $1 })
     }
 
+    /// Reach is inclusive, with 1e-9 tolerance for a rotated key centre that is 4 units away up to floating error.
+    @Test func reachIsInclusiveWithTolerance() {
+        #expect(KeyGlow.isInReach(distance: 4))
+        #expect(KeyGlow.isInReach(distance: 4 + 1e-12))
+        #expect(KeyGlow.isInReach(distance: 4 + 5e-10))
+        #expect(!KeyGlow.isInReach(distance: 4 + 1e-6))
+        #expect(!KeyGlow.isInReach(distance: 5))
+    }
+
     @Test func pulseDelayGrowsWithDistance() {
         #expect(near(KeyGlow.pulseDelay(distance: 2.1), 0.3))
         #expect(near(KeyGlow.pulseDelay(distance: 0), 0))

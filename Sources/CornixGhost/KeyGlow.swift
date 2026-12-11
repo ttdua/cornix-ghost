@@ -16,7 +16,7 @@ enum KeyGlow {
     static let pulseDuration: TimeInterval = 1.2
     /// Key units from the pressed key's centre within which keys receive a pulse (inclusive).
     static let reach = 4.0
-    /// Most pulses kept per key, newest first.
+    /// Most pulses kept per key, oldest first; the newest are kept when the cap is exceeded.
     static let maxPulses = 4
 
     /// Glow intensity for a key held `held` seconds: 0.55 at press, 1.0 from `riseDuration`, ease-out in between.
@@ -32,6 +32,12 @@ enum KeyGlow {
         guard age < fadeDuration else { return 0 }
         let remaining = 1 - max(age, 0) / fadeDuration
         return level * pow(remaining, 1.6)
+    }
+
+    /// Whether a key `distance` units from the press is within `reach`. Tolerates floating error from rotated
+    /// key centres, so a key exactly `reach` away is included.
+    static func isInReach(distance: Double) -> Bool {
+        distance <= reach + 1e-9
     }
 
     /// Ripple start delay for a key `distance` key units from the press: one second per 7 units.

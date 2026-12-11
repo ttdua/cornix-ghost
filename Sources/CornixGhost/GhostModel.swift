@@ -214,7 +214,7 @@ final class GhostModel: ObservableObject {
             for target in rippleCentres where target.position != source.position {
                 let distance = ((target.x - source.x) * (target.x - source.x)
                     + (target.y - source.y) * (target.y - source.y)).squareRoot()
-                guard distance <= KeyGlow.reach else { continue }
+                guard KeyGlow.isInReach(distance: distance) else { continue }
                 pulses[target.position, default: []].append(Pulse(
                     start: time + KeyGlow.pulseDelay(distance: distance),
                     strength: KeyGlow.pulseStrength(distance: distance)
@@ -227,15 +227,10 @@ final class GhostModel: ObservableObject {
     private let settings: Settings
     private var bag = Set<AnyCancellable>()
 
-    /// Fixed at init: the glow clock counts seconds from here. `glowOriginDate` is the same moment on the wall
-    /// clock, for `TimelineView` dates.
+    /// Fixed at init: the glow clock counts seconds from here.
     private let glowOrigin: ContinuousClock.Instant
-    private let glowOriginDate: Date
     /// Centre of each matrix position in key units, in `keys` order; set with `keys`.
     private var rippleCentres: [(position: MatrixPosition, x: Double, y: Double)] = []
-
-    /// Seconds on the glow clock for `date` (a `TimelineView` date).
-    func glowSeconds(_ date: Date) -> TimeInterval { date.timeIntervalSince(glowOriginDate) }
 
     /// The glow clock now (from the injected `now`), in seconds since `glowOrigin`.
     var glowNow: TimeInterval {
@@ -249,7 +244,6 @@ final class GhostModel: ObservableObject {
         self.settings = settings
         self.now = now
         glowOrigin = now()
-        glowOriginDate = Date()
         holdTimer = LayerHoldTimer(now: now, sleep: sleep) { [weak self] in self?.expireHolds(at: $0) }
         // Renaming a layer must refresh the badge, the HUD and the layer-key captions.
         settings.$layerNames

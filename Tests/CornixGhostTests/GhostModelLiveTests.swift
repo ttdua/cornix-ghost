@@ -172,7 +172,7 @@ import Testing
         model.layout = nil
         #expect(model.pressStates.isEmpty && model.keyPressStates.isEmpty)
     }
-    /// The press state is compared by identity: a press changes the state's value, not the key view's inputs.
+
     @Test func pressStampsTimesFromClock() {
         let clock = Clock()
         let (model, _) = rippleModel(clock: clock)
@@ -270,12 +270,13 @@ import Testing
         #expect(old.allSatisfy { $0.pulses.isEmpty && $0.pressedAt == nil && !$0.pressed })
     }
 
+    /// The press state is compared by identity: a press changes the state's value, not the key view's inputs.
     @Test func keyViewEqualityComparesPressStateByIdentity() {
         let model = makeModel()
         let key = model.keys[0], resolved = model.resolvedKeys[0]
         let state = model.keyPressStates[0]
         let view = KeyView(key: key, resolved: resolved, unit: 34, pressState: state)
-        state.pressed = true
+        state.press(at: 0)
         #expect(view == KeyView(key: key, resolved: resolved, unit: 34, pressState: state))
         #expect(view != KeyView(key: key, resolved: resolved, unit: 34, pressState: KeyPressState()))
         #expect(view != KeyView(key: key, resolved: resolved, unit: 34))
