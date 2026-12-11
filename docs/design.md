@@ -216,6 +216,13 @@ Name **Cornix Ghost**, bundle ID `dev.ttdua.cornix-ghost`, public repo `github.c
 from Voyager's ghost (no SF Symbols in the app icon). Local build script makes an ad-hoc signed universal
 `.app`; Developer ID signing, notarization, DMG and Homebrew come later.
 
+### CI runner image policy
+
+The required path (`ci.yml` build/test and every `release.yml` job) is pinned to `macos-15`, so a green `main` or a release tag
+cannot turn red from silent Xcode/Swift drift. `canary.yml` runs weekly (and on demand) on `macos-latest`; it is not part of
+`ci-ok`, so it only warns. Bump the pin on purpose once the canary has been green on the newer image for a while, or when GitHub
+deprecates the pinned one.
+
 ## Testing
 
 - Unit (XCTest, no hardware): Vial byte encoding/decoding, LZMA decode of a captured definition, keymap
