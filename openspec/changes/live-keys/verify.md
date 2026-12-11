@@ -1,8 +1,8 @@
 # Verification Report
 
 **Change**: `live-keys`
-**Verified at**: `2026-12-11 07:42`
-**Iteration**: `1`
+**Verified at**: `2026-12-11`
+**Iteration**: `2`
 **Verifier**: parent session (fresh test run, hand-check relay, probe) plus an independent read-only verifier agent (superspec.verifier) for checks 3, 4 and 5
 
 ---
@@ -78,7 +78,7 @@ Change 'live-keys' is valid   (exit 0, run in /Users/naicoi/Projects/oss/cornix-
 - [x] The project test command was run fresh in this step
 
 **Test command**: `timeout 300 swift test` in the worktree
-**Result**: `Test run with 304 tests passed` (0 warnings from `swift build`); also `swift test --filter deviceSwitchWhileLiveSendsNoLock` passed (1 test).
+**Result**: iteration 2: `Test run with 310 tests passed`, run 3 times (0 warnings from `swift build` after touching every source). Iteration 1 was 304 passed.
 
 The verifier mapped about 87 scenarios to tests (names in the verifier report; main ones: LiveKeysTests, KeyboardSessionTests live suite, VialProtocolTests/VialLiveProtocolTests, VialClientTests, GhostModelLiveTests, UnlockPromptTests, LiveMenuTests, ShortcutTests, SuspensionObserverTests, LiveCoordinatorTests). Gaps:
 
@@ -112,7 +112,7 @@ Every Contracts entry could be compared with the code; none is "not verified". D
 
 - [x] Working tree is clean
 
-**Commit range**: `38bc60c..2c34a0f` (18 commits, branch `live-keys`; the verify receipt commit follows)
+**Commit range**: `38bc60c..bef9b5b` (branch `live-keys`; the verify receipt commit follows). Working tree clean at `bef9b5b`.
 
 ---
 
@@ -121,10 +121,11 @@ Every Contracts entry could be compared with the code; none is "not verified". D
 **CRITICAL**: none.
 
 **WARNING**
-- **W1: quit can end with the keyboard still unlocked if a poll is hanging.** `LiveKeys.lock()` first waits for the poll in flight (up to the 500 ms request timeout) and `stopAndLock` gives up after 300 ms (KeyboardSession.swift:73), so a Bluetooth timeout right at quit can skip `FE 08`. Tests use 50 ms timeouts and do not cover it. Recommendation: cap the in-flight wait on the quit path at about 100-150 ms before sending `FE 08`, or accept it and re-check on BLE during the hand check.
-- **W2: "Highlights cleared on pause" has no end-to-end session test.** Add `#expect(liveEvents.last == .cached)` to the Entropy and manual pause tests in KeyboardSessionTests.
-- **W3: "Bluetooth pacing" test uses an instant fake.** Add a 30 ms `replyDelay` variant asserting each request starts after the previous reply.
-- **W4: not verified, by design of the evidence:** Bluetooth hand check, live footprint/CPU, and the unobserved items in the hand-check table (reported by the user, not seen by the verifier).
+- **W1 (iteration 1) - resolved:** on the quit path only, `LiveKeys.lockAbandoningRequest()` cancels the poll loop, unlock flow and recovery, so a hung poll no longer blocks `FE 08`: written about 252 ms after quit instead of about 755 ms (measured against the fake device, three runs; tests `quitWritesLockWithinBoundWhilePollHangs` on and off the main actor fail without the fix). Yield and pause still wait for the request, test `entropyWhilePollHangsWaitsForThePollBeforeLock`. Trade-off accepted by the user: a normal Bluetooth quit with a poll in flight now blocks about 285 ms instead of about 60 ms, inside the 300 ms bound with about 48 ms of headroom.
+- **W2 - resolved:** Entropy and manual-pause tests assert `.cached` is the last live event delivered to main, and a held-key case asserts `.keys([])` then `.cached`.
+- **W3 - resolved:** `bluetoothRequestStartsFollowReplies` uses a 30 ms reply delay (gaps at least 28 ms, no pacing sleeps).
+- **W5 (new, from the iteration 2 review, F1):** a hung `FE 05` read issued by `resume()` after wake, or by the connect-time entry, is not cancelled on quit; `FE 08` queues behind it (500 ms + 250 ms) and can miss the 300 ms bound. Not reproduced on hardware. Recommendation: store the resume/entry task and cancel it in `lockAbandoningRequest`, as a follow-up change, or accept the residual risk.
+- **W4: not verified, by design of the evidence:** Bluetooth hand check, live footprint/CPU, and the hand-check items reported by the user rather than observed by the verifier. The 252 ms and 285 ms figures come from the fake device, not from a real Bluetooth keyboard.
 
 **SUGGESTION**
 - S1: scan every command sent over a full live session at session level (whitelist), like `onlyReadCommands`.
@@ -138,9 +139,9 @@ Every Contracts entry could be compared with the code; none is "not verified". D
 ## Overall Decision
 
 - [ ] PASS
-- [x] PASS_WITH_WARNINGS: no CRITICAL issue, fresh tests green (304 passed). Capped because the Bluetooth check, the live footprint/CPU check and the quit-after-timeout behaviour are not verified, and W1-W3 remain.
+- [x] PASS_WITH_WARNINGS: no CRITICAL issue, fresh tests green (310 passed, 3 runs). Capped because the Bluetooth check and the live footprint/CPU check are not verified, and W5 remains. W1-W3 are fixed.
 - [ ] FAIL
 
 **Next step**:
 
-Decide on W1 (quick fix, then `/opsx-apply` iteration 2 and verify again) or accept it. Optionally do the BLE and live-footprint checks first. Then run `/opsx-continue` with the worktree as working directory to create the finalize artifact, and `/opsx-archive`.
+Optionally do the Bluetooth and live-footprint hand checks first (they cannot be done by an agent). Then run `/opsx-continue` with the worktree as working directory to create the finalize artifact, and `/opsx-archive`.
