@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The press glow of one key, placed over the cap: bloom, soft shadow and ripple pulses, drawn from `KeyGlow` values. The only view
-/// that observes a `KeyPressState`, so a press re-evaluates this view alone. At rest it draws nothing and has
-/// no schedule; while active, frames run on `KeyGlowSchedule`, which ends by itself when the glow has finished.
+/// The press glow of one key, placed over the cap: bloom, soft shadow and ripple pulses, drawn from
+/// `KeyGlow` values. The only view that observes a `KeyPressState`, so a press re-evaluates this view
+/// alone. At rest it draws nothing and has no schedule; while active, frames run on `KeyGlowSchedule`,
+/// which ends by itself when the glow has finished.
 struct KeyGlowView: View {
     @ObservedObject var state: KeyPressState
     let model: GhostModel
@@ -16,8 +17,14 @@ struct KeyGlowView: View {
 
     private var radius: CGFloat { unit * 0.12 }
 
+    /// Press part: a held layer key glows in its target's colour.
     private var color: Color {
         style.color(for: key, tintLayer: tintLayer, origin: origin)
+    }
+
+    /// Pulse part: the normal colour, whatever the key's own layer tint.
+    private var pulseColor: Color {
+        style.pulseColor(for: key, origin: origin)
     }
 
     var body: some View {
@@ -64,8 +71,8 @@ struct KeyGlowView: View {
                 shape.strokeBorder(.white.opacity(press), lineWidth: 1.5)
             }
             if pulse > 0 {
-                shape.fill(color.opacity(pulse * 0.8))
-                shape.strokeBorder(color.opacity(min(pulse * 1.6, 1)), lineWidth: 1)
+                shape.fill(pulseColor.opacity(pulse * 0.8))
+                shape.strokeBorder(pulseColor.opacity(min(pulse * 1.6, 1)), lineWidth: 1)
             }
         }
         .allowsHitTesting(false)

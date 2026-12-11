@@ -125,7 +125,7 @@ final class GhostModel: ObservableObject {
             setMode(.live)
         case .cached:
             setMode(.cached)
-            setPressed([])
+            // One wipe: releasing through setPressed first would stamp a fade that resetGlow erases at once.
             resetGlow()
         case .keys(let pressed):
             setPressed(pressed)
@@ -192,9 +192,6 @@ final class GhostModel: ObservableObject {
             for (position, pulses) in ripplePulses(from: changes.pressed, at: time) {
                 pressStates[position]?.addPulses(pulses)
             }
-        } else {
-            // Pulses still in flight from before Ripples was turned off are dropped at this press.
-            for state in pressStates.values { state.clearPulses() }
         }
     }
 
@@ -242,6 +239,14 @@ final class GhostModel: ObservableObject {
             .sink { [weak self] names in
                 self?.objectWillChange.send()
                 self?.publishResolved(names: names)
+            }
+            .store(in: &bag)
+        // Turning Ripples off drops the pulses in flight once, so later presses touch only their own position.
+        settings.$ripples
+            .dropFirst()
+            .sink { [weak self] on in
+                guard !on else { return }
+                self?.pressStates.values.forEach { $0.clearPulses() }
             }
             .store(in: &bag)
     }

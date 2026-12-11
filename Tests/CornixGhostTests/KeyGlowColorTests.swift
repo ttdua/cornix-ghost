@@ -15,6 +15,13 @@ import Testing
         #expect(KeyGlowColor.layer(held: 0, shown: 2) == 0)
     }
 
+    @Test func pulseIgnoresHeldLayerTarget() {
+        let key = KLEKey(row: 0, col: 0, x: 0, y: 0, w: 1, h: 1, angle: 0, originX: 0, originY: 0)
+        let style = GlowStyle(colorMode: .rainbow, shownLayer: 1, boardWidth: 10)
+        #expect(style.pulseColor(for: key, origin: .zero) == style.color(for: key, tintLayer: nil, origin: .zero))
+        #expect(style.pulseColor(for: key, origin: .zero) != style.color(for: key, tintLayer: 3, origin: .zero))
+    }
+
     @Test func nonLayerKeyUsesShownLayer() {
         #expect(KeyGlowColor.layer(held: nil, shown: 2) == 2)
     }

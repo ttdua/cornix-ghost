@@ -22,6 +22,11 @@ struct GlowStyle: Equatable {
     /// Board width in key units, for the rainbow hue.
     var boardWidth: Double
 
+    /// Colour of a ripple pulse: a key that only receives a pulse never takes a layer key's target colour.
+    func pulseColor(for key: KLEKey, origin: CGPoint) -> Color {
+        color(for: key, tintLayer: nil, origin: origin)
+    }
+
     /// A held layer key shows its target's colour in both modes; otherwise the shown layer's colour, or the
     /// rainbow hue of the key's rotated centre.
     func color(for key: KLEKey, tintLayer: Int?, origin: CGPoint) -> Color {

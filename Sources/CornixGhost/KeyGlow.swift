@@ -56,13 +56,6 @@ enum KeyGlow {
         guard age >= 0, age < pulseDuration else { return 0 }
         return pulse.strength * (1 - age / pulseDuration)
     }
-
-    /// Whether a key still needs redraws at `now`: held, fading after release, or with a pulse not yet finished.
-    static func isActive(pressed: Bool, releasedAt: TimeInterval?, pulses: [Pulse], now: TimeInterval) -> Bool {
-        if pressed { return true }
-        if let releasedAt, now - releasedAt < fadeDuration { return true }
-        return pulses.contains { now < $0.start + pulseDuration }
-    }
 }
 
 extension KeyGlow {

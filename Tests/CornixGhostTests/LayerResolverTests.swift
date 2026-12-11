@@ -105,6 +105,12 @@ import Testing
         #expect(r.dimmed && r.ownLayer == nil)
     }
 
+    @Test func transparentHasNoTint() {
+        let l = Self.layout([Self.keyQ, Self.trns])
+        let r = LayerResolver.resolve(layout: l, layer: 1, row: 0, col: 0, layerName: Self.name)
+        #expect(r.tintLayer == nil && r.ownLayer == nil && r.dimmed)
+    }
+
     @Test func layerKeyKeepsTargetTint() {
         let mo2: UInt16 = 0x5220 + 2
         let l = Self.layout([Self.keyQ, mo2])

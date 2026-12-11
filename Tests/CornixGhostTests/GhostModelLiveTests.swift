@@ -220,9 +220,11 @@ import Testing
         model.apply(.keys(pressed: [rippleP]))
         #expect(model.pressStates[rippleN1]?.pulses.count == 1)
         settings.ripples = false
-        model.apply(.keys(pressed: []))
-        model.apply(.keys(pressed: [rippleFour]))
         #expect(model.pressStates.values.allSatisfy { $0.pulses.isEmpty })
+        model.apply(.keys(pressed: []))
+        let counter = Counter(model)
+        model.apply(.keys(pressed: [rippleFour]))
+        #expect(counter.perState == [rippleFour: 1])
     }
 
     @Test func neighbourNotifiedOnceForPulses() {

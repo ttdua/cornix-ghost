@@ -57,26 +57,6 @@ import Testing
         #expect(KeyGlow.pulse(p, now: 2.2) == 0)
     }
 
-    @Test func restIsInactive() {
-        #expect(KeyGlow.isActive(pressed: false, releasedAt: nil, pulses: [], now: 5) == false)
-    }
-
-    @Test func heldIsActive() {
-        #expect(KeyGlow.isActive(pressed: true, releasedAt: nil, pulses: [], now: 5))
-    }
-
-    @Test func inactiveAfterFade() {
-        #expect(KeyGlow.isActive(pressed: false, releasedAt: 0, pulses: [], now: 0.89))
-        #expect(KeyGlow.isActive(pressed: false, releasedAt: 0, pulses: [], now: 0.9) == false)
-    }
-
-    @Test func activeWhilePulseWaitsForStart() {
-        let pulses = [Pulse(start: 2, strength: 0.3)]
-        #expect(KeyGlow.isActive(pressed: false, releasedAt: nil, pulses: pulses, now: 0))
-        #expect(KeyGlow.isActive(pressed: false, releasedAt: nil, pulses: pulses, now: 3.1))
-        #expect(KeyGlow.isActive(pressed: false, releasedAt: nil, pulses: pulses, now: 3.3) == false)
-    }
-
     @Test func limitsMatchSpec() {
         #expect(KeyGlow.reach == 4.0)
         #expect(KeyGlow.maxPulses == 4)
