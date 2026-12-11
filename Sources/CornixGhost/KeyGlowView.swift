@@ -1,26 +1,38 @@
 import SwiftUI
 
-/// The press glow of one key: bloom, soft shadow and ripple pulses, drawn from `KeyGlow` values. The only view
+/// The press glow of one key, placed over the cap: bloom, soft shadow and ripple pulses, drawn from `KeyGlow` values. The only view
 /// that observes a `KeyPressState`, so a press re-evaluates this view alone. At rest it draws nothing and has
 /// no schedule; while active, frames run on `KeyGlowSchedule`, which ends by itself when the glow has finished.
 struct KeyGlowView: View {
     @ObservedObject var state: KeyPressState
-    unowned let model: GhostModel
-    let color: Color
+    let model: GhostModel
+    let key: KLEKey
+    /// The layer a held layer key switches to, if any.
+    let tintLayer: Int?
+    let style: GlowStyle
     let unit: CGFloat
-    let radius: CGFloat
+    /// Top-left of the board in key units.
+    let origin: CGPoint
 
-    /// Longest schedule for a held key; its release rebuilds the schedule anyway.
-    private static let heldHorizon: TimeInterval = 3600
+    private var radius: CGFloat { unit * 0.12 }
+
+    private var color: Color {
+        style.color(for: key, tintLayer: tintLayer, origin: origin)
+    }
 
     var body: some View {
         // Evaluated on every state change, so the schedule is rebuilt from the new state.
-        if let end = KeyGlow.endTime(pressed: state.pressed, releasedAt: state.releasedAt, pulses: state.pulses) {
-            let remaining = min(end - model.glowNow, Self.heldHorizon)
+        if let end = KeyGlow.endTime(pressed: state.pressed, pressedAt: state.pressedAt,
+                                     releasedAt: state.releasedAt, pulses: state.pulses) {
+            let remaining = end - model.glowNow
             if remaining > 0 {
                 TimelineView(KeyGlowSchedule(end: Date().addingTimeInterval(remaining))) { _ in
                     glow(now: model.glowNow)
+                        .modifier(KeyPlacement(key: key, unit: unit, origin: origin))
                 }
+            } else if state.pressed {
+                // Held past the rise: a static full glow, no frames.
+                glow(now: model.glowNow).modifier(KeyPlacement(key: key, unit: unit, origin: origin))
             }
         }
     }

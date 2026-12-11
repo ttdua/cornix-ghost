@@ -87,21 +87,26 @@ import Testing
     private let pulse = Pulse(start: 2, strength: 0.5)
 
     @Test func restHasNoEnd() {
-        #expect(KeyGlow.endTime(pressed: false, releasedAt: nil, pulses: []) == nil)
+        #expect(KeyGlow.endTime(pressed: false, pressedAt: nil, releasedAt: nil, pulses: []) == nil)
     }
 
-    @Test func heldHasNoEndUntilRelease() {
-        #expect(KeyGlow.endTime(pressed: true, releasedAt: nil, pulses: []) == .infinity)
+    @Test func heldEndsAfterRise() {
+        #expect(KeyGlow.endTime(pressed: true, pressedAt: 2, releasedAt: nil, pulses: []) == 2.6)
+    }
+
+    @Test func heldWithLaterPulseEndsAtPulse() {
+        let later = Pulse(start: 5, strength: 0.3)
+        #expect(KeyGlow.endTime(pressed: true, pressedAt: 2, releasedAt: nil, pulses: [later]) == 6.2)
     }
 
     @Test func releaseEndsAfterFade() {
-        #expect(KeyGlow.endTime(pressed: false, releasedAt: 1, pulses: []) == 1.9)
+        #expect(KeyGlow.endTime(pressed: false, pressedAt: 0, releasedAt: 1, pulses: []) == 1.9)
     }
 
     @Test func pulsesEndAtLatest() {
         let later = Pulse(start: 3, strength: 0.3)
-        #expect(KeyGlow.endTime(pressed: false, releasedAt: nil, pulses: [pulse, later]) == 4.2)
-        #expect(KeyGlow.endTime(pressed: false, releasedAt: 5, pulses: [pulse]) == 5.9)
+        #expect(KeyGlow.endTime(pressed: false, pressedAt: nil, releasedAt: nil, pulses: [pulse, later]) == 4.2)
+        #expect(KeyGlow.endTime(pressed: false, pressedAt: 4, releasedAt: 5, pulses: [pulse]) == 5.9)
     }
 
     @Test func scheduleEndsByItself() {

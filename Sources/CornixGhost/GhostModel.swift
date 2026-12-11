@@ -110,17 +110,9 @@ final class GhostModel: ObservableObject {
         return keys.compactMap { key in
             let position = MatrixPosition(row: key.row, col: key.col)
             guard seen.insert(position).inserted else { return nil }
-            return (position, rippleCentre(of: key).x, rippleCentre(of: key).y)
+            let centre = KeyBounds.centre(of: key)
+            return (position, centre.x, centre.y)
         }
-    }
-
-    /// `(x + w/2, y + h/2)` rotated by the key's angle about its origin, in key units.
-    private static func rippleCentre(of key: KLEKey) -> (x: Double, y: Double) {
-        let radians = key.angle * .pi / 180
-        let (s, c) = (sin(radians), cos(radians))
-        let px = key.x + key.w / 2 - key.originX
-        let py = key.y + key.h / 2 - key.originY
-        return (key.originX + px * c - py * s, key.originY + px * s + py * c)
     }
 
     /// Applies a live event: the mode, and press states only where the pressed set changed.

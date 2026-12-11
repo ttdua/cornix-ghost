@@ -20,52 +20,56 @@ struct KeyBounds: Equatable {
 
     /// The four corners after rotating about the key's origin (clockwise on screen, as in KLE).
     static func corners(of key: KLEKey) -> [(x: Double, y: Double)] {
+        [(0.0, 0.0), (key.w, 0), (key.w, key.h), (0, key.h)].map { rotated(key, dx: $0, dy: $1) }
+    }
+
+    /// The centre of the key after rotating about its origin, in key units.
+    static func centre(of key: KLEKey) -> (x: Double, y: Double) {
+        rotated(key, dx: key.w / 2, dy: key.h / 2)
+    }
+
+    /// The point `(dx, dy)` from the key's top-left, rotated by the key's angle about its origin.
+    private static func rotated(_ key: KLEKey, dx: Double, dy: Double) -> (x: Double, y: Double) {
         let radians = key.angle * .pi / 180
         let (s, c) = (sin(radians), cos(radians))
-        return [(0.0, 0.0), (key.w, 0), (key.w, key.h), (0, key.h)].map { dx, dy in
-            let px = key.x + dx - key.originX
-            let py = key.y + dy - key.originY
-            return (key.originX + px * c - py * s, key.originY + px * s + py * c)
-        }
+        let px = key.x + dx - key.originX
+        let py = key.y + dy - key.originY
+        return (key.originX + px * c - py * s, key.originY + px * s + py * c)
+    }
+}
+
+/// Places a key-sized view like the cap: rotated about the key's origin, then offset from the board's top-left.
+struct KeyPlacement: ViewModifier {
+    let key: KLEKey
+    let unit: CGFloat
+    /// Top-left of the board in key units.
+    let origin: CGPoint
+
+    func body(content: Content) -> some View {
+        content
+            .frame(width: key.w * unit, height: key.h * unit)
+            .rotationEffect(
+                .degrees(key.angle),
+                anchor: UnitPoint(
+                    x: key.w == 0 ? 0.5 : (key.originX - key.x) / key.w,
+                    y: key.h == 0 ? 0.5 : (key.originY - key.y) / key.h))
+            .offset(x: (key.x - origin.x) * unit, y: (key.y - origin.y) * unit)
     }
 }
 
 /// One key: legend on a rounded cap, placed by rotating about the key's origin, then offsetting.
-/// Equatable so a layer step only redraws keys whose resolved legend changed; a press redraws only the
-/// `KeyGlowView` that observes this key's state.
+/// Equatable so a layer step only redraws keys whose resolved legend changed.
 struct KeyView: View, Equatable {
     let key: KLEKey
     let resolved: ResolvedKey
     let unit: CGFloat
     /// Top-left of the board in key units; keys are placed relative to it.
     var origin: CGPoint = .zero
-    /// The live press state of this key's matrix position; nil draws no highlight.
-    var pressState: KeyPressState?
-    /// Glow clock source, compared by identity; KeyView never observes it.
-    var model: GhostModel?
-    var colorMode: KeyColorMode = .layerColors
-    /// The layer shown on the board.
-    var shownLayer = 0
-    /// Board width in key units, for the rainbow hue.
-    var boardWidth: Double = 1
 
-    /// Written by hand: the press state and model are compared by identity; the press state's value is
-    /// observed by `KeyGlowView`.
+    /// Written by hand to keep equality content-based: a press or a layer step that leaves the resolved key
+    /// unchanged does not redraw the cap. The press glow lives in `KeyGlowView`, above all caps.
     static func == (lhs: KeyView, rhs: KeyView) -> Bool {
         lhs.key == rhs.key && lhs.resolved == rhs.resolved && lhs.unit == rhs.unit && lhs.origin == rhs.origin
-            && lhs.pressState === rhs.pressState && lhs.model === rhs.model && lhs.colorMode == rhs.colorMode
-            && lhs.shownLayer == rhs.shownLayer && lhs.boardWidth == rhs.boardWidth
-    }
-
-    /// Colour of a lit key: a held layer key shows its target's colour in both modes; otherwise the shown
-    /// layer's colour, or the rainbow hue of the key's position.
-    private var glowColor: Color {
-        if resolved.tintLayer != nil || colorMode == .layerColors {
-            let layer = KeyGlowColor.layer(held: resolved.tintLayer, shown: shownLayer)
-            return layer == 0 ? Color(white: 0.92) : LayerPalette.color(for: layer)
-        }
-        let hue = KeyGlowColor.hue(centerX: key.x + key.w / 2 - origin.x, boardWidth: boardWidth)
-        return Color(hue: hue, saturation: 0.75, brightness: 1)
     }
 
     /// Explicit lines are kept; a single token never wraps, so it scales down instead.
@@ -103,9 +107,6 @@ struct KeyView: View, Equatable {
             }
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .strokeBorder(tint?.opacity(0.85) ?? .white.opacity(resolved.dimmed ? 0.08 : 0.18), lineWidth: 1)
-            if let pressState, let model {
-                KeyGlowView(state: pressState, model: model, color: glowColor, unit: unit, radius: radius)
-            }
             VStack(spacing: 0) {
                 face
                 if let caption = resolved.caption {
@@ -121,13 +122,7 @@ struct KeyView: View, Equatable {
             .padding(unit * 0.05)
         }
         .frame(width: key.w * unit - inset * 2, height: key.h * unit - inset * 2)
-        .frame(width: key.w * unit, height: key.h * unit)
-        .rotationEffect(
-            .degrees(key.angle),
-            anchor: UnitPoint(
-                x: key.w == 0 ? 0.5 : (key.originX - key.x) / key.w,
-                y: key.h == 0 ? 0.5 : (key.originY - key.y) / key.h))
-        .offset(x: (key.x - origin.x) * unit, y: (key.y - origin.y) * unit)
+        .modifier(KeyPlacement(key: key, unit: unit, origin: origin))
     }
 }
 
@@ -140,17 +135,21 @@ struct KeyBoardView: View {
     let bounds: KeyBounds
     let unit: CGFloat
     let model: GhostModel
-    let colorMode: KeyColorMode
-    let shownLayer: Int
+    let glow: GlowStyle
 
     var body: some View {
+        let origin = CGPoint(x: bounds.minX, y: bounds.minY)
         ZStack(alignment: .topLeading) {
             ForEach(keys.indices, id: \.self) { i in
-                KeyView(key: keys[i], resolved: resolved[i], unit: unit,
-                        origin: CGPoint(x: bounds.minX, y: bounds.minY),
-                        pressState: pressStates.indices.contains(i) ? pressStates[i] : nil,
-                        model: model, colorMode: colorMode, shownLayer: shownLayer, boardWidth: bounds.width)
+                KeyView(key: keys[i], resolved: resolved[i], unit: unit, origin: origin)
                     .equatable()
+            }
+            // Above every cap, so a lit key's glow is never hidden under a later neighbour.
+            ForEach(pressStates.indices, id: \.self) { i in
+                if keys.indices.contains(i), resolved.indices.contains(i) {
+                    KeyGlowView(state: pressStates[i], model: model, key: keys[i], tintLayer: resolved[i].tintLayer,
+                                style: glow, unit: unit, origin: origin)
+                }
             }
         }
         .frame(width: bounds.width * unit, height: bounds.height * unit, alignment: .topLeading)
