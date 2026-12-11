@@ -19,7 +19,7 @@
 ## Commits
 
 - **Range**: `0da0406..HEAD` (HEAD is the commit that adds this receipt)
-- **Count**: `8` (scaffold, legends, test, tick, glyph, dot fix, refactor, receipt with final tidy)
+- **Count**: `9`, counted before this receipt was committed (`git log --oneline 0da0406..HEAD`)
 
 ---
 
