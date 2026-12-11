@@ -170,6 +170,7 @@ import Testing
         let model = try fixtureModel()
         model.apply(.keys(pressed: [mo1]))
         #expect(model.layerIndex == 1)
+        #expect(resolved(model, q)?.legend == KeycodeLegends.legend(for: 0x021F, custom: []).text)
         model.apply(.keys(pressed: []))
         #expect(model.layerIndex == 0)
     }
