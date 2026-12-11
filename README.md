@@ -65,6 +65,41 @@ When the ghost shows the wrong layer, choose **Reset Layer** (menu or hotkey) to
 Cornix Ghost is a fork of [Voyager Ghost](https://gitlab.com/tbulva/voyager-ghost) by Tomas Bulva (MIT),
 which does the same for ZSA keyboards. The overlay code comes from there; the keyboard side is replaced.
 
+## Install
+
+Download `cornix-ghost-<tag>-macos-universal.zip` or `.dmg` from the
+[Releases](https://github.com/ttdua/cornix-ghost/releases) page and move **Cornix Ghost.app** to `/Applications`.
+
+The build is ad-hoc signed and not notarized, so macOS Gatekeeper blocks the first launch. Either:
+
+- right-click the app in `/Applications`, choose **Open**, then confirm; or
+- remove the quarantine attribute:
+
+  ```sh
+  xattr -dr com.apple.quarantine "/Applications/Cornix Ghost.app"
+  ```
+
+Verify a download by putting the asset and its `.sha256` file in the same folder:
+
+```sh
+shasum -a 256 -c cornix-ghost-<tag>-macos-universal.zip.sha256
+```
+
+Homebrew cask (usable only once the repository is public and a tap exists):
+
+```ruby
+cask "cornix-ghost" do
+  version "0.1.0"
+  sha256 "<sha256 of the zip>"
+
+  url "https://github.com/ttdua/cornix-ghost/releases/download/v#{version}/cornix-ghost-v#{version}-macos-universal.zip"
+  name "Cornix Ghost"
+  homepage "https://github.com/ttdua/cornix-ghost"
+
+  app "Cornix Ghost.app"
+end
+```
+
 ## Build and run
 
 Requires macOS 14 or later and Swift 5.10 or later.
@@ -75,6 +110,9 @@ swift test                   # unit tests
 ./scripts/build-app.sh       # universal, ad-hoc signed build/Cornix Ghost.app
 open "build/Cornix Ghost.app"
 ```
+
+CI runs `swift build` with warnings as errors and `swift test`; releases come from `v*` tags, see
+[docs/releasing.md](docs/releasing.md).
 
 The ghost draws the last cached layout. Until the app can read the keyboard, seed the cache from the
 captured fixtures with a debug build (release builds ignore the flag):
