@@ -50,6 +50,8 @@ final class GhostModel: ObservableObject {
     private(set) var keyPressStates: [KeyPressState] = []
     /// What the last `.keys` event reported, so the next one only touches the positions that changed.
     private var pressed: Set<MatrixPosition> = []
+    /// Whether any key is held; updated with each press diff, reset with the glow.
+    let activity = KeyActivity()
 
     /// The free span between the left and right halves, in key units.
     private(set) var centreGapMinX = 0.0
@@ -101,6 +103,7 @@ final class GhostModel: ObservableObject {
     /// Drops every glow, fade and pulse and the press baseline, with no fade-out.
     private func resetGlow() {
         pressed = []
+        activity.reset()
         for state in pressStates.values { state.reset() }
     }
 
@@ -184,6 +187,7 @@ final class GhostModel: ObservableObject {
     private func setPressed(_ new: Set<MatrixPosition>) {
         let changes = PressedDiff.changes(old: pressed, new: new)
         pressed = new
+        activity.update(pressedCount: new.count)
         let time = glowNow
         for position in changes.released { pressStates[position]?.release(at: time) }
         for position in changes.pressed { pressStates[position]?.press(at: time) }
