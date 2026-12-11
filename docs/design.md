@@ -20,7 +20,7 @@ the desk and Bluetooth when away.
   active layer; transparent keys show the layer below dimmed.
 - **Two modes.** *Live* (keyboard unlocked): light up held keys and infer the active layer from layer keys
   (see *Layer inference*). *Cached* (keyboard locked, the default): show the cached layout without live
-  keys; the user steps through layers by hotkey/menu. The app never nags for unlock; going live is opt-in.
+  keys; the user steps through layers by hotkey/menu. Going live starts itself on connect.
 - Work over **USB and Bluetooth**, live on both when unlocked.
 - Cache the layout per keyboard; show the cache instantly, refresh it from the keyboard in the background.
 - **Never compete with Entropy**: while Entropy runs, the overlay does not touch the keyboard.
@@ -140,12 +140,27 @@ yielded ──Entropy quits──▶ identifying (re-read layout: it may have ch
   `com.ergohaven.entropy`. While it runs: device closed, no HID traffic at all, ghost shows the cached
   layout for the last UID with a "Paused — Entropy is open" status (menu + small badge). A manual
   **Pause/Resume** menu item does the same for any other configurator (Vial desktop, vial.rocks).
-- **Locked = cached mode, no prompts.** On connect the app checks `FE 05`. Already unlocked (e.g. unlocked
+- **Locked = cached mode (superseded by *Auto unlock* below).** On connect the app checks `FE 05`. Already unlocked (e.g. unlocked
   earlier and the keyboard stayed powered) → go live silently. Locked → stay in cached mode quietly; the
   menu shows "Live keys: off — Unlock…". Only **Unlock…** (menu item or hotkey) starts `FE 06`, then a
   small prompt shows the unlock keys' legends from the keymap ("Hold A + S") and the countdown. If the
   keyboard locks mid-session (matrix replies stop or status says locked), drop back to cached mode
   silently.
+- **Entropy research (behaviour only, GPL-3.0, no code copied; `src/ui/matrix_tester.rs`,
+  `layout_indicator_window.rs`, `vial_hid_task.rs`, read 2026-12-11).** Entropy has no way to read key state
+  on a locked keyboard. Its matrix tester and Layout Indicator both bail out while the board is locked and open
+  its unlock dialog instead (matrix tester: once per session, re-checked at an interval; indicator: it refuses to
+  turn on until unlocked and then defers). Its unlock is the same `FE 05` status → `FE 06` start → `FE 07` poll
+  as ours, and it polls the matrix (`02 03`) only once unlocked. So one hold of the unlock keys per power cycle is
+  the floor. Why (vial-qmk `quantum/via.c`): the matrix request (`02 03`) is skipped unless `vial_unlocked`, and
+  Vial's security notes call it a keylogger that stays disabled even under `VIAL_INSECURE`; VIA/Vial have no command
+  that reports the active layer. Other Cornix tools (CornixShow) take the same route: matrix poll after unlock, layer
+  inferred from the keymap. Only custom firmware that broadcasts the layer over raw HID avoids the unlock (out of
+  scope: no firmware changes). "Auto unlock" means the app starts the flow itself, the user still holds the keys once.
+- **Auto unlock (change 8).** Unlock is no longer opt-in. On connect, locked and not paused → the session starts
+  the flow itself; the prompt shows only while the keyboard waits for the hold and closes on success. Declined, cancelled or failed → cached mode, menu keeps "Live keys: off —
+  Unlock…" to retry, and the app does not auto-retry until the next connect.
+  Quit and Entropy yield lock as before; sleep and screen lock still do not (a wake would demand a new hold).
 - **Layout refresh does not need unlock**: definition and keymap reads work locked, so every connect
   refreshes the cache whether live or not.
 - **Cached-mode layer view:** shows layer 0; hotkeys/menu step to the next/previous layer or back to 0, so
