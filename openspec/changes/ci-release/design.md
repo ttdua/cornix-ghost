@@ -23,7 +23,7 @@ No `.github/` exists. `scripts/build-app.sh [version] [build]` already builds a 
 - **Release notes** are `.github/release-notes.md` (static Gatekeeper first-launch text and checksum verification) combined with `--generate-notes`.
 - **Notarization hook** is a commented `build` step guarded by `if: false`, naming the secrets it would use (`APPLE_DEVELOPER_ID_CERT`, `APPLE_NOTARY_*`) and marked `NOTARIZATION HOOK`; nothing reads those secrets now.
 - **Actions pinned by version tag** (`@v4`), not SHA: the repository is private. Re-pin by SHA when it goes public.
-- **Concurrency**: CI `group: ci-${{ github.head_ref || github.ref }}` with `cancel-in-progress: ${{ github.event_name == 'pull_request' }}` so a `main` push is never cancelled before `ci-ok` reports; release `group: release-${{ github.ref }}`, never cancel.
+- **Concurrency**: CI `group: ci-${{ github.event.pull_request.number || github.ref }}` (a fork PR from a branch named `main` cannot share the `main` push group) with `cancel-in-progress: ${{ github.event_name == 'pull_request' }}` so a `main` push is never cancelled before `ci-ok` reports; release `group: release-${{ github.ref }}`, never cancel.
 
 ## Risks / Trade-offs
 

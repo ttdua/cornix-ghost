@@ -71,8 +71,8 @@
 **Files:**
 - Create: `.github/workflows/ci.yml`
 
-- [ ] **Step 1:** Write `ci.yml`: `on: pull_request` and `push: branches: [main]`; `concurrency` group `ci-${{ github.head_ref || github.ref }}` with `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`; `permissions: contents: read`.
-- [ ] **Step 2:** Job `changes` (ubuntu, `dorny/paths-filter@v3`) with outputs `code` (`Sources/**`, `Tests/**`, `Package.swift`, `scripts/**`, `Resources/**`, `.github/**`), `workflows` (`.github/**`), `scripts` (`scripts/**`).
+- [ ] **Step 1:** Write `ci.yml`: `on: pull_request` and `push: branches: [main]`; `concurrency` group `ci-${{ github.event.pull_request.number || github.ref }}` with `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`; `permissions: contents: read`.
+- [ ] **Step 2:** Job `changes` (ubuntu, `dorny/paths-filter@v3`, job permissions `contents: read` and `pull-requests: read`) with outputs `code` (`Sources/**`, `Tests/**`, `Package.swift`, `scripts/**`, `Resources/**`, `.github/**`), `workflows` (`.github/**`), `scripts` (`scripts/**`).
 - [ ] **Step 3:** Job `build-test` (`macos-latest`, `if code == 'true'`, `timeout-minutes: 30`): checkout, `swift --version`, `swift build -Xswiftc -warnings-as-errors`, `swift test -Xswiftc -warnings-as-errors`.
 - [ ] **Step 4:** Job `lint-workflows` (ubuntu, `if workflows == 'true'`): install actionlint with `bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7` and run it. Job `scripts` (ubuntu, `if scripts == 'true'`): `shellcheck scripts/*.sh` and `bash scripts/test-release-scripts.sh` (the Darwin-only case skips itself).
 - [ ] **Step 5:** Job `ci-ok` (ubuntu, `if: always()`, `needs` all four others): fail when any `needs.*.result` is `failure` or `cancelled`. Every job here has `timeout-minutes` (10 for ubuntu jobs, 30 for `build-test`).
