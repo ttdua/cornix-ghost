@@ -21,6 +21,27 @@ What works now:
 - Layer stepping (next, previous) when not live, Reset Layer by hotkey or menu, and optional layer names.
 - Live keys: the app unlocks the keyboard when it connects (Unlock… in the menu or a hotkey retries); held keys light up and the ghost follows layer keys (MO, TG, TO, DF, OSL, LT and TT) while live. Held keys keep their legend from the layer they were pressed on. Polling pauses while the ghost is hidden, the Mac sleeps or the screen is locked.
 
+## First run and the menu
+
+On the first launch the app shows a short welcome card once. **Get Started** or Esc closes it and the app
+remembers that. Reopen it any time from **About Cornix Ghost** → **Show Welcome**; this does not change the
+remembered state.
+
+The menu-bar item (Cornix Ghost, with no Dock icon) is grouped by function:
+
+- **Show Ghost** and **Reset Layer** at the top, with the connection and layout status lines above them.
+- **Display**: the five display modes and *Show base layer ghost*.
+- **Layers**: Next Layer, Previous Layer and Layer Names….
+- **Position**: Edit Position…, Move to Pointer, the anchor grid, Screen and Reset Position.
+- **Appearance**: Opacity, Size, Ripples and Colour Mode.
+- **Keyboard**: Reload Layout, Pause or Resume, Hide When Unplugged, Live keys and Lock Keyboard on Quit.
+- **Shortcuts…** lists and changes the keyboard shortcuts.
+- **Launch at Login** starts the app when you log in. It is shown only when the app runs from a `.app` bundle.
+- **Check for Updates…** opens the [Releases](https://github.com/ttdua/cornix-ghost/releases) page in your browser.
+  The app makes no network request itself and does not check in the background.
+- **About Cornix Ghost** shows the version, the project link, the licence notices and a Show Welcome button.
+- **Quit Cornix Ghost**.
+
 ## Live keys and unlock
 
 **What you do:** hold the unlock keys shown in the ghost, once per power cycle of the keyboard (not once per app launch). Nothing else is

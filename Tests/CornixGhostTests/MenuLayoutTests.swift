@@ -87,7 +87,7 @@ import Testing
     }
 
     @Test func noDeveloperWording() {
-        let forbidden = ["fixture", "spike", "test", "hex"]
+        let forbidden = ["fixture", "spike", "test", "hex", "debug", "0x"]
         for row in allRows(MenuLayout.topLevel(hasLayout: false)) {
             let text = "\(row.title ?? "") \(row.purpose ?? "")".lowercased()
             for word in forbidden {
