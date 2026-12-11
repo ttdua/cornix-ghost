@@ -6,7 +6,7 @@ Blocked by: none
 - [x] 1.2 Add `DisplayPolicy.capLevel` (the cap-level table, peek/edit forcing) and `OverlayOpacity.value` (edit/hover/peek precedence) as pure functions, with per-mode table tests
 - [x] 1.3 Add `DisplayMode.next` cycling for the shortcut, with tests
 
-## 2. Any-key-held signal
+## 2. Any-key-held signal (superseded in iteration 2: removed, see group 7)
 
 Blocked by: none
 

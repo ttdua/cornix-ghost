@@ -1,5 +1,7 @@
 # Display Modes Implementation Plan
 
+> **Iteration 2 supersedes parts of this plan.** The original Contracts rows, Tasks 1–3 and the first Scenario → test list below record iteration 1. Where they mention `dimOnBase`, `usesDim`, `KeyActivity`, `anyKeyHeld`, the `.dim` menu item or cap levels 0.3 / 0.25 / 0.12, read the "Iteration 2" section at the end instead: those were removed, the cap level is only 0 or 1, and a lit key draws its own legend.
+
 > Executed via `/opsx-apply`, which chooses the executor.
 > Spec reference: this change's `specs/` and `design.md`.
 
@@ -16,14 +18,14 @@
 | Name | new / modified | Shape | public |
 |---|---|---|---|
 | `DisplayMode` | modified | `enum DisplayMode: String, CaseIterable { fullLayout, onlyOffBase, lightShow, lightShowLayers, hud }`; `var title: String` (exactly "Full Layout", "Only Off the Base Layer", "Light Show", "Light Show + Off-Base Layers", "HUD (Layer Name Only)"); `var usesBaseGhost: Bool` (lightShow, lightShowLayers); `var usesDim: Bool` (fullLayout); `var next: DisplayMode` (menu order, wraps); `static let fallback = lightShowLayers`; `static func migrated(from stored: String?) -> DisplayMode` (`panel`→fullLayout, nil/unknown→fallback) | no |
-| `Settings.showBaseGhost` / `Settings.dimOnBase` | new | `@Published var showBaseGhost: Bool` (default false, key `showBaseGhost`); `@Published var dimOnBase: Bool` (default true, key `dimOnBase`) | no |
-| `DisplayPolicy` | new | `enum DisplayPolicy { struct Input { mode: DisplayMode; onBase: Bool; anyKeyHeld: Bool; peeking: Bool; editing: Bool; showBaseGhost: Bool; dimOnBase: Bool }; static func capLevel(_ i: Input) -> Double; static func showsBoard(mode: DisplayMode, peeking: Bool) -> Bool; static let fadeDuration = 0.25 }` — levels 1, 0.25, 0.3, 0.12, 0; `showsBoard` is false for HUD unless peeking (HUD + editing shows the pill, not the board); `capLevel` is 0 whenever `showsBoard` is false | no |
+| `Settings.showBaseGhost` / `Settings.dimOnBase` | new (superseded in iteration 2) | `@Published var showBaseGhost: Bool` (default false, key `showBaseGhost`); `@Published var dimOnBase: Bool` (default true, key `dimOnBase`) | no |
+| `DisplayPolicy` | new (superseded in iteration 2) | `enum DisplayPolicy { struct Input { mode: DisplayMode; onBase: Bool; anyKeyHeld: Bool; peeking: Bool; editing: Bool; showBaseGhost: Bool; dimOnBase: Bool }; static func capLevel(_ i: Input) -> Double; static func showsBoard(mode: DisplayMode, peeking: Bool) -> Bool; static let fadeDuration = 0.25 }` — levels 1, 0.25, 0.3, 0.12, 0; `showsBoard` is false for HUD unless peeking (HUD + editing shows the pill, not the board); `capLevel` is 0 whenever `showsBoard` is false | no |
 | `OverlayOpacity` | new | `enum OverlayOpacity { static func value(setting: Double, hovered: Bool, editing: Bool, peeking: Bool) -> Double; static let hovered = 0.1; static let fadeDuration = 0.15 }` | no |
-| `KeyActivity` | new | `final class KeyActivity: ObservableObject { @Published private(set) var anyHeld: Bool; func update(pressedCount: Int); func reset() }`; `GhostModel.activity: KeyActivity` | no |
+| `KeyActivity` | new (superseded in iteration 2) | `final class KeyActivity: ObservableObject { @Published private(set) var anyHeld: Bool; func update(pressedCount: Int); func reset() }`; `GhostModel.activity: KeyActivity` | no |
 | `GhostModel.isPointerOver` | new | `@Published var isPointerOver: Bool` (false) | no |
 | `HoverMonitor` | new | `@MainActor final class HoverMonitor { init(frame: @escaping () -> CGRect, pointer: @escaping () -> CGPoint = { NSEvent.mouseLocation }, install: @escaping (@escaping () -> Void) -> Any? = HoverMonitor.installGlobal, remove: @escaping (Any) -> Void = { NSEvent.removeMonitor($0) }, onChange: @escaping (Bool) -> Void); func start(); func stop(); func handleMove() }` — `install` registers the handler and returns a token (default: `NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved)`); tests inject both closures. `stop()` removes the token and publishes `false` if it was `true`. Known limits: the state is stale until the next move after the overlay appears or editing ends; global monitors do not fire over the app's own windows | no |
 | `KeyView.tint(for:)` | new | `static func tint(for resolved: ResolvedKey) -> Int?` returning the tint layer index (nil = uncoloured) | no |
-| `DisplayMenu` | new | `enum DisplayMenu { struct Item: Equatable { enum Kind: Equatable { case mode(DisplayMode), baseGhost, dim }; let kind: Kind; let title: String; let isOn: Bool; let isEnabled: Bool }; static func items(mode: DisplayMode, showBaseGhost: Bool, dimOnBase: Bool) -> [Item] }` — five mode items in menu order (checked = current), then `Show base layer ghost` (enabled for `usesBaseGhost`) and `Dim on base layer` (enabled for `usesDim`); `AppDelegate` renders it | no |
+| `DisplayMenu` | new (superseded in iteration 2) | `enum DisplayMenu { struct Item: Equatable { enum Kind: Equatable { case mode(DisplayMode), baseGhost, dim }; let kind: Kind; let title: String; let isOn: Bool; let isEnabled: Bool }; static func items(mode: DisplayMode, showBaseGhost: Bool, dimOnBase: Bool) -> [Item] }` — five mode items in menu order (checked = current), then `Show base layer ghost` (enabled for `usesBaseGhost`) and `Dim on base layer` (enabled for `usesDim`); `AppDelegate` renders it | no |
 | stored `displayMode` string | modified | one of the five raw values; `panel` read as `fullLayout` | no |
 
 ---
@@ -128,7 +130,7 @@ Files: none (writes results into `apply.md` at apply time).
 
 ---
 
-## Scenario → test
+## Scenario → test (iteration 1; see the end of this file for iteration 2)
 
 display-modes:
 - Fresh install default → `SettingsTests.freshInstallDefaultsToLightShowLayers`
@@ -144,16 +146,15 @@ display-modes:
 - Peek and edit force the board → `DisplayPolicyTests.peekAndEditForceBoard`
 - HUD in edit mode → `DisplayPolicyTests.hudEditShowsNoBoard` (`showsBoard` false)
 - HUD peek → `DisplayPolicyTests.hudPeekShowsBoard` (`showsBoard` true, level 1)
-- Defaults (settings) → `SettingsTests.baseGhostAndDimDefaults`
+- Defaults (settings) → `SettingsTests.baseGhostDefault`
 - Items enabled per mode → `DisplayMenuTests.enablementPerMode`
 - Persisted → `SettingsTests.baseGhostPersists`
 - Held layer key → `KeyTintTests.layerKeyTintsToTarget`, `KeyTintTests.ownAssignmentTintsShownLayer`, `KeyTintTests.transparentKeyUncoloured`
-- Release → `DisplayPolicyTests.levelDropsToZeroOnBase` and hand check in Task 6
-- Cached mode stepping → `DisplayPolicyTests.offBaseLevelFollowsShownLayer` (layerIndex 2 → 0.3, 0 → 0)
+- Release → hand check in Task 6
+- Cached mode stepping → `DisplayPolicyTests.lightShowLayersTable` (off base → 1, base → 0) and hand check in Task 6
 - Fade duration → `DisplayPolicyTests.fadeDurationIs0_25`
 - Idle does nothing (layer fade) → hand check, `footprint` and CPU in Task 6
-- First press and last release → `KeyActivityTests.edges`
-- Second key → `KeyActivityTests.secondKeyNoChange`
+- First press and last release, Second key → removed in iteration 2 (the any-key-held signal was dropped)
 - HUD placement persists → `SettingsTests.hudPlacementPersistsAcrossInstances` (guard) and the hand check in Task 6
 - Board placement unchanged → `SettingsTests.hudAndBoardPlacementIndependent`
 - Empty board → `DisplayPolicyTests.lightShowIdleLevelZero` (cap level 0) and a hand check that nothing draws when idle
@@ -205,6 +206,6 @@ Decided with the user while trying the build:
 - Full Layout / Only Off the Base Layer / Light Show / Light Show with off-base layers tables → `DisplayPolicyTests` (levels 0 or 1 only)
 - Base layer ghost setting (default, item enabled per mode, persisted) → `SettingsTests`, `DisplayMenuTests`
 - Typing on a hidden base layer, Release, Ripple reaches a key → hand check (Task 6) plus `KeyGlowTests.capOpacity…` and `pulseFraction…` for the pure part
-- Cap opacity function → `KeyGlowTests.capOpacityIsZeroAtRestAndOneAtFloor`, `capOpacityFallsWithTheFade`
+- Cap opacity function → `KeyGlowTests.capOpacityFollowsThePressLevel`, `KeyGlowTests.capOpacityTakesTheMaxOfPressAndPulse`, `KeyGlowTests.pulseFractionIsStrengthIndependent`
 - Legend with the cap hidden (live-keys) → hand check
 - Removed: the Any-key-held signal scenarios (`KeyActivityTests`) and the `Dim on base layer` scenarios.
