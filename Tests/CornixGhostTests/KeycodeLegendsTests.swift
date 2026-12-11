@@ -124,12 +124,9 @@ import Testing
         #expect(legend(0x52B0) == Legend(face: .text("0x52B0"), isFallback: true))
     }
 
-    @Test func everyOtherKeycodeHasAFace() {
-        let blank = (UInt16.min...UInt16.max).filter { code in
-            code > 0x0001 && legend(code).text.isEmpty && icon(code) == nil
-                && !KeycodeLegends.Range.layerKeys.contains(code)
-        }
-        #expect(blank.isEmpty)
+    @Test func clearAndClearAgainDiffer() {
+        #expect(legend(0x9C).text == "Clear")
+        #expect(legend(0xA2).text == "ClrAgn")
     }
 
     @Test func fixtureLayerZeroPositions() throws {

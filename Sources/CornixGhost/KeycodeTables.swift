@@ -61,7 +61,7 @@ enum KeycodeTables {
         (0x7E, "Find"), (0x7F, "Mute"), (0x80, "Vol+"), (0x81, "Vol-"),
         (0x82, "LCaps"), (0x83, "LNum"), (0x84, "LScrl"),
         (0x99, "AltErase"), (0x9A, "SysReq"), (0x9B, "Cancel"), (0x9C, "Clear"), (0x9D, "Prior"),
-        (0x9E, "Return"), (0x9F, "Sep"), (0xA0, "Out"), (0xA1, "Oper"), (0xA2, "Clear"),
+        (0x9E, "Return"), (0x9F, "Sep"), (0xA0, "Out"), (0xA1, "Oper"), (0xA2, "ClrAgn"),
         (0xA3, "CrSel"), (0xA4, "ExSel"),
     ]
 
