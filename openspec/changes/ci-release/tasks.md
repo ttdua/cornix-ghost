@@ -32,6 +32,6 @@ Blocked by: 1
 
 Blocked by: 2, 3, 4
 
-- [ ] 5.1 Run `actionlint`, `shellcheck` and `scripts/test-release-scripts.sh`; run `scripts/build-app.sh` then `package-release.sh` locally and check the outputs
+- [x] 5.1 Run `actionlint`, `shellcheck` and `scripts/test-release-scripts.sh`; run `scripts/build-app.sh` then `package-release.sh` locally and check the outputs
 - [ ] 5.2 Open the PR, confirm `ci-ok` is green, and mark it as required check
 - [ ] 5.3 Push a `-rc` tag on the branch or a fork, confirm the pre-release, and record the manual launch check in `verify.md`
