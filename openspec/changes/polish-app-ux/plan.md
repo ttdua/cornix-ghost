@@ -15,7 +15,7 @@
 
 | Name | new / modified | Shape | public |
 |---|---|---|---|
-| `MenuLayout` | new | `enum MenuLayout { struct Entry { let title: String; let purpose: String; let kind: Kind }; enum Kind { case item(id: String), submenu(children: [Entry]), separator }; static func topLevel(hasLayout: Bool) -> [Entry] }` | no |
+| `MenuLayout` | new | `enum MenuLayout { enum ItemID: Hashable { connectionStatus, layoutDate, connectOnce, showGhost, resetLayer, displayMenu, layersMenu, positionMenu, appearanceMenu, keyboardMenu, display(DisplayMode), baseGhost, nextLayer, previousLayer, layerNames, editPosition, moveToPointer, anchorGrid, screen, resetPosition, opacity, size, ripples, colourMode, reloadLayout, pause, hideWhenUnplugged, liveKeys, lockKeyboardOnQuit, shortcuts, launchAtLogin, checkUpdates, about, quit }; enum Entry { case info(id:title:purpose:) /* disabled status line */, item(id:title:purpose:), submenu(title:purpose:id:children:), separator /* no text */ }; static func topLevel(hasLayout: Bool) -> [Entry] }`; titles from `MenuTitles` | no |
 | `MenuLayout.connectOnceLine` | new | `static let connectOnceLine = "Connect the keyboard once to load its layout"` | no |
 | `AppInfo.releasesURL` | new | `static let releasesURL: URL` = `https://github.com/ttdua/cornix-ghost/releases`; `AppInfo` moved to `Sources/CornixGhost/AppInfo.swift` | no |
 | `AppInfo.licenceNotices` | new | `static let licenceNotices: [String]` (Voyager Ghost MIT Tomas Bulva, Cornix Ghost MIT ttdua) | no |

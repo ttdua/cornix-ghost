@@ -3,33 +3,38 @@ import Testing
 
 @Suite struct MenuLayoutTests {
     private typealias Entry = MenuLayout.Entry
+    private typealias ItemID = MenuLayout.ItemID
 
     private func isSeparator(_ entry: Entry) -> Bool {
-        if case .separator = entry.kind { return true }
+        if case .separator = entry { return true }
         return false
     }
 
-    /// Titles of the entries that are items, skipping separators.
+    private func isInfo(_ entry: Entry) -> Bool {
+        if case .info = entry { return true }
+        return false
+    }
+
+    /// Titles of the rows that carry text, separators skipped.
     private func titles(_ entries: [Entry]) -> [String] {
-        entries.filter { !isSeparator($0) }.map(\.title)
+        entries.compactMap(\.title)
     }
 
     private func children(of entries: [Entry], _ title: String) -> [Entry] {
-        guard let entry = entries.first(where: { $0.title == title }),
-              case .submenu(let children) = entry.kind else {
-            Issue.record("\(title) is not a submenu")
-            return []
+        for entry in entries {
+            if case .submenu(let entryTitle, _, _, let children) = entry, entryTitle == title { return children }
         }
-        return children
+        Issue.record("\(title) is not a submenu")
+        return []
     }
 
-    /// Every item in the tree, submenu children included, separators excluded.
-    private func allItems(_ entries: [Entry]) -> [Entry] {
+    /// Every row in the tree, submenu children included, separators excluded.
+    private func allRows(_ entries: [Entry]) -> [Entry] {
         entries.flatMap { entry -> [Entry] in
-            switch entry.kind {
+            switch entry {
             case .separator: []
-            case .item: [entry]
-            case .submenu(let children): [entry] + allItems(children)
+            case .info, .item: [entry]
+            case .submenu(_, _, _, let children): [entry] + allRows(children)
             }
         }
     }
@@ -49,6 +54,12 @@ import Testing
         #expect(separatorsAfter == ["Reset Layer", "Keyboard"])
     }
 
+    @Test func separatorsCarryNoText() {
+        let separators = MenuLayout.topLevel(hasLayout: false).filter(isSeparator)
+        #expect(separators.count == 2)
+        #expect(separators.allSatisfy { $0.title == nil && $0.purpose == nil && $0.id == nil })
+    }
+
     @Test func submenuContents() {
         let entries = MenuLayout.topLevel(hasLayout: true)
         #expect(titles(children(of: entries, "Display")) == [
@@ -66,21 +77,21 @@ import Testing
     }
 
     @Test func everyItemHasPurpose() {
-        let items = allItems(MenuLayout.topLevel(hasLayout: true))
-        #expect(!items.isEmpty)
-        for item in items {
-            #expect(!item.purpose.trimmingCharacters(in: .whitespaces).isEmpty, "\(item.title) has no purpose")
-            #expect(!item.purpose.contains("\n"), "\(item.title) purpose spans lines")
+        let rows = allRows(MenuLayout.topLevel(hasLayout: true))
+        #expect(!rows.isEmpty)
+        for row in rows {
+            let purpose = row.purpose ?? ""
+            #expect(!purpose.trimmingCharacters(in: .whitespaces).isEmpty, "\(row.title ?? "?") has no purpose")
+            #expect(!purpose.contains("\n"), "\(row.title ?? "?") purpose spans lines")
         }
     }
 
     @Test func noDeveloperWording() {
         let forbidden = ["fixture", "spike", "test", "hex"]
-        let entries = MenuLayout.topLevel(hasLayout: false)
-        for item in allItems(entries) {
-            let text = "\(item.title) \(item.purpose)".lowercased()
+        for row in allRows(MenuLayout.topLevel(hasLayout: false)) {
+            let text = "\(row.title ?? "") \(row.purpose ?? "")".lowercased()
             for word in forbidden {
-                #expect(!text.contains(word), "\(item.title) mentions \(word)")
+                #expect(!text.contains(word), "\(row.title ?? "?") mentions \(word)")
             }
         }
     }
@@ -89,5 +100,31 @@ import Testing
         #expect(MenuLayout.connectOnceLine == "Connect the keyboard once to load its layout")
         #expect(titles(MenuLayout.topLevel(hasLayout: false)).contains(MenuLayout.connectOnceLine))
         #expect(!titles(MenuLayout.topLevel(hasLayout: true)).contains(MenuLayout.connectOnceLine))
+    }
+
+    @Test func statusLinesAreDisabledInfo() {
+        let withoutLayout = MenuLayout.topLevel(hasLayout: false).filter(isInfo).compactMap(\.id)
+        #expect(withoutLayout == [.connectionStatus, .connectOnce])
+        let withLayout = MenuLayout.topLevel(hasLayout: true).filter(isInfo).compactMap(\.id)
+        #expect(withLayout == [.connectionStatus, .layoutDate])
+    }
+
+    @Test func onlyStatusLinesAreInfo() {
+        let entries = MenuLayout.topLevel(hasLayout: true)
+        let infoRows = allRows(entries).filter(isInfo)
+        #expect(infoRows.count == 2)
+        #expect(allRows(entries).filter { !isInfo($0) }.allSatisfy { $0.id != nil })
+    }
+
+    @Test func idsAreUniqueAndPresent() {
+        let rows = allRows(MenuLayout.topLevel(hasLayout: true))
+        let ids = rows.compactMap(\.id)
+        #expect(ids.count == rows.count)
+        #expect(Set(ids).count == ids.count)
+    }
+
+    @Test func displayIDs() {
+        let ids = children(of: MenuLayout.topLevel(hasLayout: true), "Display").compactMap(\.id)
+        #expect(ids == DisplayMode.allCases.map { ItemID.display($0) } + [.baseGhost])
     }
 }
