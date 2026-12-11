@@ -1,24 +1,37 @@
 /// What one key shows on a layer, after transparent keys fall through.
 struct ResolvedKey: Equatable {
-    var legend: String
+    var face: Legend.Face
+    /// Small text under the face: the target layer's name on a layer key, else the legend's caption.
+    var caption: String?
     /// The legend comes from a lower layer through `KC_TRNS`.
     var dimmed: Bool
     /// The layer the key switches to, if it is a layer key.
     var tintLayer: Int?
+    /// The face is the hex form of an unknown keycode.
+    var isFallback: Bool
+
+    /// The text of a text face; empty for an icon.
+    var text: String {
+        if case .text(let string) = face { return string }
+        return ""
+    }
 }
 
 enum LayerResolver {
-    private static let empty = ResolvedKey(legend: "", dimmed: false, tintLayer: nil)
+    private static let empty = ResolvedKey(face: .text(""), caption: nil, dimmed: false, tintLayer: nil, isFallback: false)
 
-    /// Out-of-range layer, row or column gives an empty key.
-    static func resolve(layout: VialLayout, layer: Int, row: Int, col: Int) -> ResolvedKey {
+    /// Out-of-range layer, row or column gives an empty key. `layerName` names the target of a layer key.
+    static func resolve(layout: VialLayout, layer: Int, row: Int, col: Int,
+                        layerName: (Int) -> String) -> ResolvedKey {
         guard layout.keymap.indices.contains(layer), row >= 0, col >= 0 else { return empty }
         for index in stride(from: layer, through: 0, by: -1) {
             let rows = layout.keymap[index]
             guard rows.indices.contains(row), rows[row].indices.contains(col) else { return empty }
             let legend = KeycodeLegends.legend(for: rows[row][col], custom: layout.customKeycodes)
             if legend.isTransparent { continue }
-            return ResolvedKey(legend: legend.text, dimmed: index != layer, tintLayer: legend.targetLayer)
+            let caption = legend.layerOp != nil ? legend.targetLayer.map(layerName) : legend.caption
+            return ResolvedKey(face: legend.face, caption: caption, dimmed: index != layer,
+                               tintLayer: legend.targetLayer, isFallback: legend.isFallback)
         }
         return empty
     }

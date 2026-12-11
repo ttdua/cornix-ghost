@@ -16,6 +16,14 @@ import Testing
         #expect(UnlockPrompt.text(keys: keys, layout: GhostModelLiveTests.layout()) == "Hold 1,0 + A + 5,5")
     }
 
+    @Test func iconKeyReadsAsItsLabel() {
+        // 0x2C is KC_SPC, 0xE1 is left Shift: both are icon faces.
+        let layout = VialLayout(uid: "u", name: "", firmware: "", rows: 1, cols: 2,
+                                keymap: [[[0x2C, 0xE1]]], customKeycodes: [], kle: Data("[]".utf8))
+        let keys = [MatrixPosition(row: 0, col: 0), MatrixPosition(row: 0, col: 1)]
+        #expect(UnlockPrompt.text(keys: keys, layout: layout) == "Hold Space + Shift")
+    }
+
     @Test func noLayoutShowsRowCol() {
         #expect(UnlockPrompt.text(keys: [a, s], layout: nil) == "Hold 1,1 + 1,2")
     }

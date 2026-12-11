@@ -33,8 +33,14 @@ enum UnlockPrompt {
     private static func legend(at position: MatrixPosition, layout: VialLayout?) -> String {
         let fallback = "\(position.row),\(position.col)"
         guard let layout else { return fallback }
-        let legend = LayerResolver.resolve(layout: layout, layer: 0, row: position.row, col: position.col).legend
-            .split(whereSeparator: \.isNewline).joined(separator: " ")
+        let key = LayerResolver.resolve(layout: layout, layer: 0, row: position.row, col: position.col,
+                                        layerName: { "Layer \($0)" })
+        let name: String
+        switch key.face {
+        case .text(let text): name = text
+        case .icon(let icon): name = icon.label
+        }
+        let legend = name.split(whereSeparator: \.isNewline).joined(separator: " ")
         return legend.isEmpty ? fallback : legend
     }
 }

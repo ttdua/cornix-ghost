@@ -74,7 +74,12 @@ final class GhostModel: ObservableObject {
 
     private func refreshResolved() {
         guard let layout else { resolvedKeys = []; return }
-        resolvedKeys = LayerLegends.resolve(layout: layout, keys: keys, layer: layerIndex, tracker: tracker)
+        resolvedKeys = resolveAll(layout, names: settings.layerNames)
+    }
+
+    private func resolveAll(_ layout: VialLayout, names: [String: String]) -> [ResolvedKey] {
+        LayerLegends.resolve(layout: layout, keys: keys, layer: layerIndex, tracker: tracker,
+                             layerName: { Self.name(of: $0, in: names) })
     }
 
     /// New states for the new layout: highlights never carry over, and the next diff starts empty.
@@ -128,9 +133,10 @@ final class GhostModel: ObservableObject {
     }
 
     /// Recomputes the legends after a held record changed; a layer change already did, and only changed keys differ.
-    private func publishResolved() {
+    /// `names` defaults to the settings; the rename sink passes the new value, as `@Published` fires before it is stored.
+    private func publishResolved(names: [String: String]? = nil) {
         guard let layout else { return }
-        let fresh = LayerLegends.resolve(layout: layout, keys: keys, layer: layerIndex, tracker: tracker)
+        let fresh = resolveAll(layout, names: names ?? settings.layerNames)
         guard fresh != resolvedKeys else { return }
         objectWillChange.send()
         resolvedKeys = fresh
@@ -170,14 +176,23 @@ final class GhostModel: ObservableObject {
         self.settings = settings
         self.now = now
         holdTimer = LayerHoldTimer(now: now, sleep: sleep) { [weak self] in self?.expireHolds(at: $0) }
-        // Renaming a layer must refresh the badge and HUD.
+        // Renaming a layer must refresh the badge, the HUD and the layer-key captions.
         settings.$layerNames
-            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .sink { [weak self] names in
+                self?.objectWillChange.send()
+                self?.publishResolved(names: names)
+            }
             .store(in: &bag)
     }
 
     /// The user's name for the layer, else "Layer n".
-    var layerName: String { settings.layerNames[String(layerIndex)] ?? "Layer \(layerIndex)" }
+    var layerName: String { layerName(for: layerIndex) }
+
+    func layerName(for layer: Int) -> String { Self.name(of: layer, in: settings.layerNames) }
+
+    private static func name(of layer: Int, in names: [String: String]) -> String {
+        names[String(layer)] ?? "Layer \(layer)"
+    }
 
     /// Moves to another layer, wrapping at both ends; does nothing without a layout.
     func step(by delta: Int) {
