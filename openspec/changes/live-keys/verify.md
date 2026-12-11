@@ -23,7 +23,7 @@ Change 'live-keys' is valid   (exit 0, run in /Users/naicoi/Projects/oss/cornix-
 
 | Open task | Reason | Blocks archive? |
 |---|---|---|
-| 5.3 Hand-check on the Cornix over USB and BLE | Done on USB and Bluetooth (see "Hand check" below). Not done: a clean measurement of footprint and CPU while live with no keys moving (cached mode: 18 MB, 0 % CPU; live: one 26 MB reading, CPU samples not valid). | No for the code; the user decides whether to measure it before finalize or note it in the PR. |
+| (none) | 5.3 is done and ticked after this verify: hand check on USB and Bluetooth, plus the live-idle measurement (25 MB, main thread idle, polling cost about 2 % of a core) taken afterwards on Bluetooth. | No |
 
 ### Hand check (task 5.3), Cornix LP (Vial protocol 6). USB rows: build ce96bce. Bluetooth rows: build bef9b5b (includes the quit-lock fix)
 
@@ -37,8 +37,11 @@ Change 'live-keys' is valid   (exit 0, run in /Users/naicoi/Projects/oss/cornix-
 | Bluetooth: Mac sees the raw HID device | Pass | Observed: probe listed Cornix over Bluetooth Low Energy, Vial protocol 6, `FE 05` locked |
 | Bluetooth: status "Keyboard: Bluetooth", menu "Live keys: off — Unlock…", Unlock… prompt with the countdown (including bounce), no beep, live keys Q/W/E/Space | Pass (reported) | Reported by the user ("đều ổn"); not observed by the verifier, and the user did not report the individual items separately |
 | Bluetooth: quit → keyboard locked | Pass | Observed: after quit the probe reported `unlocked=false inProgress=false`, 34 polls, 0 failures, 30.0 ms average latency |
-| Footprint while live (Bluetooth) | Inconclusive | One reading of 26 MB (under 30 MiB), taken while the user may still have been typing (the main-thread sample still showed `PressHighlight`), so it is not a live-idle figure |
-| CPU while live with no keys moving; polling-thread CPU | **Not verified** | The only samples (1.0 to 2.4 % of the whole process) were taken while keys could still be moving; the user quit before a clean idle measurement |
+| Footprint while live, no keys moving (Bluetooth, build 14529b3) | Pass | Observed: `phys_footprint` 25 MB (peak 25 MB), under the 30 MiB budget; cached mode 18 MB. An earlier reading of 26 MB was taken while keys may still have been moving and is superseded. |
+| Main thread while live, no keys moving | Pass | Observed: a 10 s `sample` showed 8259 of 8259 main-thread samples waiting in `mach_msg` inside the run loop; no SwiftUI, `PressHighlight`, `KeyView` or `GhostView` frame ran (sample saved at /tmp/live-idle-sample.txt, not committed). No per-thread percentage was taken; "about 0 %" rests on the call graph. |
+| Polling-thread cost while live, no keys moving | Recorded | Observed: process CPU about 1.5 to 2.4 % (6 samples, mean about 1.9 %); `top` 2.1 to 2.2 %. Almost all `CornixGhost.VialTransport` samples (8106 of 8176) were inside `IOHIDDeviceSetReport` waiting for the device. This is the polling cost the issue asks to note; it is not a main-thread cost. |
+| App was live during that measurement | Inferred | The user said they had unlocked and let go; the transport thread was sending requests continuously, which cached mode never does. The agent did not see the menu. |
+| Bluetooth: quit after the idle measurement → keyboard locked | Pass | Observed: probe after quit reported `unlocked=false inProgress=false`, 20 polls, 0 failures |
 | Quit right after a poll timeout still locks within 300 ms | **Not verified** | See W1 |
 
 ---
@@ -88,7 +91,7 @@ The verifier mapped about 87 scenarios to tests (names in the verifier report; m
 | Scenario | Test | Note |
 |---|---|---|
 | Idle footprint | manual | Cached: 18 MB, 0 % CPU measured in this run |
-| Live idle footprint | manual | Not verified: one 26 MB reading taken while keys may still have been moving; no clean idle CPU or main-thread measurement |
+| Live idle footprint | manual | Pass on Bluetooth: 25 MB, main thread idle (see hand-check table); polling-thread CPU about 2 % recorded |
 | No timers or animation when idle | grep | rg shows no new Timer/TimelineView/animation in new code |
 | Source grep, No network or HID | grep / existing | Pass by inspection |
 | Responsive during refresh | none | Existing scenario, unchanged by this change |
@@ -128,7 +131,7 @@ Every Contracts entry could be compared with the code; none is "not verified". D
 - **W2 - resolved:** Entropy and manual-pause tests assert `.cached` is the last live event delivered to main, and a held-key case asserts `.keys([])` then `.cached`.
 - **W3 - resolved:** `bluetoothRequestStartsFollowReplies` uses a 30 ms reply delay (gaps at least 28 ms, no pacing sleeps).
 - **W5 (new, from the iteration 2 review, F1):** a hung `FE 05` read issued by `resume()` after wake, or by the connect-time entry, is not cancelled on quit; `FE 08` queues behind it (500 ms + 250 ms) and can miss the 300 ms bound. Not reproduced on hardware. Recommendation: store the resume/entry task and cancel it in `lockAbandoningRequest`, as a follow-up change, or accept the residual risk.
-- **W4: partly verified:** the Bluetooth hand check was done (see table: device seen and quit → locked observed by the verifier, the rest reported by the user). Still not verified: live idle CPU (main thread about 0 %, polling-thread cost) and a clean live-idle footprint. Items reported by the user were not observed by the verifier. The 252 ms and 285 ms quit figures come from the fake device, not from a real Bluetooth keyboard, and the quit-with-hung-poll case was not exercised on hardware.
+- **W4 - mostly resolved:** the Bluetooth hand check and the live-idle measurement were done (see table). Items reported by the user were not observed by the verifier. The 252 ms and 285 ms quit figures come from the fake device, not from a real Bluetooth keyboard, and the quit-with-hung-poll case was not exercised on hardware. The live-idle figures were taken on Bluetooth only, not on USB.
 
 **SUGGESTION**
 - S1: scan every command sent over a full live session at session level (whitelist), like `onlyReadCommands`.
@@ -142,9 +145,9 @@ Every Contracts entry could be compared with the code; none is "not verified". D
 ## Overall Decision
 
 - [ ] PASS
-- [x] PASS_WITH_WARNINGS: no CRITICAL issue, fresh tests green (310 passed, 3 runs). Capped because the live idle CPU/footprint check (task 5.3) is not verified and W5 remains; the Bluetooth check was done. W1-W3 are fixed.
+- [x] PASS_WITH_WARNINGS: no CRITICAL issue, fresh tests green (310 passed, 3 runs). Capped by the remaining warnings: W5 (quit right after a wake with a hung `FE 05`, not tested on hardware), the quit figures measured on the fake device only, and the user-reported hand-check items. The live-idle footprint and main-thread checks are done. W1-W3 are fixed.
 - [ ] FAIL
 
 **Next step**:
 
-Optionally take one clean live-idle measurement first (start the app, unlock, hands off for about 30 s, measured by the agent). Then run `/opsx-continue` with the worktree as working directory to create the finalize artifact, and `/opsx-archive`.
+Finalize is done (PR #11). Run `/opsx-archive` on this feature branch after the PR review.

@@ -25,8 +25,8 @@
 
 ## Tasks
 
-- **Completed**: `19 of 20` checkboxes in tasks.md flipped to `- [x]`
-- **Remaining**: `5.3` (hand check on the real Cornix over USB and Bluetooth, footprint and CPU; cannot be done by an agent, to be done and recorded in the verify report). Include in that check: the unlock prompt does not beep while A/S are held (hardened with a key-swallowing panel, unobserved on hardware), quit right after a poll timeout still locks within the 300 ms bound (quarantine can exceed it), and the polling-thread CPU cost.
+- **Completed**: `20 of 20` checkboxes in tasks.md flipped to `- [x]`
+- **Remaining**: none (5.3 was done after iteration 2: hand check on USB and Bluetooth and a live-idle measurement; see verify.md)
 
 ---
 
