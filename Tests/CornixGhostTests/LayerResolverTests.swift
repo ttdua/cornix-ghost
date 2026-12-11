@@ -19,13 +19,13 @@ import Testing
     @Test func transparentFallsToLowerLayer() {
         let l = Self.layout([Self.keyQ, Self.trns])
         #expect(LayerResolver.resolve(layout: l, layer: 1, row: 0, col: 0, layerName: Self.name)
-            == ResolvedKey(face: .text("Q"), caption: nil, dimmed: true, tintLayer: nil, isFallback: false))
+            == ResolvedKey(face: .text("Q"), caption: nil, dimmed: true, tintLayer: nil, ownLayer: nil, isFallback: false))
     }
 
     @Test func opaqueKeyNotDimmed() {
         let l = Self.layout([Self.keyQ, Self.trns])
         #expect(LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0, layerName: Self.name)
-            == ResolvedKey(face: .text("Q"), caption: nil, dimmed: false, tintLayer: nil, isFallback: false))
+            == ResolvedKey(face: .text("Q"), caption: nil, dimmed: false, tintLayer: nil, ownLayer: nil, isFallback: false))
     }
 
     @Test func twoTransparentLayersFallToZero() {
@@ -37,7 +37,7 @@ import Testing
     @Test func allTransparentIsEmpty() {
         let l = Self.layout([Self.trns, Self.trns])
         #expect(LayerResolver.resolve(layout: l, layer: 1, row: 0, col: 0, layerName: Self.name)
-            == ResolvedKey(face: .text(""), caption: nil, dimmed: false, tintLayer: nil, isFallback: false))
+            == ResolvedKey(face: .text(""), caption: nil, dimmed: false, tintLayer: nil, ownLayer: nil, isFallback: false))
     }
 
     @Test func layerKeyTints() {
@@ -86,11 +86,30 @@ import Testing
 
     @Test func outOfRangeIsEmpty() {
         let l = Self.layout([Self.keyQ])
-        let empty = ResolvedKey(face: .text(""), caption: nil, dimmed: false, tintLayer: nil, isFallback: false)
+        let empty = ResolvedKey(face: .text(""), caption: nil, dimmed: false, tintLayer: nil, ownLayer: nil, isFallback: false)
         #expect(LayerResolver.resolve(layout: l, layer: 5, row: 0, col: 0, layerName: Self.name) == empty)
         #expect(LayerResolver.resolve(layout: l, layer: -1, row: 0, col: 0, layerName: Self.name) == empty)
         #expect(LayerResolver.resolve(layout: l, layer: 0, row: 3, col: 0, layerName: Self.name) == empty)
         #expect(LayerResolver.resolve(layout: l, layer: 0, row: 0, col: -2, layerName: Self.name) == empty)
+    }
+
+    @Test func ownAssignmentHasOwnLayer() {
+        let l = Self.layout([Self.keyQ, Self.keyQ])
+        let r = LayerResolver.resolve(layout: l, layer: 1, row: 0, col: 0, layerName: Self.name)
+        #expect(r.ownLayer == 1 && r.dimmed == false && r.tintLayer == nil)
+    }
+
+    @Test func transparentHasNoOwnLayer() {
+        let l = Self.layout([Self.keyQ, Self.trns])
+        let r = LayerResolver.resolve(layout: l, layer: 1, row: 0, col: 0, layerName: Self.name)
+        #expect(r.dimmed && r.ownLayer == nil)
+    }
+
+    @Test func layerKeyKeepsTargetTint() {
+        let mo2: UInt16 = 0x5220 + 2
+        let l = Self.layout([Self.keyQ, mo2])
+        let r = LayerResolver.resolve(layout: l, layer: 1, row: 0, col: 0, layerName: Self.name)
+        #expect(r.tintLayer == 2 && r.ownLayer == 1 && r.dimmed == false)
     }
 
     @Test func paletteWrapsModuloTen() {

@@ -7,6 +7,8 @@ struct ResolvedKey: Equatable {
     var dimmed: Bool
     /// The layer the key switches to, if it is a layer key.
     var tintLayer: Int?
+    /// The shown layer when the key has its own assignment there and the layer is above 0, else nil.
+    var ownLayer: Int?
     /// The face is the hex form of an unknown keycode.
     var isFallback: Bool
 
@@ -18,7 +20,7 @@ struct ResolvedKey: Equatable {
 }
 
 enum LayerResolver {
-    private static let empty = ResolvedKey(face: .text(""), caption: nil, dimmed: false, tintLayer: nil, isFallback: false)
+    private static let empty = ResolvedKey(face: .text(""), caption: nil, dimmed: false, tintLayer: nil, ownLayer: nil, isFallback: false)
 
     /// Out-of-range layer, row or column gives an empty key. `layerName` names the target of a layer key.
     static func resolve(layout: VialLayout, layer: Int, row: Int, col: Int,
@@ -31,7 +33,9 @@ enum LayerResolver {
             if legend.isTransparent { continue }
             let caption = legend.layerOp != nil ? legend.targetLayer.map(layerName) : legend.caption
             return ResolvedKey(face: legend.face, caption: caption, dimmed: index != layer,
-                               tintLayer: legend.targetLayer, isFallback: legend.isFallback)
+                               tintLayer: legend.targetLayer,
+                               ownLayer: index == layer && layer > 0 ? layer : nil,
+                               isFallback: legend.isFallback)
         }
         return empty
     }

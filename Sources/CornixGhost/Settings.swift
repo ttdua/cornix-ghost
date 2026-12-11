@@ -15,6 +15,12 @@ enum DisplayMode: String, CaseIterable {
     }
 }
 
+/// How key glows are coloured: by the shown layer, or by horizontal position across the board.
+enum KeyColorMode: String, CaseIterable {
+    case layerColors
+    case rainbow
+}
+
 final class Settings: ObservableObject {
     static let shared = Settings()
 
@@ -32,6 +38,8 @@ final class Settings: ObservableObject {
         static let screenID = "screenID"
         static let screenName = "screenName"
         static let layerNames = "layerNames"
+        static let ripples = "ripples"
+        static let keyColorMode = "keyColorMode"
     }
 
     private let defaults: UserDefaults
@@ -42,6 +50,9 @@ final class Settings: ObservableObject {
     /// Hides the ghost while the keyboard is not connected; it returns on connect if `ghostVisible` is on.
     @Published var hideWhenUnplugged: Bool { didSet { defaults.set(hideWhenUnplugged, forKey: Key.hideWhenUnplugged) } }
     @Published var displayMode: DisplayMode { didSet { defaults.set(displayMode.rawValue, forKey: Key.displayMode) } }
+    /// Pulses a wave to neighbouring keys on each press.
+    @Published var ripples: Bool { didSet { defaults.set(ripples, forKey: Key.ripples) } }
+    @Published var keyColorMode: KeyColorMode { didSet { defaults.set(keyColorMode.rawValue, forKey: Key.keyColorMode) } }
     /// Global shortcuts; an action without an entry has none.
     @Published var shortcuts: [HotkeyAction: Shortcut] { didSet { saveShortcuts() } }
 
@@ -126,6 +137,8 @@ final class Settings: ObservableObject {
             Key.ghostVisible: true,
             Key.hideWhenUnplugged: false,
             Key.displayMode: DisplayMode.panel.rawValue,
+            Key.ripples: true,
+            Key.keyColorMode: KeyColorMode.layerColors.rawValue,
         ])
         opacity = defaults.double(forKey: Key.opacity)
         scale = defaults.double(forKey: Key.scale)
@@ -135,6 +148,8 @@ final class Settings: ObservableObject {
         let mode = DisplayMode(rawValue: defaults.string(forKey: Key.displayMode) ?? "") ?? .panel
         displayMode = mode
         defaults.set(mode.rawValue, forKey: Key.displayMode)
+        ripples = defaults.bool(forKey: Key.ripples)
+        keyColorMode = KeyColorMode(rawValue: defaults.string(forKey: Key.keyColorMode) ?? "") ?? .layerColors
         shortcuts = Self.loadShortcuts(defaults)
         layerNames = defaults.data(forKey: Key.layerNames)
             .flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]

@@ -29,6 +29,25 @@ import Testing
         }
     }
 
+    @Test func keyEffectDefaults() throws {
+        try withDefaults { defaults in
+            let settings = Settings(defaults: defaults)
+            #expect(settings.ripples == true)
+            #expect(settings.keyColorMode == .layerColors)
+        }
+    }
+
+    @Test func keyEffectPersist() throws {
+        try withDefaults { defaults in
+            let first = Settings(defaults: defaults)
+            first.ripples = false
+            first.keyColorMode = .rainbow
+            let reloaded = Settings(defaults: defaults)
+            #expect(reloaded.ripples == false)
+            #expect(reloaded.keyColorMode == .rainbow)
+        }
+    }
+
     @Test func hideWhenUnpluggedPersists() throws {
         try withDefaults { defaults in
             Settings(defaults: defaults).hideWhenUnplugged = true
