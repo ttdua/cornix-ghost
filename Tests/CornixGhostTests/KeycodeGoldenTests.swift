@@ -12,18 +12,19 @@ import Testing
         var layerOp: LayerOp? = nil
         var transparent = false
         var badge: ProfileDot? = nil
+        var isDestructive = false
     }
 
-    private static func text(_ string: String, caption: String? = nil) -> Expected {
-        Expected(face: .text(string), caption: caption)
+    private static func text(_ string: String, caption: String? = nil, isDestructive: Bool = false) -> Expected {
+        Expected(face: .text(string), caption: caption, isDestructive: isDestructive)
     }
 
     private static func icon(_ icon: KeyIcon, caption: String? = nil) -> Expected {
         Expected(face: .icon(icon), caption: caption)
     }
 
-    private static func bluetooth(caption: String? = nil, badge: ProfileDot? = nil) -> Expected {
-        Expected(face: .icon(.bluetooth), caption: caption, badge: badge)
+    private static func bluetooth(caption: String? = nil, badge: ProfileDot? = nil, isDestructive: Bool = false) -> Expected {
+        Expected(face: .icon(.bluetooth), caption: caption, badge: badge, isDestructive: isDestructive)
     }
 
     private static func momentary(_ layer: Int) -> Expected {
@@ -89,7 +90,8 @@ import Testing
         0x7700: text("M0"),
         // Custom keycodes: BT0, BT1, BT2, CLR_BT, SWITCH, CLR_PEER
         0x7E00: bluetooth(badge: .green), 0x7E01: bluetooth(badge: .red), 0x7E02: bluetooth(badge: .blue),
-        0x7E05: bluetooth(caption: "✕"), 0x7E06: text("USB\nBLE"), 0x7E07: text("Peer", caption: "✕"),
+        0x7E05: bluetooth(caption: "✕", isDestructive: true), 0x7E06: text("USB\nBLE"),
+        0x7E07: text("Peer", caption: "✕", isDestructive: true),
     ]
 
     private func layout() throws -> VialLayout {
@@ -102,7 +104,8 @@ import Testing
 
     private func expected(of legend: Legend) -> Expected {
         Expected(face: legend.face, caption: legend.caption, targetLayer: legend.targetLayer,
-                 layerOp: legend.layerOp, transparent: legend.isTransparent, badge: legend.badge)
+                 layerOp: legend.layerOp, transparent: legend.isTransparent, badge: legend.badge,
+                 isDestructive: legend.isDestructive)
     }
 
     @Test func everyFixtureKeycodeHasGoldenEntry() throws {

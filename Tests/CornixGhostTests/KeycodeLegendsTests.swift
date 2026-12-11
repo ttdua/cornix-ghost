@@ -65,15 +65,37 @@ import Testing
         let custom = try fixtureLayout().customKeycodes
         #expect(legend(0x7E03, custom: custom) == Legend(face: .icon(.bluetooth), caption: "→"))
         #expect(legend(0x7E04, custom: custom) == Legend(face: .icon(.bluetooth), caption: "←"))
-        #expect(legend(0x7E05, custom: custom) == Legend(face: .icon(.bluetooth), caption: "✕"))
+        #expect(legend(0x7E05, custom: custom) == Legend(face: .icon(.bluetooth), caption: "✕", isDestructive: true))
         #expect(legend(0x7E06, custom: custom) == Legend(face: .text("USB\nBLE")))
-        #expect(legend(0x7E07, custom: custom) == Legend(face: .text("Peer"), caption: "✕"))
+        #expect(legend(0x7E07, custom: custom) == Legend(face: .text("Peer"), caption: "✕", isDestructive: true))
     }
 
     @Test func lookupIsByNameNotIndex() {
         let shifted = custom(["X", "Y", "BT1"])
         #expect(legend(0x7E02, custom: shifted) == Legend(face: .icon(.bluetooth), badge: .red))
         #expect(legend(0x7E00, custom: shifted) == Legend(face: .text("X")))
+    }
+
+    @Test func destructiveCornixKeysAreFlaggedByNameAtAnyIndex() {
+        let shifted = custom(["X", "CLR_BT", "Y", "CLR_PEER"])
+        #expect(legend(0x7E01, custom: shifted).isDestructive)
+        #expect(legend(0x7E03, custom: shifted).isDestructive)
+    }
+
+    @Test func qmkDestructiveCodesShowTextFacesAndAreFlagged() {
+        #expect(legend(0x7C00) == Legend(face: .text("Boot"), isDestructive: true))
+        #expect(legend(0x7C03) == Legend(face: .text("EEPR"), isDestructive: true))
+        #expect(!legend(0x7C00).isFallback)
+        #expect(!legend(0x7C03).isFallback)
+    }
+
+    @Test func otherKeysAreNotFlagged() {
+        // FOO is the custom key at index 4 (0x7E04); it is not in the table
+        let keys = custom(["BT0", "BT1", "NEXT_BT", "SWITCH", "FOO"])
+        let codes: [UInt16] = [0x0014, 0x7C01, 0x7E00, 0x7E01, 0x7E02, 0x7E03, 0x7E04]
+        for code in codes {
+            #expect(!legend(code, custom: keys).isDestructive, "code \(code)")
+        }
     }
 
     @Test func unknownCustomNameKeepsShortName() {

@@ -70,6 +70,8 @@ struct Legend: Equatable {
     var isFallback = false
     /// Profile dot drawn over a Bluetooth glyph.
     var badge: ProfileDot? = nil
+    /// The key has an irreversible or disruptive effect; the view marks it with a red outline.
+    var isDestructive = false
 
     /// The text of a text face; empty for an icon.
     var text: String {
@@ -119,6 +121,8 @@ enum KeycodeLegends {
         case Range.layerKeys: return layerKey(code)
         case Range.macro: return Legend(face: .text("M\(code - Range.macro.lowerBound)"))
         case Range.kb: return customKey(code, custom: custom)
+        case 0x7C00: return Legend(face: .text("Boot"), isDestructive: true)
+        case 0x7C03: return Legend(face: .text("EEPR"), isDestructive: true)
         default: return hex(code)
         }
     }
@@ -132,9 +136,9 @@ enum KeycodeLegends {
         "BT2": Legend(face: .icon(.bluetooth), badge: .blue),
         "NEXT_BT": Legend(face: .icon(.bluetooth), caption: "→"),
         "PREV_BT": Legend(face: .icon(.bluetooth), caption: "←"),
-        "CLR_BT": Legend(face: .icon(.bluetooth), caption: "✕"),
+        "CLR_BT": Legend(face: .icon(.bluetooth), caption: "✕", isDestructive: true),
         "SWITCH": Legend(face: .text("USB\nBLE")),
-        "CLR_PEER": Legend(face: .text("Peer"), caption: "✕"),
+        "CLR_PEER": Legend(face: .text("Peer"), caption: "✕", isDestructive: true),
     ]
 
     private static func hex(_ code: UInt16) -> Legend {

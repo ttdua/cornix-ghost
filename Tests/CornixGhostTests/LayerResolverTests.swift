@@ -127,6 +127,25 @@ import Testing
         #expect(r.tintLayer == 2 && r.ownLayer == 1 && r.dimmed == false)
     }
 
+    @Test func destructiveKeyResolvesFlagged() {
+        let l = Self.layout([Self.keyQ, 0x7C00])
+        let r = LayerResolver.resolve(layout: l, layer: 1, row: 0, col: 0, layerName: Self.name)
+        #expect(r.isDestructive)
+    }
+
+    @Test func destructiveFlagSurvivesFallThrough() {
+        let l = Self.layout([0x7C03, Self.trns])
+        let r = LayerResolver.resolve(layout: l, layer: 1, row: 0, col: 0, layerName: Self.name)
+        #expect(r.dimmed && r.isDestructive)
+    }
+
+    @Test func isDestructiveTakesPartInEquality() {
+        let base = ResolvedKey(face: .text("Q"), caption: nil, dimmed: false, tintLayer: nil, ownLayer: nil, isFallback: false, badge: nil)
+        var flagged = base
+        flagged.isDestructive = true
+        #expect(base != flagged)
+    }
+
     @Test func paletteWrapsModuloTen() {
         #expect(LayerPalette.color(for: 3) == LayerPalette.color(for: 13))
         #expect(LayerPalette.color(for: 0) != LayerPalette.color(for: 1))

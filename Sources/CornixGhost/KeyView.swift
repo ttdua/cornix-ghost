@@ -119,6 +119,19 @@ struct KeyView: View, Equatable {
         return tint(for: resolved).map(LayerPalette.color(for:))
     }
 
+    /// Static outline of a destructive key; outside every layer and profile colour.
+    static let destructiveRed = Color(red: 1.0, green: 0.12, blue: 0.10)
+
+    /// Destructive: red at full opacity. Otherwise the cap tint at 0.85, or white at 0.08 dimmed and 0.18 undimmed.
+    static func borderColor(for resolved: ResolvedKey) -> Color {
+        if resolved.isDestructive { return destructiveRed }
+        return capTint(for: resolved)?.opacity(0.85) ?? .white.opacity(resolved.dimmed ? 0.08 : 0.18)
+    }
+
+    static func borderWidth(for resolved: ResolvedKey) -> CGFloat {
+        resolved.isDestructive ? 2 : 1
+    }
+
     static func color(for dot: ProfileDot) -> Color {
         switch dot {
         case .green: return Color(red: 0.25, green: 0.85, blue: 0.4)
@@ -139,7 +152,7 @@ struct KeyView: View, Equatable {
                     .fill(tint.opacity(0.28))
             }
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(tint?.opacity(0.85) ?? .white.opacity(resolved.dimmed ? 0.08 : 0.18), lineWidth: 1)
+                .strokeBorder(Self.borderColor(for: resolved), lineWidth: Self.borderWidth(for: resolved))
             VStack(spacing: 0) {
                 face
                 if let caption = resolved.caption {
