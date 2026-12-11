@@ -46,12 +46,25 @@ import Testing
     }
 
     @Test func layerKeyCaptionUsesLayerName() {
-        let l = Self.layout([Self.mo1, Self.keyQ])
+        let l = Self.layout([0x5261, Self.keyQ])
         let named = LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0) { $0 == 1 ? "Nav" : "x" }
         #expect(named.caption == "Nav")
         #expect(LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0, layerName: Self.name).caption == "Layer 1")
         let lt = Self.layout([0x412C, Self.keyQ])
         #expect(LayerResolver.resolve(layout: lt, layer: 0, row: 0, col: 0) { _ in "Nav" }.caption == "Nav")
+    }
+
+    @Test func momentaryKeyHasNoCaption() {
+        let l = Self.layout([Self.mo1, Self.keyQ])
+        let r = LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0) { $0 == 1 ? "Nav" : "x" }
+        #expect(r.caption == nil && r.tintLayer == 1)
+    }
+
+    @Test(arguments: [0x5201, 0x5241, 0x5261, 0x5281, 0x52C1] as [UInt16])
+    func nonMomentaryLayerKeysKeepLayerName(code: UInt16) {
+        let l = Self.layout([code, Self.keyQ])
+        let r = LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0) { $0 == 1 ? "Nav" : "x" }
+        #expect(r.caption == "Nav" && r.tintLayer == 1)
     }
 
     @Test func modTapCaptionStaysHoldModifier() {
@@ -73,11 +86,10 @@ import Testing
     }
 
     @Test func iconSymbolsExist() {
-        let icons: [KeyIcon] = [.shift, .control, .option, .command, .capsLock, .backspace, .delete, .enter, .tab,
-            .escape, .space, .arrowUp, .arrowDown, .arrowLeft, .arrowRight, .home, .end, .pageUp, .pageDown,
+        let icons: [KeyIcon] = [.shift, .control, .option, .command, .capsLock, .backspace, .enter, .tab,
+            .escape, .space, .arrowUp, .arrowDown, .arrowLeft, .arrowRight,
             .playPause, .next, .previous, .stop, .volumeUp, .volumeDown, .mute, .brightnessUp, .brightnessDown,
-            .eject, .printScreen, .layerMomentary, .layerToggle, .layerTo, .layerDefault, .layerOneShot,
-            .layerTapToggle, .power, .mouse]
+            .eject, .printScreen, .power, .mouse]
         for icon in icons {
             let name = KeyIconSymbol.name(for: icon)
             #expect(name.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) } != nil, "\(icon)")

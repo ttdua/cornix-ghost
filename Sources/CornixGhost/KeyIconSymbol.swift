@@ -8,7 +8,6 @@ enum KeyIconSymbol {
         case .command: return "command"
         case .capsLock: return "capslock"
         case .backspace: return "delete.left"
-        case .delete: return "delete.right"
         case .enter: return "return"
         case .tab: return "arrow.right.to.line"
         case .escape: return "escape"
@@ -17,10 +16,6 @@ enum KeyIconSymbol {
         case .arrowDown: return "arrow.down"
         case .arrowLeft: return "arrow.left"
         case .arrowRight: return "arrow.right"
-        case .home: return "arrow.up.left"
-        case .end: return "arrow.down.right"
-        case .pageUp: return "chevron.up.2"
-        case .pageDown: return "chevron.down.2"
         case .playPause: return "playpause.fill"
         case .next: return "forward.fill"
         case .previous: return "backward.fill"
@@ -35,12 +30,6 @@ enum KeyIconSymbol {
         case .bluetooth: return nil
         case .power: return "power"
         case .mouse: return "computermouse"
-        case .layerMomentary: return "square.3.layers.3d"
-        case .layerToggle: return "square.3.layers.3d.top.filled"
-        case .layerTo: return "square.3.layers.3d.down.right"
-        case .layerDefault: return "square.3.layers.3d.bottom.filled"
-        case .layerOneShot: return "square.3.layers.3d.down.forward"
-        case .layerTapToggle: return "square.3.layers.3d.middle.filled"
         }
     }
 }

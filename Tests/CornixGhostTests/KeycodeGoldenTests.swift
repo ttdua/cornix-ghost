@@ -28,7 +28,7 @@ import Testing
     }
 
     private static func momentary(_ layer: Int) -> Expected {
-        Expected(face: .icon(.layerMomentary), targetLayer: layer, layerOp: .mo)
+        Expected(face: .text(""), targetLayer: layer, layerOp: .mo)
     }
 
     /// Every distinct keycode of `spike/fixtures/cornix-keymap.bin` (137).
@@ -58,8 +58,8 @@ import Testing
         0x003F: text("F6"), 0x0040: text("F7"), 0x0041: text("F8"), 0x0042: text("F9"), 0x0043: text("F10"),
         0x0044: text("F11"), 0x0045: text("F12"),
         // Home, PgUp, Delete, End, PgDn, Right, Left, Down, Up
-        0x004A: icon(.home), 0x004B: icon(.pageUp), 0x004C: icon(.delete), 0x004D: icon(.end),
-        0x004E: icon(.pageDown), 0x004F: icon(.arrowRight), 0x0050: icon(.arrowLeft),
+        0x004A: text("Home"), 0x004B: text("PgUp"), 0x004C: text("Del"), 0x004D: text("End"),
+        0x004E: text("PgDn"), 0x004F: icon(.arrowRight), 0x0050: icon(.arrowLeft),
         0x0051: icon(.arrowDown), 0x0052: icon(.arrowUp),
         // System power, audio mute/vol, media next/prev/play, brightness, mouse button 3
         0x00A5: icon(.power), 0x00A8: icon(.mute), 0x00A9: icon(.volumeUp), 0x00AA: icon(.volumeDown),
@@ -137,7 +137,7 @@ import Testing
                     #expect(!key.isFallback, "layer \(layer) (\(row),\(col)) is a fallback")
                     if let golden = Self.golden[code], let target = golden.targetLayer, golden.layerOp != nil {
                         #expect(key.tintLayer == target)
-                        #expect(key.caption == "L\(target)")
+                        #expect(key.caption == (golden.layerOp == .mo ? nil : "L\(target)"))
                     }
                 }
             }
