@@ -27,6 +27,12 @@ import Testing
         #expect(abs(b.minY) < 1e-9 && abs(b.maxY - 1) < 1e-9)
     }
 
+    @Test func rotatedCentre() {
+        let key = KLEKey(row: 0, col: 0, x: 0, y: 0, w: 1, h: 1, angle: 90, originX: 0, originY: 0)
+        let c = KeyBounds.centre(of: key)
+        #expect(abs(c.x - -0.5) < 1e-9 && abs(c.y - 0.5) < 1e-9)
+    }
+
     @Test func rotatedFixtureKeyCorners() {
         // Key 3,5: r=23 about (5, 4.75); corners hand-computed with cos 23° = 0.920505, sin 23° = 0.390731.
         let key = KLEKey(row: 3, col: 5, x: 5.5, y: 3.65, w: 1, h: 1, angle: 23, originX: 5, originY: 4.75)

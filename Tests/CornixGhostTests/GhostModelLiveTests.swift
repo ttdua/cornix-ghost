@@ -10,7 +10,10 @@ import Testing
         let name = "GhostModelLiveTests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
         defaults.removePersistentDomain(forName: name)
-        let model = GhostModel(settings: Settings(defaults: defaults))
+        let settings = Settings(defaults: defaults)
+        // Ripples off: the position-count tests below assume that only the pressed key is notified.
+        settings.ripples = false
+        let model = GhostModel(settings: settings)
         model.layout = Self.layout()
         return model
     }
@@ -20,6 +23,31 @@ import Testing
         VialLayout(uid: uid, name: "", firmware: "", rows: 2, cols: 3,
                    keymap: [[[0x14, 0x1A, 0x08], [0x00, 0x04, 0x16]]],
                    customKeycodes: [], kle: Data(#"[["0,0","0,1"],["1,1","1,2"]]"#.utf8))
+    }
+
+    /// Four 1-unit keys in one row, centres at x 0.5, 2.6, 4.5 and 5.5 (y 0.5). The pressed key is the first;
+    /// the others are 2.1, 4 and 5 units from it.
+    nonisolated static let rippleLayout = VialLayout(
+        uid: "ripple", name: "", firmware: "", rows: 1, cols: 4,
+        keymap: [[[0x04, 0x04, 0x04, 0x04]]], customKeycodes: [],
+        kle: Data(#"[[{"x":0},"0,0",{"x":1.1},"0,1",{"x":0.9},"0,2",{"x":0},"0,3"]]"#.utf8))
+
+    private let rippleP = MatrixPosition(row: 0, col: 0)
+    private let rippleN1 = MatrixPosition(row: 0, col: 1)
+    private let rippleFour = MatrixPosition(row: 0, col: 2)
+    private let rippleFive = MatrixPosition(row: 0, col: 3)
+
+    /// A live model on `rippleLayout` with a fake clock; Ripples on unless `ripples` is false.
+    private func rippleModel(clock: Clock, ripples: Bool = true) -> (GhostModel, Settings) {
+        let name = "GhostModelLiveTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        let settings = Settings(defaults: defaults)
+        settings.ripples = ripples
+        let model = GhostModel(settings: settings, now: { clock.now })
+        model.layout = Self.rippleLayout
+        model.apply(.live)
+        return (model, settings)
     }
 
     private let a = MatrixPosition(row: 1, col: 1)
@@ -144,17 +172,117 @@ import Testing
         model.layout = nil
         #expect(model.pressStates.isEmpty && model.keyPressStates.isEmpty)
     }
-    /// The press state is compared by identity: a press changes the state's value, not the key view's inputs.
-    @Test func keyViewEqualityComparesPressStateByIdentity() {
+
+    @Test func pressStampsTimesFromClock() {
+        let clock = Clock()
+        let (model, _) = rippleModel(clock: clock)
+        clock.now += .milliseconds(1500)
+        model.apply(.keys(pressed: [rippleP]))
+        let state = try? #require(model.pressStates[rippleP])
+        #expect(state?.pressedAt == 1.5)
+        clock.now += .milliseconds(250)
+        model.apply(.keys(pressed: []))
+        #expect(state?.releasedAt == 1.75)
+        #expect(state?.pressed == false)
+    }
+
+    @Test func pulseStartsAfterDistanceDelay() {
+        let clock = Clock()
+        let (model, _) = rippleModel(clock: clock)
+        model.apply(.keys(pressed: [rippleP]))
+        let press = model.glowNow
+        let neighbour = try? #require(model.pressStates[rippleN1])
+        #expect(neighbour?.pulses.count == 1)
+        #expect(abs((neighbour?.pulses.first?.start ?? 0) - (press + 0.3)) < 1e-9)
+        #expect(model.pressStates[rippleP]?.pulses.isEmpty == true)
+    }
+
+    @Test func reachBoundaryInclusive() {
+        let clock = Clock()
+        let (model, _) = rippleModel(clock: clock)
+        model.apply(.keys(pressed: [rippleP]))
+        #expect(model.pressStates[rippleFour]?.pulses.count == 1)
+        #expect(model.pressStates[rippleFive]?.pulses.isEmpty == true)
+    }
+
+    @Test func ripplesOffSendsNoPulse() {
+        let clock = Clock()
+        let (model, _) = rippleModel(clock: clock, ripples: false)
+        let counter = Counter(model)
+        model.apply(.keys(pressed: [rippleP]))
+        #expect(model.pressStates.values.allSatisfy { $0.pulses.isEmpty })
+        #expect(counter.perState == [rippleP: 1])
+    }
+
+    @Test func ripplesOffDropsInFlightPulses() {
+        let clock = Clock()
+        let (model, settings) = rippleModel(clock: clock)
+        model.apply(.keys(pressed: [rippleP]))
+        #expect(model.pressStates[rippleN1]?.pulses.count == 1)
+        settings.ripples = false
+        #expect(model.pressStates.values.allSatisfy { $0.pulses.isEmpty })
+        model.apply(.keys(pressed: []))
+        let counter = Counter(model)
+        model.apply(.keys(pressed: [rippleFour]))
+        #expect(counter.perState == [rippleFour: 1])
+    }
+
+    @Test func neighbourNotifiedOnceForPulses() {
+        let clock = Clock()
+        let (model, _) = rippleModel(clock: clock)
+        let counter = Counter(model)
+        model.apply(.keys(pressed: [rippleP]))
+        #expect(counter.perState[rippleN1] == 1)
+        #expect(counter.perState[rippleFour] == 1)
+        #expect(counter.perState[rippleP] == 1)
+        #expect(counter.perState[rippleFive] == nil)
+    }
+
+    @Test func pulsesCappedAtFour() {
+        let clock = Clock()
+        let (model, _) = rippleModel(clock: clock)
+        var starts: [TimeInterval] = []
+        for _ in 0..<5 {
+            model.apply(.keys(pressed: [rippleP]))
+            starts.append(model.glowNow + 0.3)
+            model.apply(.keys(pressed: []))
+            clock.now += .milliseconds(100)
+        }
+        let pulses = model.pressStates[rippleN1]?.pulses ?? []
+        #expect(pulses.count == 4)
+        for (pulse, start) in zip(pulses, starts.suffix(4)) {
+            #expect(abs(pulse.start - start) < 1e-9)
+        }
+    }
+
+    @Test func resetDropsGlowAndPulses() {
+        let clock = Clock()
+        let (model, _) = rippleModel(clock: clock)
+        model.apply(.keys(pressed: [rippleP]))
+        model.apply(.cached)
+        let held = model.pressStates[rippleP]
+        #expect(held?.pressed == false)
+        #expect(held?.releasedAt == nil)
+        #expect(held?.pressedAt == nil)
+        #expect(model.pressStates.values.allSatisfy { $0.pulses.isEmpty })
+        model.apply(.live)
+        model.apply(.keys(pressed: [rippleP]))
+        let old = Array(model.pressStates.values)
+        model.layout = Self.rippleLayout
+        #expect(old.allSatisfy { $0.pulses.isEmpty && $0.pressedAt == nil && !$0.pressed })
+    }
+
+    /// Equality is content-based: neither a press nor the press state object changes a key's inputs.
+    @Test func keyViewEqualityIsContentBased() {
         let model = makeModel()
         let key = model.keys[0], resolved = model.resolvedKeys[0]
-        let state = model.keyPressStates[0]
-        let view = KeyView(key: key, resolved: resolved, unit: 34, pressState: state)
-        state.pressed = true
-        #expect(view == KeyView(key: key, resolved: resolved, unit: 34, pressState: state))
-        #expect(view != KeyView(key: key, resolved: resolved, unit: 34, pressState: KeyPressState()))
-        #expect(view != KeyView(key: key, resolved: resolved, unit: 34))
-        #expect(view != KeyView(key: key, resolved: resolved, unit: 35, pressState: state))
+        let view = KeyView(key: key, resolved: resolved, unit: 34)
+        model.keyPressStates[0].press(at: 0)
+        #expect(view == KeyView(key: key, resolved: resolved, unit: 34))
+        #expect(view != KeyView(key: key, resolved: resolved, unit: 35))
+        var other = resolved
+        other.dimmed.toggle()
+        #expect(view != KeyView(key: key, resolved: other, unit: 34))
     }
 
     // MARK: Layer tracking on the fixture
