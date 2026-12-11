@@ -209,3 +209,21 @@ enum IconRenderer {
         guard CGImageDestinationFinalize(dest) else { throw IconRenderError(message: "Could not write \(url.path)") }
     }
 }
+
+/// The Bluetooth rune as an open polyline in unit space: a vertical stem with two arms on each side.
+/// Stroke it with round caps and joins; the caller picks the line width.
+struct BluetoothGlyph: Shape {
+    func path(in r: CGRect) -> Path {
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: r.minX + x * r.width, y: r.minY + y * r.height)
+        }
+        var path = Path()
+        path.move(to: p(0.12, 0.28))
+        path.addLine(to: p(0.88, 0.72))
+        path.addLine(to: p(0.5, 1.0))
+        path.addLine(to: p(0.5, 0.0))
+        path.addLine(to: p(0.88, 0.28))
+        path.addLine(to: p(0.12, 0.72))
+        return path
+    }
+}

@@ -80,9 +80,13 @@ struct KeyView: View, Equatable {
     @ViewBuilder private var face: some View {
         switch resolved.face {
         case .icon(let icon):
-            Image(systemName: KeyIconSymbol.name(for: icon) ?? "wave.3.right") // placeholder until the glyph is drawn
-                .font(.system(size: unit * 0.28, weight: .medium))
-                .foregroundColor(.white)
+            if icon == .bluetooth {
+                bluetoothFace
+            } else if let symbol = KeyIconSymbol.name(for: icon) {
+                Image(systemName: symbol)
+                    .font(.system(size: unit * 0.28, weight: .medium))
+                    .foregroundColor(.white)
+            }
         case .text(let text):
             Text(text)
                 .font(.system(size: unit * (resolved.isFallback ? 0.17 : 0.26), weight: .medium, design: .rounded))
@@ -90,6 +94,33 @@ struct KeyView: View, Equatable {
                 .multilineTextAlignment(.center)
                 .lineLimit(Self.lineLimit(for: text))
                 .minimumScaleFactor(0.5)
+        }
+    }
+
+    /// The drawn Bluetooth rune with the profile dot at its top-right; the dot colour is fixed, not a layer colour.
+    private var bluetoothFace: some View {
+        let side = max(unit * 0.34, 11)
+        let dot = side * 0.55
+        return BluetoothGlyph()
+            .stroke(.white, style: StrokeStyle(lineWidth: max(side * 0.1, 1.1), lineCap: .round, lineJoin: .round))
+            .frame(width: side * 0.7, height: side)
+            .padding(side * 0.12)
+            .overlay(alignment: .topTrailing) {
+                if let badge = resolved.badge {
+                    Circle()
+                        .fill(Self.color(for: badge))
+                        .overlay(Circle().strokeBorder(Color(white: 0.09), lineWidth: max(dot * 0.12, 0.6)))
+                        .frame(width: dot, height: dot)
+                        .offset(x: dot * 0.6, y: -dot * 0.4)
+                }
+            }
+    }
+
+    static func color(for dot: ProfileDot) -> Color {
+        switch dot {
+        case .green: return Color(red: 0.25, green: 0.85, blue: 0.4)
+        case .red: return Color(red: 0.95, green: 0.3, blue: 0.3)
+        case .blue: return Color(red: 0.3, green: 0.6, blue: 1.0)
         }
     }
 
