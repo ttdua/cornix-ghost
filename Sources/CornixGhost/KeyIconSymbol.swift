@@ -1,0 +1,43 @@
+/// SF Symbol names for `KeyIcon`; all exist on macOS 14.
+enum KeyIconSymbol {
+    static func name(for icon: KeyIcon) -> String {
+        switch icon {
+        case .shift: return "shift"
+        case .control: return "control"
+        case .option: return "option"
+        case .command: return "command"
+        case .capsLock: return "capslock"
+        case .backspace: return "delete.left"
+        case .delete: return "delete.right"
+        case .enter: return "return"
+        case .tab: return "arrow.right.to.line"
+        case .escape: return "escape"
+        case .space: return "space"
+        case .arrowUp: return "arrow.up"
+        case .arrowDown: return "arrow.down"
+        case .arrowLeft: return "arrow.left"
+        case .arrowRight: return "arrow.right"
+        case .home: return "arrow.up.left"
+        case .end: return "arrow.down.right"
+        case .pageUp: return "chevron.up.2"
+        case .pageDown: return "chevron.down.2"
+        case .playPause: return "playpause.fill"
+        case .next: return "forward.fill"
+        case .previous: return "backward.fill"
+        case .stop: return "stop.fill"
+        case .volumeUp: return "speaker.wave.3.fill"
+        case .volumeDown: return "speaker.wave.1.fill"
+        case .mute: return "speaker.slash.fill"
+        case .brightnessUp: return "sun.max.fill"
+        case .brightnessDown: return "sun.min.fill"
+        case .eject: return "eject.fill"
+        case .printScreen: return "camera.viewfinder"
+        case .layerMomentary: return "square.3.layers.3d"
+        case .layerToggle: return "square.3.layers.3d.top.filled"
+        case .layerTo: return "square.3.layers.3d.down.right"
+        case .layerDefault: return "square.3.layers.3d.bottom.filled"
+        case .layerOneShot: return "square.3.layers.3d.down.forward"
+        case .layerTapToggle: return "square.3.layers.3d.middle.filled"
+        }
+    }
+}

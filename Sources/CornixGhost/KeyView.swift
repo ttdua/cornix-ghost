@@ -53,6 +53,22 @@ struct KeyView: View, Equatable {
         min(max(legend.split(separator: "\n", omittingEmptySubsequences: false).count, 1), 3)
     }
 
+    @ViewBuilder private var face: some View {
+        switch resolved.face {
+        case .icon(let icon):
+            Image(systemName: KeyIconSymbol.name(for: icon))
+                .font(.system(size: unit * 0.28, weight: .medium))
+                .foregroundColor(.white)
+        case .text(let text):
+            Text(text)
+                .font(.system(size: unit * (resolved.isFallback ? 0.17 : 0.26), weight: .medium, design: .rounded))
+                .foregroundColor(resolved.isFallback ? .white.opacity(0.55) : .white)
+                .multilineTextAlignment(.center)
+                .lineLimit(Self.lineLimit(for: text))
+                .minimumScaleFactor(0.5)
+        }
+    }
+
     var body: some View {
         let tint = resolved.tintLayer.map(LayerPalette.color(for:))
         let radius = unit * 0.12
@@ -65,14 +81,19 @@ struct KeyView: View, Equatable {
             if let pressState {
                 PressHighlight(state: pressState, radius: radius)
             }
-            Text(resolved.legend)
-                .font(.system(size: unit * 0.26, weight: .medium, design: .rounded))
-                .foregroundColor(.white)
-                .multilineTextAlignment(.center)
-                .lineLimit(Self.lineLimit(for: resolved.legend))
-                .minimumScaleFactor(0.5)
-                .opacity(resolved.dimmed ? 0.4 : 1)
-                .padding(unit * 0.05)
+            VStack(spacing: 0) {
+                face
+                if let caption = resolved.caption {
+                    Text(caption)
+                        .font(.system(size: unit * 0.15, weight: .medium, design: .rounded))
+                        .foregroundColor(.white.opacity(0.75))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .minimumScaleFactor(0.5)
+                }
+            }
+            .opacity(resolved.dimmed ? 0.4 : 1)
+            .padding(unit * 0.05)
         }
         .frame(width: key.w * unit - inset * 2, height: key.h * unit - inset * 2)
         .frame(width: key.w * unit, height: key.h * unit)

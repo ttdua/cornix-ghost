@@ -48,6 +48,24 @@ import Testing
         }
     }
 
+    @Test func renamingLayerUpdatesCaptions() {
+        let name = "GhostModelLiveTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        let settings = Settings(defaults: defaults)
+        let model = GhostModel(settings: settings)
+        model.layout = VialLayout(uid: "u", name: "", firmware: "", rows: 1, cols: 2,
+                                  keymap: [[[0x5221, 0x14]], [[0x0001, 0x0001]]], customKeycodes: [],
+                                  kle: Data(#"[["0,0","0,1"]]"#.utf8))
+        #expect(model.resolvedKeys.map(\.caption) == ["Layer 1", nil])
+        let q = model.resolvedKeys[1]
+        settings.layerNames = ["1": "Nav"]
+        #expect(model.resolvedKeys.map(\.caption) == ["Nav", nil])
+        #expect(model.resolvedKeys[1] == q)
+        settings.layerNames = [:]
+        #expect(model.resolvedKeys.map(\.caption) == ["Layer 1", nil])
+    }
+
     @Test func applySetsLiveMode() {
         let model = makeModel()
         model.apply(.unlocking(keys: [a, s], remaining: 6))
@@ -170,7 +188,7 @@ import Testing
         let model = try fixtureModel()
         model.apply(.keys(pressed: [mo1]))
         #expect(model.layerIndex == 1)
-        #expect(resolved(model, q)?.legend == KeycodeLegends.legend(for: 0x021F, custom: []).text)
+        #expect(resolved(model, q)?.text == KeycodeLegends.legend(for: 0x021F, custom: []).text)
         model.apply(.keys(pressed: []))
         #expect(model.layerIndex == 0)
     }
@@ -294,7 +312,7 @@ import Testing
         model.apply(.keys(pressed: [mo1]))
         model.apply(.unlocking(keys: [], remaining: nil))
         #expect(model.layerIndex == 0)
-        #expect(resolved(model, q) == LayerResolver.resolve(layout: model.layout!, layer: 0, row: 0, col: 1))
+        #expect(resolved(model, q) == LayerResolver.resolve(layout: model.layout!, layer: 0, row: 0, col: 1, layerName: model.layerName(for:)))
     }
 
     @Test func layoutChangeWhileLiveCancelsHoldAndResetsTracker() async throws {

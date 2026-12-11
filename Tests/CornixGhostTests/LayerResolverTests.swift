@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import CornixGhost
@@ -7,6 +8,8 @@ import Testing
     static let keyQ: UInt16 = 0x0014
     static let mo1: UInt16 = 0x5220 + 1
 
+    static func name(_ layer: Int) -> String { "Layer \(layer)" }
+
     /// One key per layer at (0,0).
     static func layout(_ codes: [UInt16]) -> VialLayout {
         VialLayout(uid: "u", name: "", firmware: "", rows: 1, cols: 1,
@@ -15,40 +18,79 @@ import Testing
 
     @Test func transparentFallsToLowerLayer() {
         let l = Self.layout([Self.keyQ, Self.trns])
-        #expect(LayerResolver.resolve(layout: l, layer: 1, row: 0, col: 0)
-            == ResolvedKey(legend: "Q", dimmed: true, tintLayer: nil))
+        #expect(LayerResolver.resolve(layout: l, layer: 1, row: 0, col: 0, layerName: Self.name)
+            == ResolvedKey(face: .text("Q"), caption: nil, dimmed: true, tintLayer: nil, isFallback: false))
     }
 
     @Test func opaqueKeyNotDimmed() {
         let l = Self.layout([Self.keyQ, Self.trns])
-        #expect(LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0)
-            == ResolvedKey(legend: "Q", dimmed: false, tintLayer: nil))
+        #expect(LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0, layerName: Self.name)
+            == ResolvedKey(face: .text("Q"), caption: nil, dimmed: false, tintLayer: nil, isFallback: false))
     }
 
     @Test func twoTransparentLayersFallToZero() {
         let l = Self.layout([Self.keyQ, Self.trns, Self.trns])
-        let r = LayerResolver.resolve(layout: l, layer: 2, row: 0, col: 0)
-        #expect(r.legend == "Q" && r.dimmed)
+        let r = LayerResolver.resolve(layout: l, layer: 2, row: 0, col: 0, layerName: Self.name)
+        #expect(r.text == "Q" && r.dimmed)
     }
 
     @Test func allTransparentIsEmpty() {
         let l = Self.layout([Self.trns, Self.trns])
-        #expect(LayerResolver.resolve(layout: l, layer: 1, row: 0, col: 0)
-            == ResolvedKey(legend: "", dimmed: false, tintLayer: nil))
+        #expect(LayerResolver.resolve(layout: l, layer: 1, row: 0, col: 0, layerName: Self.name)
+            == ResolvedKey(face: .text(""), caption: nil, dimmed: false, tintLayer: nil, isFallback: false))
     }
 
     @Test func layerKeyTints() {
         let l = Self.layout([Self.mo1, Self.keyQ])
-        #expect(LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0).tintLayer == 1)
+        #expect(LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0, layerName: Self.name).tintLayer == 1)
+    }
+
+    @Test func layerKeyCaptionUsesLayerName() {
+        let l = Self.layout([Self.mo1, Self.keyQ])
+        let named = LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0) { $0 == 1 ? "Nav" : "x" }
+        #expect(named.caption == "Nav")
+        #expect(LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0, layerName: Self.name).caption == "Layer 1")
+        let lt = Self.layout([0x412C, Self.keyQ])
+        #expect(LayerResolver.resolve(layout: lt, layer: 0, row: 0, col: 0) { _ in "Nav" }.caption == "Nav")
+    }
+
+    @Test func modTapCaptionStaysHoldModifier() {
+        let l = Self.layout([0x2104])
+        let r = LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0) { _ in "Nav" }
+        #expect(r.caption == KeycodeLegends.legend(for: 0x2104, custom: []).caption && r.caption != "Nav")
+    }
+
+    @Test func layerKeyTintEqualsTarget() {
+        let l = Self.layout([0x412C, Self.mo1, Self.keyQ])
+        #expect(LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0, layerName: Self.name).tintLayer == 1)
+    }
+
+    @Test func renameLeavesUnrelatedKeysEqual() {
+        let l = Self.layout([Self.mo1, Self.keyQ])
+        let before = LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0, layerName: Self.name)
+        let after = LayerResolver.resolve(layout: l, layer: 0, row: 0, col: 0) { $0 == 2 ? "Fn" : "Layer \($0)" }
+        #expect(before == after)
+    }
+
+    @Test func iconSymbolsExist() {
+        let icons: [KeyIcon] = [.shift, .control, .option, .command, .capsLock, .backspace, .delete, .enter, .tab,
+            .escape, .space, .arrowUp, .arrowDown, .arrowLeft, .arrowRight, .home, .end, .pageUp, .pageDown,
+            .playPause, .next, .previous, .stop, .volumeUp, .volumeDown, .mute, .brightnessUp, .brightnessDown,
+            .eject, .printScreen, .layerMomentary, .layerToggle, .layerTo, .layerDefault, .layerOneShot,
+            .layerTapToggle]
+        for icon in icons {
+            #expect(NSImage(systemSymbolName: KeyIconSymbol.name(for: icon), accessibilityDescription: nil) != nil,
+                    "\(icon)")
+        }
     }
 
     @Test func outOfRangeIsEmpty() {
         let l = Self.layout([Self.keyQ])
-        let empty = ResolvedKey(legend: "", dimmed: false, tintLayer: nil)
-        #expect(LayerResolver.resolve(layout: l, layer: 5, row: 0, col: 0) == empty)
-        #expect(LayerResolver.resolve(layout: l, layer: -1, row: 0, col: 0) == empty)
-        #expect(LayerResolver.resolve(layout: l, layer: 0, row: 3, col: 0) == empty)
-        #expect(LayerResolver.resolve(layout: l, layer: 0, row: 0, col: -2) == empty)
+        let empty = ResolvedKey(face: .text(""), caption: nil, dimmed: false, tintLayer: nil, isFallback: false)
+        #expect(LayerResolver.resolve(layout: l, layer: 5, row: 0, col: 0, layerName: Self.name) == empty)
+        #expect(LayerResolver.resolve(layout: l, layer: -1, row: 0, col: 0, layerName: Self.name) == empty)
+        #expect(LayerResolver.resolve(layout: l, layer: 0, row: 3, col: 0, layerName: Self.name) == empty)
+        #expect(LayerResolver.resolve(layout: l, layer: 0, row: 0, col: -2, layerName: Self.name) == empty)
     }
 
     @Test func paletteWrapsModuloTen() {
