@@ -9,7 +9,7 @@ struct Legend: Equatable {
 
 /// Maps QMK v6 keycodes to legends. Ranges not handled here fall back to the hex form.
 enum KeycodeLegends {
-    private enum Range {
+    enum Range {
         static let mods: ClosedRange<UInt16> = 0x0100...0x1FFF
         static let modTap: ClosedRange<UInt16> = 0x2000...0x3FFF
         static let layerTap: ClosedRange<UInt16> = 0x4000...0x4FFF

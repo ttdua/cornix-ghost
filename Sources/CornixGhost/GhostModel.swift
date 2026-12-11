@@ -8,6 +8,7 @@ enum LiveMode: Equatable {
 }
 
 /// Overlay state the ghost and its menu bind to. Visibility lives in `Settings.ghostVisible`.
+@MainActor
 final class GhostModel: ObservableObject {
     @Published var isEditing = false
     /// Hotkey held: show the ghost at full strength, whatever the mode.
@@ -20,7 +21,9 @@ final class GhostModel: ObservableObject {
             keys = layout.map(Self.geometry(of:)) ?? []
             keyBounds = keys.isEmpty ? nil : KeyBounds(keys: keys)
             updateCentreGap()
-            layerIndex = min(layerIndex, max((layout?.layerCount ?? 1) - 1, 0))
+            tracker.resetAll()
+            holdTimer?.schedule(deadline: nil)
+            layerIndex = liveMode == .live ? 0 : min(layerIndex, max((layout?.layerCount ?? 1) - 1, 0))
             refreshResolved()
             rebuildPressStates()
         }
@@ -71,7 +74,7 @@ final class GhostModel: ObservableObject {
 
     private func refreshResolved() {
         guard let layout else { resolvedKeys = []; return }
-        resolvedKeys = keys.map { LayerResolver.resolve(layout: layout, layer: layerIndex, row: $0.row, col: $0.col) }
+        resolvedKeys = LayerLegends.resolve(layout: layout, keys: keys, layer: layerIndex, tracker: tracker)
     }
 
     /// New states for the new layout: highlights never carry over, and the next diff starts empty.
@@ -92,13 +95,63 @@ final class GhostModel: ObservableObject {
     /// Positions without a key in the layout are ignored. Nothing here notifies the model's own observers.
     func apply(_ event: LiveEvent) {
         switch event {
-        case .unlocking(let keys, let remaining): liveMode = .unlocking(keys: keys, remaining: remaining)
-        case .live: liveMode = .live
+        case .unlocking(let keys, let remaining):
+            setMode(.unlocking(keys: keys, remaining: remaining))
+        case .live:
+            setMode(.live)
         case .cached:
-            liveMode = .cached
+            setMode(.cached)
             setPressed([])
-        case .keys(let pressed): setPressed(pressed)
+        case .keys(let pressed):
+            setPressed(pressed)
+            if liveMode == .live { track(pressed) }
         }
+    }
+
+    // MARK: Layer tracking (live only)
+
+    private var tracker = LayerTracker()
+    private var holdTimer: LayerHoldTimer?
+    private let now: () -> ContinuousClock.Instant
+    /// Whether an `LT` hold wait is pending; for tests.
+    var isHoldTimerPending: Bool { holdTimer?.isPending ?? false }
+
+    /// Entering or leaving live starts the tracker from base again; layer 0 is shown.
+    private func setMode(_ mode: LiveMode) {
+        let wasLive = liveMode == .live
+        liveMode = mode
+        guard wasLive != (mode == .live) else { return }
+        tracker.resetAll()
+        holdTimer?.schedule(deadline: nil)
+        if layerIndex != 0 { layerIndex = 0 }
+        publishResolved()
+    }
+
+    /// Recomputes the legends after a held record changed; a layer change already did, and only changed keys differ.
+    private func publishResolved() {
+        guard let layout else { return }
+        let fresh = LayerLegends.resolve(layout: layout, keys: keys, layer: layerIndex, tracker: tracker)
+        guard fresh != resolvedKeys else { return }
+        objectWillChange.send()
+        resolvedKeys = fresh
+    }
+
+    private func track(_ pressed: Set<MatrixPosition>) {
+        guard let layout else { return }
+        tracker.apply(pressed: pressed, at: now(), keymap: layout.keymap)
+        syncTracked()
+    }
+
+    private func expireHolds(at deadline: ContinuousClock.Instant) {
+        tracker.expire(at: deadline)
+        syncTracked()
+    }
+
+    /// Follows the tracker: the layer, the legends of held keys (only those that changed redraw), and the one hold wait.
+    private func syncTracked() {
+        if layerIndex != tracker.activeLayer { layerIndex = tracker.activeLayer }
+        publishResolved()
+        holdTimer?.schedule(deadline: tracker.deadline)
     }
 
     private func setPressed(_ new: Set<MatrixPosition>) {
@@ -111,8 +164,12 @@ final class GhostModel: ObservableObject {
     private let settings: Settings
     private var bag = Set<AnyCancellable>()
 
-    init(settings: Settings) {
+    init(settings: Settings,
+         now: @escaping () -> ContinuousClock.Instant = { .now },
+         sleep: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.settings = settings
+        self.now = now
+        holdTimer = LayerHoldTimer(now: now, sleep: sleep) { [weak self] in self?.expireHolds(at: $0) }
         // Renaming a layer must refresh the badge and HUD.
         settings.$layerNames
             .sink { [weak self] _ in self?.objectWillChange.send() }
@@ -124,9 +181,14 @@ final class GhostModel: ObservableObject {
 
     /// Moves to another layer, wrapping at both ends; does nothing without a layout.
     func step(by delta: Int) {
-        guard let count = layout?.layerCount, count > 0 else { return }
+        guard liveMode != .live, let count = layout?.layerCount, count > 0 else { return }
         layerIndex = (((layerIndex + delta) % count) + count) % count
     }
 
-    func resetLayer() { layerIndex = 0 }
+    /// Layer 0 in both modes; live keeps the diff baseline, so a key still held stays inert until pressed again.
+    func resetLayer() {
+        guard liveMode == .live else { layerIndex = 0; return }
+        tracker.resetLayers()
+        syncTracked()
+    }
 }

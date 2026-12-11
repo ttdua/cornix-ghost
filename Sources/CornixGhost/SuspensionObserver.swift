@@ -5,6 +5,7 @@ import Combine
 /// hidden = the ghost is effectively hidden (Show Ghost off, or Hide When Unplugged while unplugged; a peek does
 /// not count), sleeping = between `willSleep` and `didWake`, screenLocked = between the screen lock and unlock
 /// distributed notifications. Each change is reported once.
+@MainActor
 final class SuspensionObserver {
     static let screenLocked = Notification.Name("com.apple.screenIsLocked")
     static let screenUnlocked = Notification.Name("com.apple.screenIsUnlocked")

@@ -35,6 +35,6 @@ if let i = CommandLine.arguments.firstIndex(of: "--import-fixture") {
 #endif
 
 let app = NSApplication.shared
-let appDelegate = AppDelegate()
+let appDelegate = MainActor.assumeIsolated { AppDelegate() }
 app.delegate = appDelegate
 app.run()

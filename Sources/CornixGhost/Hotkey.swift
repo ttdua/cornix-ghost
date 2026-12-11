@@ -92,7 +92,7 @@ enum HotkeyAction: String, CaseIterable, Codable {
         case .nextDisplayMode: return "Next display mode"
         case .nextLayer: return "Next layer"
         case .previousLayer: return "Previous layer"
-        case .baseLayer: return "Base layer (layer 0)"
+        case .baseLayer: return "Reset layer"
         case .unlockLive: return "Unlock…"
         }
     }
@@ -106,7 +106,7 @@ enum HotkeyAction: String, CaseIterable, Codable {
         case .sizeUp, .sizeDown: return "In steps of 10%"
         case .nextDisplayMode: return "Panel or HUD"
         case .nextLayer, .previousLayer: return "Steps through the cached layout's layers, wrapping around"
-        case .baseLayer: return "Back to the first layer"
+        case .baseLayer: return "Clears the tracked layers and shows layer 0"
         case .unlockLive: return "Starts live keys; hold the keys the prompt shows"
         }
     }

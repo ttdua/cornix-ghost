@@ -120,7 +120,7 @@ A timeout or error on a poll ends live and clears all highlights, and the sessio
 - **THEN** no second `FE 06` is sent
 
 ### Requirement: Highlight reset
-All highlights MUST be cleared whenever live stops (lock, pause, yield, unplug, device switch, suspension), and the diff baseline MUST be empty when polling resumes.
+All highlights MUST be cleared whenever live stops (lock, pause, yield, unplug, device switch, suspension), the layer tracker MUST be reset to base at the same time, and the diff baseline MUST be empty when polling resumes.
 
 #### Scenario: Highlights cleared on pause
 - **WHEN** a key is held and the session is paused
@@ -129,6 +129,10 @@ All highlights MUST be cleared whenever live stops (lock, pause, yield, unplug, 
 #### Scenario: Resume baseline
 - **WHEN** polling resumes after suspension
 - **THEN** keys still held are published as pressed
+
+#### Scenario: Tracker reset on pause
+- **WHEN** layer 1 is tracked and the session is paused
+- **THEN** layer 0 is shown and the tracker is at base
 
 ### Requirement: Held-key highlight
 A key whose matrix position is pressed SHALL be drawn highlighted. A press or release MUST notify only the observer of that key's position (other positions receive no change) and the highlight MUST NOT start an animation. Keys with no matrix position in the layout (e.g. unmapped) are ignored.

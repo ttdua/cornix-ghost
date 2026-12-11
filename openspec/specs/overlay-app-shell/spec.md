@@ -115,7 +115,7 @@ Idle dimming (it needs key activity), hold-action and LED-color toggles SHALL NO
 - **THEN** it has no idle-dimming, hold-action or LED-color items, and its keyboard items are exactly status, layout date, Reload Layout, Pause / Resume, Hide When Unplugged and Live keys
 
 ### Requirement: Idle performance budget
-With the ghost idle, with or without a cached layout shown, the app SHALL use under 30 MiB physical footprint and about 0 % CPU, and MUST run no timer, polling or animation while nothing changes. Live mode with no key moving counts as idle for the main thread: it MUST stay at about 0 % CPU and publish nothing; the cost of the off-main polling thread is measured and reported, not budgeted to zero.
+With the ghost idle, with or without a cached layout shown, the app SHALL use under 30 MiB physical footprint and about 0 % CPU, and MUST run no timer, polling or animation while nothing changes. The only timer is the one-shot hold timer of a held layer-tap key (see `layer-tracking`), which exists solely while such a key awaits its threshold and so never while idle. Live mode with no key moving counts as idle for the main thread: it MUST stay at about 0 % CPU and publish nothing; the cost of the off-main polling thread is measured and reported, not budgeted to zero.
 
 #### Scenario: No timers or animation when idle
 - **WHEN** the ghost is idle and nothing changes

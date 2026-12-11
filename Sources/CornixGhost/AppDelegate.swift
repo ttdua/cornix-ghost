@@ -13,6 +13,7 @@ enum AppInfo {
     }
 }
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let settings = Settings.shared
     private lazy var model = GhostModel(settings: settings)
@@ -115,7 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                           #selector(toggleEditing)))
         menu.addItem(item("Next Layer" + shortcutLabel(.nextLayer), #selector(nextLayer)))
         menu.addItem(item("Previous Layer" + shortcutLabel(.previousLayer), #selector(previousLayer)))
-        menu.addItem(item("Base Layer" + shortcutLabel(.baseLayer), #selector(baseLayer)))
+        menu.addItem(item(MenuTitles.resetLayer + shortcutLabel(.baseLayer), #selector(baseLayer)))
         menu.addItem(item("Layer Names…", #selector(openLayerNames)))
         menu.addItem(item("Move to Pointer" + shortcutLabel(.snapToPointer), #selector(snapToPointer)))
         menu.addItem(displayMenu())

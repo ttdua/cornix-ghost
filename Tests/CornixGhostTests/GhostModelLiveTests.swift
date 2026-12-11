@@ -26,7 +26,7 @@ import Testing
     private let s = MatrixPosition(row: 1, col: 2)
 
     /// Counts `objectWillChange` of every press state and of the model.
-    private final class Counter {
+    @MainActor private final class Counter {
         var perState: [MatrixPosition: Int] = [:]
         var model = 0
         private var bag = Set<AnyCancellable>()
@@ -137,5 +137,201 @@ import Testing
         #expect(view != KeyView(key: key, resolved: resolved, unit: 34, pressState: KeyPressState()))
         #expect(view != KeyView(key: key, resolved: resolved, unit: 34))
         #expect(view != KeyView(key: key, resolved: resolved, unit: 35, pressState: state))
+    }
+
+    // MARK: Layer tracking on the fixture
+
+    private final class Clock { var now = ContinuousClock.now }
+
+    private func fixtureModel(sleeper: ManualSleeper? = nil, clock: Clock = Clock()) throws -> GhostModel {
+        let name = "GhostModelLiveTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        let model = GhostModel(settings: Settings(defaults: defaults), now: { clock.now },
+                               sleep: { duration in
+                                   if let sleeper { try await sleeper.sleep(duration) } else { try await Task.sleep(for: duration) }
+                               })
+        model.layout = try VialLayout.decode(definition: try Fixtures.definition(), keymap: try Fixtures.keymap(),
+                                             uid: Fixtures.uid)
+        model.apply(.live)
+        return model
+    }
+
+    private let mo1 = MatrixPosition(row: 3, col: 4)
+    private let mo3 = MatrixPosition(row: 3, col: 3)
+    private let q = MatrixPosition(row: 0, col: 1)
+    private let trns = MatrixPosition(row: 3, col: 0)
+
+    private func resolved(_ model: GhostModel, _ position: MatrixPosition) -> ResolvedKey? {
+        model.keys.firstIndex { $0.row == position.row && $0.col == position.col }.map { model.resolvedKeys[$0] }
+    }
+
+    @Test func layerFollowsMO() throws {
+        let model = try fixtureModel()
+        model.apply(.keys(pressed: [mo1]))
+        #expect(model.layerIndex == 1)
+        #expect(resolved(model, q)?.legend == KeycodeLegends.legend(for: 0x021F, custom: []).text)
+        model.apply(.keys(pressed: []))
+        #expect(model.layerIndex == 0)
+    }
+
+    @Test func heldKeyKeepsLegend() throws {
+        let model = try fixtureModel()
+        let base = resolved(model, q)
+        model.apply(.keys(pressed: [mo1]))
+        #expect(resolved(model, q) != base)
+        model.apply(.keys(pressed: [mo1, q]))
+        let held = resolved(model, q)
+        model.apply(.keys(pressed: [q]))
+        #expect(model.layerIndex == 0)
+        #expect(resolved(model, q) == held)
+        model.apply(.keys(pressed: []))
+        #expect(resolved(model, q) == base)
+    }
+
+    @Test func fixtureTransparentDimmed() throws {
+        let model = try fixtureModel()
+        model.apply(.keys(pressed: [mo1]))
+        let key = try #require(resolved(model, trns))
+        #expect(key.dimmed)
+    }
+
+    @Test func onlyChangedKeysDifferOnHeldChange() throws {
+        let model = try fixtureModel()
+        model.apply(.keys(pressed: [mo1]))
+        let before = model.resolvedKeys
+        model.apply(.keys(pressed: [mo1, q]))
+        #expect(model.resolvedKeys == before)
+        model.apply(.keys(pressed: [q]))
+        let changed = zip(before, model.resolvedKeys).filter { $0 != $1 }.count
+        #expect(changed > 0)
+        #expect(changed < before.count)
+    }
+
+    @Test func noTimerWithoutLayerTap() throws {
+        let model = try fixtureModel()
+        model.apply(.keys(pressed: [mo1, q]))
+        model.apply(.keys(pressed: []))
+        #expect(!model.isHoldTimerPending)
+    }
+
+    /// LT(1) on (0,1) of a copy of the fixture layout; `LT(1, KC_A)` = 0x4104.
+    private func layerTapModel(sleeper: ManualSleeper, clock: Clock) throws -> GhostModel {
+        let model = try fixtureModel(sleeper: sleeper, clock: clock)
+        let base = try #require(model.layout)
+        var keymap = base.keymap
+        keymap[0][0][1] = 0x4104
+        model.layout = VialLayout(uid: base.uid, name: base.name, firmware: base.firmware, rows: base.rows,
+                                  cols: base.cols, keymap: keymap, customKeycodes: base.customKeycodes, kle: base.kle)
+        return model
+    }
+
+    @Test func holdTimerAppliesLayer() async throws {
+        let sleeper = ManualSleeper(), clock = Clock()
+        let model = try layerTapModel(sleeper: sleeper, clock: clock)
+        model.apply(.keys(pressed: [q]))
+        await sleeper.settle()
+        #expect(model.isHoldTimerPending)
+        #expect(model.layerIndex == 0)
+        clock.now += .milliseconds(200)
+        await sleeper.wake()
+        #expect(model.layerIndex == 1)
+        #expect(!model.isHoldTimerPending)
+    }
+
+    @Test func releaseCancelsTimer() async throws {
+        let sleeper = ManualSleeper(), clock = Clock()
+        let model = try layerTapModel(sleeper: sleeper, clock: clock)
+        model.apply(.keys(pressed: [q]))
+        await sleeper.settle()
+        model.apply(.keys(pressed: []))
+        #expect(!model.isHoldTimerPending)
+        clock.now += .milliseconds(300)
+        await sleeper.wake()
+        #expect(model.layerIndex == 0)
+    }
+
+    @Test func resetWhileLive() throws {
+        let model = try fixtureModel()
+        model.apply(.keys(pressed: [mo1]))
+        model.resetLayer()
+        #expect(model.layerIndex == 0)
+    }
+
+    @Test func resetWithHeldKey() throws {
+        let model = try fixtureModel()
+        model.apply(.keys(pressed: [mo1]))
+        model.resetLayer()
+        model.apply(.keys(pressed: [mo1]))
+        #expect(model.layerIndex == 0)
+        model.apply(.keys(pressed: []))
+        model.apply(.keys(pressed: [mo1]))
+        #expect(model.layerIndex == 1)
+    }
+
+    @Test func resumeWithHeldKey() throws {
+        let model = try fixtureModel()
+        model.apply(.keys(pressed: [mo1]))
+        model.apply(.cached)
+        model.apply(.live)
+        model.apply(.keys(pressed: [mo1]))
+        #expect(model.layerIndex == 1)
+    }
+
+    @Test func liveStopResetsTracker() throws {
+        let model = try fixtureModel()
+        model.apply(.keys(pressed: [mo1]))
+        model.apply(.cached)
+        #expect(model.layerIndex == 0)
+        model.apply(.live)
+        model.apply(.keys(pressed: []))
+        model.apply(.keys(pressed: [q]))
+        #expect(model.layerIndex == 0)
+    }
+
+    @Test func pauseResetsTracker() throws {
+        let model = try fixtureModel()
+        model.apply(.keys(pressed: [mo1]))
+        model.apply(.unlocking(keys: [], remaining: nil))
+        #expect(model.layerIndex == 0)
+        #expect(resolved(model, q) == LayerResolver.resolve(layout: model.layout!, layer: 0, row: 0, col: 1))
+    }
+
+    @Test func layoutChangeWhileLiveCancelsHoldAndResetsTracker() async throws {
+        let sleeper = ManualSleeper(), clock = Clock()
+        let model = try layerTapModel(sleeper: sleeper, clock: clock)
+        model.apply(.keys(pressed: [q]))
+        await sleeper.settle()
+        #expect(model.isHoldTimerPending)
+        let base = try #require(model.layout)
+        model.layout = base
+        #expect(!model.isHoldTimerPending)
+        #expect(model.layerIndex == 0)
+        clock.now += .milliseconds(300)
+        await sleeper.wake()
+        #expect(model.layerIndex == 0)
+    }
+
+    @Test func cachedStopCancelsHoldTimer() async throws {
+        let sleeper = ManualSleeper(), clock = Clock()
+        let model = try layerTapModel(sleeper: sleeper, clock: clock)
+        model.apply(.keys(pressed: [q]))
+        await sleeper.settle()
+        #expect(model.isHoldTimerPending)
+        model.apply(.cached)
+        #expect(!model.isHoldTimerPending)
+        clock.now += .milliseconds(300)
+        await sleeper.wake()
+        #expect(model.layerIndex == 0)
+    }
+
+    @Test func stepIgnoredWhileLive() throws {
+        let model = try fixtureModel()
+        model.apply(.keys(pressed: [mo1]))
+        model.step(by: 1)
+        #expect(model.layerIndex == 1)
+        model.apply(.cached)
+        model.step(by: 1)
+        #expect(model.layerIndex == 1)
     }
 }
