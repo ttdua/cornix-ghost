@@ -2,15 +2,15 @@
 
 Blocked by: none
 
-- [ ] 1.1 Add `DisplayMode` cases (`fullLayout`, `onlyOffBase`, `lightShow`, `lightShowLayers`, `hud`), titles, `usesBaseGhost`/`usesDim`, and the `showBaseGhost` / `dimOnBase` settings with migration (`panel` → `fullLayout`, unknown → default) in `Settings.swift`
-- [ ] 1.2 Add `DisplayPolicy.capLevel` (the cap-level table, peek/edit forcing) and `OverlayOpacity.value` (edit/hover/peek precedence) as pure functions, with per-mode table tests
-- [ ] 1.3 Add `DisplayMode.next` cycling for the shortcut, with tests
+- [x] 1.1 Add `DisplayMode` cases (`fullLayout`, `onlyOffBase`, `lightShow`, `lightShowLayers`, `hud`), titles, `usesBaseGhost`/`usesDim`, and the `showBaseGhost` / `dimOnBase` settings with migration (`panel` → `fullLayout`, unknown → default) in `Settings.swift`
+- [x] 1.2 Add `DisplayPolicy.capLevel` (the cap-level table, peek/edit forcing) and `OverlayOpacity.value` (edit/hover/peek precedence) as pure functions, with per-mode table tests
+- [x] 1.3 Add `DisplayMode.next` cycling for the shortcut, with tests
 
 ## 2. Any-key-held signal
 
 Blocked by: none
 
-- [ ] 2.1 Add `KeyActivity` to `GhostModel`, changing only on the empty/non-empty edges of the pressed set, with tests (first press, second key, last release, reset)
+- [x] 2.1 Add `KeyActivity` to `GhostModel`, changing only on the empty/non-empty edges of the pressed set, with tests (first press, second key, last release, reset)
 
 ## 3. Board rendering
 
