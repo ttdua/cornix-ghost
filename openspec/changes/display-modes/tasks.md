@@ -39,5 +39,5 @@ Blocked by: 1, 3, 4
 
 Blocked by: 3, 4, 5
 
-- [ ] 6.1 `swift build` zero warnings, `swift test` passes, build the app
+- [x] 6.1 `swift build` zero warnings, `swift test` passes, build the app
 - [ ] 6.2 Check each mode against `light-show-layers.png` on the Cornix; report footprint, idle CPU and CPU while moving the pointer in each mode
