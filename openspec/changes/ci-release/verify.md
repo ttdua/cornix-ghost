@@ -114,3 +114,5 @@ Run `/opsx-continue` in the worktree to create `finalize`; open the PR, then com
 - Still open: docs-only skip check, superseded-run cancel, `ci-ok` as required check (needs repo settings), and all of 5.3.
 
 - Run 48755392800: `Build and test` was never picked up (GitHub hosted macOS arm64 capacity) and ended `cancelled`, with job result `abandoned`. The old `ci-ok` only matched `failure|cancelled` and passed. Fixed in `ci.yml` with an allow-list (`success` or `skipped` only); spec requirement and scenario "A job is abandoned" added.
+- Next failure on the runner: `ExchangeGateTests.lateVialReplyQuarantined` (timing race, passes locally; filed as #27). Quarantine window widened in the test (60 ms → 250 ms timeout), production code unchanged.
+- Latest PR run: `Build and test` pass (2m28s), `ci-ok` pass.
