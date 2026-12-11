@@ -151,15 +151,15 @@ enum KeycodeLegends {
         return Legend(face: face, caption: rightHand ? "R" : KeycodeTables.mouseCaption(code))
     }
 
-    /// `LGUI(x)` style wrappers: a lone Shift shows the shifted symbol, otherwise modifier symbols and the key.
+    /// `LGUI(x)` style wrappers: a lone Shift shows the shifted symbol; otherwise the key's face with the modifier symbols as caption.
     private static func modified(_ code: UInt16) -> Legend {
         let key = code & Bits.byteMask
         let mods = (code >> 8) & Bits.modMask
         if shiftOnly.contains(mods), let symbol = KeycodeTables.shifted(key) {
             return Legend(face: .text(symbol))
         }
-        guard let symbols = KeycodeTables.modifiers(mods), let text = KeycodeTables.basic(key) else { return hex(code) }
-        return Legend(face: .text(symbols + text))
+        guard let caption = KeycodeTables.modifiers(mods), let face = face(key) else { return hex(code) }
+        return Legend(face: face, caption: caption)
     }
 
     /// Mod-tap shows the tap key with the hold modifiers as caption; layer-tap shows it with its layer.

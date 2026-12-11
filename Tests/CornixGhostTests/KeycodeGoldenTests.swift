@@ -68,8 +68,8 @@ import Testing
         // LCTL, LSFT, LALT, LGUI; RSFT and RGUI keep the R caption
         0x00E0: icon(.control), 0x00E1: icon(.shift), 0x00E2: icon(.option), 0x00E3: icon(.command),
         0x00E5: icon(.shift, caption: "R"), 0x00E7: icon(.command, caption: "R"),
-        // LCTL(KC_UP)
-        0x0152: text("⌃↑"),
+        // LCTL(KC_UP): face is the key, modifiers are the caption
+        0x0152: icon(.arrowUp, caption: "⌃"),
         // LSFT(1) ... LSFT(0): shifted digits
         0x021E: text("!"), 0x021F: text("@"), 0x0220: text("#"), 0x0221: text("$"), 0x0222: text("%"),
         0x0223: text("^"), 0x0224: text("&"), 0x0225: text("*"), 0x0226: text("("), 0x0227: text(")"),
@@ -77,13 +77,14 @@ import Testing
         0x022D: text("_"), 0x022E: text("+"), 0x022F: text("{"), 0x0230: text("}"), 0x0231: text("|"),
         0x0233: text(":"), 0x0234: text("\""), 0x0235: text("~"), 0x0236: text("<"), 0x0237: text(">"),
         0x0238: text("?"),
-        // LSFT(RGHT/LEFT) has no shifted symbol; LALT, LSFT+LALT arrows
-        0x024F: text("⇧→"), 0x0250: text("⇧←"),
-        0x044F: text("⌥→"), 0x0450: text("⌥←"),
-        0x064F: text("⇧⌥→"), 0x0650: text("⇧⌥←"),
+        // LSFT(RGHT/LEFT) has no shifted symbol: arrow face with shift caption; LALT, LSFT+LALT arrows
+        0x024F: icon(.arrowRight, caption: "⇧"), 0x0250: icon(.arrowLeft, caption: "⇧"),
+        0x044F: icon(.arrowRight, caption: "⌥"), 0x0450: icon(.arrowLeft, caption: "⌥"),
+        0x064F: icon(.arrowRight, caption: "⇧⌥"), 0x0650: icon(.arrowLeft, caption: "⇧⌥"),
         // LGUI(A), LGUI(SPC), LGUI(RGHT), LGUI(LEFT), LCTL+LGUI(SPC), LSFT+LGUI(4), LSFT+LGUI(5)
-        0x0804: text("⌘A"), 0x082C: text("⌘␣"), 0x084F: text("⌘→"), 0x0850: text("⌘←"),
-        0x092C: text("⌃⌘␣"), 0x0A21: text("⇧⌘4"), 0x0A22: text("⇧⌘5"),
+        0x0804: text("A", caption: "⌘"), 0x082C: icon(.space, caption: "⌘"),
+        0x084F: icon(.arrowRight, caption: "⌘"), 0x0850: icon(.arrowLeft, caption: "⌘"),
+        0x092C: icon(.space, caption: "⌃⌘"), 0x0A21: text("4", caption: "⇧⌘"), 0x0A22: text("5", caption: "⇧⌘"),
         // MO(1) ... MO(4)
         0x5221: momentary(1), 0x5222: momentary(2), 0x5223: momentary(3), 0x5224: momentary(4),
         // QK_MACRO_0

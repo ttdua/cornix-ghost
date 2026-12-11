@@ -18,12 +18,12 @@ import Testing
     @Test func basicAndModifiedKeysShowLegends() {
         #expect(legend(0x0014).text == "Q")
         #expect(legend(0x0004).text == "A")
-        #expect(legend(0x0806).text == "⌘C")
+        #expect(legend(0x0806) == Legend(face: .text("C"), caption: "⌘"))
     }
 
     @Test func rightHandModifierShowsRightMarker() {
-        #expect(legend(0x1104).text == "R⌃A")
-        #expect(legend(0x0104).text == "⌃A")
+        #expect(legend(0x1104) == Legend(face: .text("A"), caption: "R⌃"))
+        #expect(legend(0x0104) == Legend(face: .text("A"), caption: "⌃"))
     }
 
     @Test func shiftedSymbols() {
@@ -36,8 +36,8 @@ import Testing
     }
 
     @Test func shiftWithOtherModifierOrNoShiftedForm() {
-        #expect(legend(0x0A21).text == "⇧⌘4")
-        #expect(legend(0x0250).text == "⇧←")
+        #expect(legend(0x0A21) == Legend(face: .text("4"), caption: "⇧⌘"))
+        #expect(legend(0x0250) == Legend(face: .icon(.arrowLeft), caption: "⇧"))
     }
 
     @Test func layerKeysCarryTargetAndOperation() {
@@ -139,8 +139,13 @@ import Testing
     }
 
     @Test func wrappedPowerAndMouseKeysAreNotHex() {
-        #expect(!legend(0x01A5).isFallback && legend(0x01A5).text == "⌃Power")
-        #expect(!legend(0x01D1).isFallback && legend(0x01D1).text == "⌃Btn1")
+        #expect(legend(0x01A5) == Legend(face: .icon(.power), caption: "⌃"))
+        // The mouse button caption is dropped on purpose.
+        #expect(legend(0x01D1) == Legend(face: .icon(.mouse), caption: "⌃"))
+    }
+
+    @Test func wrapperAroundUnknownBaseKeyIsFallback() {
+        #expect(legend(0x0100 | 0x00FF).isFallback)
     }
 
     @Test func macroKeycodeShowsMacroNumber() {
