@@ -23,9 +23,13 @@ import Testing
         #expect(Self.golden.count == 40)
     }
 
-    @Test func golden() {
+    static func hex(_ code: UInt16) -> String {
+        "0x" + String(code, radix: 16, uppercase: true)
+    }
+
+    @Test func goldenLegends() {
         for entry in Self.golden {
-            let hex = "0x" + String(entry.code, radix: 16, uppercase: true)
+            let hex = Self.hex(entry.code)
             let legend = KeycodeLegends.legend(for: entry.code, custom: [])
             #expect(!legend.isFallback, "\(hex) is a fallback")
             #expect(!legend.isDestructive, "\(hex) is destructive")
