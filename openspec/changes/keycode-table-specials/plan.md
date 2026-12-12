@@ -94,7 +94,7 @@ Files: modify `Tests/CornixGhostTests/EntropyKeycodeCoverageTests.swift`, `Tests
 
 - One row per code → `LegendTableTests.rowGivesLegend`
 - Code without a row → `LegendTableTests.noRowFallsBackToHex`
-- Existing special codes unchanged → `LegendTableTests.bootAndEepromUnchangedThroughKeycodeLegends`, `SpecialLegendTests.bootAndEepromUnchanged`
+- Existing special codes unchanged → `LegendTableTests.bootAndEepromUnchangedThroughKeycodeLegends`, `SpecialLegendTests.existingSpecialsUnchanged`
 - Macro and custom ranges not shadowed → `LegendTableTests.macroAndCustomNotShadowed`
 - Entropy keycode coverage → `EntropyKeycodeCoverageTests.noFallbackOutsidePending`
 - Special legends fit the cap → `LegendTableFitTests.tableLegendsFitTheCap`
