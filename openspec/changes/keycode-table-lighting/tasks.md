@@ -2,9 +2,9 @@
 
 Blocked by: none
 
-- [ ] 1.1 Add `LightingLegendTests` with the 40-code golden list from the spec, the family scenarios, the non-fallback and non-destructive checks and the between-family fallbacks; see it fail
-- [ ] 1.2 Add `lightingRows` (four `family` calls) to `LegendTable.rows`
-- [ ] 1.3 Remove the 40 lighting codes from `pendingCodes` in `EntropyKeycodeCoverageTests`
+- [x] 1.1 Add `LightingLegendTests` with the 40-code golden list from the spec, the family scenarios, the non-fallback and non-destructive checks and the between-family fallbacks; see it fail
+- [x] 1.2 Add `lightingRows` (four `family` calls) to `LegendTable.rows`
+- [x] 1.3 Remove the 40 lighting codes from `pendingCodes` in `EntropyKeycodeCoverageTests`
 
 ## 2. Real fit check and PNG dump
 
