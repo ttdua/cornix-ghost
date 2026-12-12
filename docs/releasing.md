@@ -1,7 +1,7 @@
 # Releasing
 
 Releases are built by `.github/workflows/release.yml` when a `v*` tag is pushed. The workflow runs preflight,
-builds a universal ad-hoc signed app, packages a zip and a dmg with `.sha256` files, and publishes a GitHub Release.
+builds an arm64-only ad-hoc signed app, packages a zip and a dmg with `.sha256` files, and publishes a GitHub Release.
 
 ## Cut a release
 

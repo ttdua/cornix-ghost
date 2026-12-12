@@ -213,7 +213,7 @@ the lower layer's legend dimmed. Layer names default to "Layer n" with optional 
 
 Toolchain kept from Voyager: Swift 5 language mode, macOS 14 minimum, SwiftPM, full Xcode for `swift test`.
 Name **Cornix Ghost**, bundle ID `dev.ttdua.cornix-ghost`, public repo `github.com/ttdua/cornix-ghost`; menu-bar icon redrawn
-from Voyager's ghost (no SF Symbols in the app icon). Local build script makes an ad-hoc signed universal
+from Voyager's ghost (no SF Symbols in the app icon). Local build script makes an ad-hoc signed arm64-only
 `.app`; Developer ID signing, notarization, DMG and Homebrew come later.
 
 ### CI runner image policy

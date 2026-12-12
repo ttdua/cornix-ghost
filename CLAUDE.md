@@ -8,7 +8,7 @@ macOS menu-bar overlay for the Cornix LP (Vial firmware), forked from Voyager Gh
 ```sh
 swift build                  # zero warnings
 swift test                   # Swift Testing; XCTest needs full Xcode, which is not required here
-./scripts/build-app.sh       # build/Cornix Ghost.app, universal, ad-hoc signed
+./scripts/build-app.sh       # build/Cornix Ghost.app, arm64-only, ad-hoc signed
 ./scripts/render-icon.sh     # regenerate Resources/AppIcon.{icns,png}, MenuBarIcon.png from Icon.swift
 ```
 

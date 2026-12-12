@@ -60,7 +60,7 @@ case_package() {
   local app="$WORK_DIR/src/Cornix Ghost.app"
   local out="$WORK_DIR/out"
   local tag=v0.0.0-test
-  local base="cornix-ghost-$tag-macos-universal"
+  local base="cornix-ghost-$tag-macos-arm64"
 
   mkdir -p "$app/Contents/MacOS"
   printf '#!/bin/sh\necho stub\n' >"$app/Contents/MacOS/CornixGhost"
