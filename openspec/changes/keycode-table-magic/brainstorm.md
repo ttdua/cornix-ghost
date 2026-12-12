@@ -11,19 +11,19 @@ Legends (face / caption; every line at most 4 characters, macOS wording, no `Win
 
 | Codes | Meaning | Face | Caption |
 |---|---|---|---|
-| `7000/7001/7002` | swap / unswap / toggle Ctrl-Caps | `⌃⇪` | `Swap` / `Undo` / `Tog` |
-| `7003/7004` | Caps Lock as Control off / on | `CapC` | `Off` / `On` |
-| `7005/7006/7007/7008` | swap left Alt-GUI, unswap left, swap right, unswap right | `L⌥⌘` / `L⌥⌘` / `R⌥⌘` / `R⌥⌘` | `Swap` / `Undo` / `Swap` / `Undo` |
+| `7000/7001/7002` | swap / unswap / toggle Ctrl-Caps | `⌃⇪` | `⇄` / `Undo` / `Tog` |
+| `7003/7004` | Caps Lock as Control off / on | `Cap` | `Off` / `On` |
+| `7005/7006/7007/7008` | swap left Alt-GUI, unswap left, swap right, unswap right | `L⌥⌘` / `L⌥⌘` / `⌥⌘` / `⌥⌘` | `⇄` / `Undo` / `R⇄` / `R↶` |
 | `7009/700A/700B` | GUI on / off / toggle | `⌘` | `On` / `Off` / `Tog` |
-| `700C/700D` | grave-Esc swap / unswap | `` `⎋ `` | `Swap` / `Undo` |
-| `700E/700F/7010` | backslash-backspace swap / unswap / toggle | `\⌫` | `Swap` / `Undo` / `Tog` |
-| `7011/7012/7013` | NKRO on / off / toggle | `NKRO` | `On` / `Off` / `Tog` |
-| `7014/7015/7016` | Alt-GUI swap / unswap / toggle | `⌥⌘` | `Swap` / `Undo` / `Tog` |
-| `7017/7018` | LCtrl-LGUI swap / unswap | `L⌃⌘` | `Swap` / `Undo` |
-| `7019/701A` | RCtrl-RGUI swap / unswap | `R⌃⌘` | `Swap` / `Undo` |
-| `701B/701C/701D` | Ctrl-GUI swap / unswap / toggle | `⌃⌘` | `Swap` / `Undo` / `Tog` |
+| `700C/700D` | grave-Esc swap / unswap | `` `⎋ `` | `⇄` / `Undo` |
+| `700E/700F/7010` | backslash-backspace swap / unswap / toggle | `\⌫` | `⇄` / `Undo` / `Tog` |
+| `7011/7012/7013` | NKRO on / off / toggle | `NKR` | `On` / `Off` / `Tog` |
+| `7014/7015/7016` | Alt-GUI swap / unswap / toggle | `⌥⌘` | `⇄` / `Undo` / `Tog` |
+| `7017/7018` | LCtrl-LGUI swap / unswap | `L⌃⌘` | `⇄` / `Undo` |
+| `7019/701A` | RCtrl-RGUI swap / unswap | `R⌃⌘` | `⇄` / `Undo` |
+| `701B/701C/701D` | Ctrl-GUI swap / unswap / toggle | `⌃⌘` | `⇄` / `Undo` / `Tog` |
 | `701E/701F` | EE_HANDS left / right | `Hand` | `L` / `R` |
-| `7020/7021/7022` | Esc-Caps swap / unswap / toggle | `⎋⇪` | `Swap` / `Undo` / `Tog` |
+| `7020/7021/7022` | Esc-Caps swap / unswap / toggle | `⎋⇪` | `⇄` / `Undo` / `Tog` |
 
 Magic keys are not destructive (they change a runtime setting, not data); no red outline.
 
@@ -55,9 +55,9 @@ An acceptance test enumerates Entropy keycodes from a checked-in fixture of `cod
 
 ## Key Decisions
 
-- Magic legends follow the table above: pair glyphs as face, `Swap`/`Undo`/`Tog` or `On`/`Off` as caption; `NKRO` and `Hand` as text faces.
-- The face for Caps-as-Control is the text `CapC` (a distinct face from the Ctrl-Caps swap pair, so the two cannot be confused at a glance).
-- Left/right variants keep the `L`/`R` marker in the face, consistent with the `R` marker already used for right-hand modifiers.
+- Magic legends follow the table above: pair glyphs as face, `⇄`/`Undo`/`Tog` or `On`/`Off` as caption; `NKR` and `Hand` as text faces.
+- The face for Caps-as-Control is the text `Cap` (a distinct face from the Ctrl-Caps swap pair, so the two cannot be confused at a glance).
+- Left/right variants keep the `L`/`R` marker in the face, except right Alt-GUI, whose marker moves into the caption (`R⇄`, `R↶`) because `R⌥⌘` is truncated at scale 0.6. `Swap` became `⇄`, `CapC` became `Cap` and `NKRO` became `NKR` for the same reason (found on the 0.6 render, not by the width test).
 - Not destructive: no outline on magic keys.
 - Goldens of the 137 fixture codes stay unchanged; the table only claims codes that currently fall back to hex plus `Boot`/`EEPR`.
 - Legibility: text faces at most 4 characters per line, captions at most 4; a test checks the width budget at scales 0.6 and 1.0 like the existing "Composed legends fit the cap" scenario.
@@ -65,4 +65,4 @@ An acceptance test enumerates Entropy keycodes from a checked-in fixture of `cod
 ## Open Questions
 
 - Source of the 310-code fixture: extract code/name pairs from Entropy's `src/keycode.rs` (facts only) or from QMK's keycode list. Default: QMK names and values, cross-checked against the issue's counts.
-- Whether `⇪→⌃`-style arrows read better than `CapC` on a real cap; default `CapC`, revisit if it looks cramped at scale 0.6.
+- Whether `⇪→⌃`-style arrows read better than `Cap` on a real cap; default `Cap`, revisit if it looks cramped at scale 0.6.

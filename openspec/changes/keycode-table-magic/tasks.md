@@ -17,6 +17,6 @@ Blocked by: 1
 
 Blocked by: 2
 
-- [ ] 3.1 Check in the 310-code fixture (code and QMK name) and the coverage test with the declared pending list, including the "pending code already resolved" failure
-- [ ] 3.2 Extend the legend fit test to table legends at scales 0.6 and 1.0 (at most 4 characters per line, width at most `0.82 * unit`)
-- [ ] 3.3 Run `swift build` (zero warnings) and `swift test`; confirm the fixture goldens are unchanged and render the fixture layers at 0.6 and 1.0 for a visual check
+- [x] 3.1 Check in the 310-code fixture (code and QMK name) and the coverage test with the declared pending list, including the "pending code already resolved" failure
+- [x] 3.2 Extend the legend fit test to table legends at scales 0.6 and 1.0 (at most 4 characters per line, width at most `0.82 * unit`)
+- [x] 3.3 Run `swift build` (zero warnings) and `swift test`; confirm the fixture goldens are unchanged and render the fixture layers at 0.6 and 1.0 for a visual check

@@ -28,19 +28,40 @@ Legends for the QMK special keycodes in `0x7000-0x7FFF` that no other range of `
 - **THEN** every text line of its face (nominal size `0.26 * unit`) and caption (`0.15 * unit`) has at most 4 characters and is at most `0.82 * unit` wide, with `unit = round(34 * scale)`
 
 ### Requirement: Magic keycode legends
-The 35 QMK magic keycodes `0x7000-0x7022` SHALL have a legend made of a pair or name face and a state caption, shown in macOS wording and never as hex. Ctrl-Caps swap, unswap and toggle (`0x7000-0x7002`) SHALL show `⌃⇪` with caption `Swap`, `Undo` and `Tog`. Caps Lock as Control off and on (`0x7003`, `0x7004`) SHALL show `CapC` with caption `Off` and `On`. Left Alt-GUI swap (`0x7005`) and unswap (`0x7006`) SHALL show `L⌥⌘`, and right Alt-GUI swap (`0x7007`) and unswap (`0x7008`) `R⌥⌘`, with caption `Swap` and `Undo`. GUI on, off and toggle (`0x7009-0x700B`) SHALL show `⌘` with caption `On`, `Off` and `Tog`. Grave-Esc swap and unswap (`0x700C`, `0x700D`) SHALL show `` `⎋ `` with caption `Swap` and `Undo`. Backslash-backspace swap, unswap and toggle (`0x700E-0x7010`) SHALL show `\⌫` with caption `Swap`, `Undo` and `Tog`. NKRO on, off and toggle (`0x7011-0x7013`) SHALL show `NKRO` with caption `On`, `Off` and `Tog`. Alt-GUI swap, unswap and toggle (`0x7014-0x7016`) SHALL show `⌥⌘` with caption `Swap`, `Undo` and `Tog`. Left Ctrl-GUI swap and unswap (`0x7017`, `0x7018`) SHALL show `L⌃⌘`, and right (`0x7019`, `0x701A`) `R⌃⌘`, with caption `Swap` and `Undo`. Ctrl-GUI swap, unswap and toggle (`0x701B-0x701D`) SHALL show `⌃⌘` with caption `Swap`, `Undo` and `Tog`. EE_HANDS left and right (`0x701E`, `0x701F`) SHALL show `Hand` with caption `L` and `R`. Esc-Caps swap, unswap and toggle (`0x7020-0x7022`) SHALL show `⎋⇪` with caption `Swap`, `Undo` and `Tog`. Magic keys SHALL NOT be flagged destructive.
+The 35 QMK magic keycodes `0x7000-0x7022` SHALL have a legend made of a face and a state caption, in macOS wording and never as hex. Every text line SHALL be at most 4 characters and SHALL render without truncation at scale 0.6 and 1.0. The face SHALL be the modifier or key pair the setting acts on: `⌃⇪` (Ctrl-Caps, `0x7000-0x7002`), `Cap` (Caps Lock as Control, `0x7003-0x7004`), `L⌥⌘` (left Alt-GUI, `0x7005-0x7006`), `⌥⌘` (right Alt-GUI `0x7007-0x7008`, and both Alt-GUI `0x7014-0x7016`), `⌘` (GUI, `0x7009-0x700B`), `` `⎋ `` (grave-Esc, `0x700C-0x700D`), `\⌫` (backslash-backspace, `0x700E-0x7010`), `NKR` (NKRO, `0x7011-0x7013`), `L⌃⌘` (`0x7017-0x7018`), `R⌃⌘` (`0x7019-0x701A`), `⌃⌘` (Ctrl-GUI, `0x701B-0x701D`), `Hand` (EE_HANDS, `0x701E-0x701F`) and `⎋⇪` (Esc-Caps, `0x7020-0x7022`). The caption SHALL be `⇄`, `Undo` and `Tog` for swap, unswap and toggle, `On` and `Off` for the on and off codes (QMK order: `0x7003` off, `0x7004` on, `0x7009` GUI on, `0x700A` off, `0x7011` NKRO on, `0x7012` off), `L` and `R` for EE_HANDS left and right, and, for the right Alt-GUI pair, `R⇄` and `R↶` (swap and unswap), because `R⌥⌘` and `RUndo` do not fit at scale 0.6. Magic keys SHALL NOT be flagged destructive. The golden list of all 35 codes below is normative.
+
+| Code | Face | Caption | Code | Face | Caption |
+|---|---|---|---|---|---|
+| `0x7000` | `⌃⇪` | `⇄` | `0x7012` | `NKR` | `Off` |
+| `0x7001` | `⌃⇪` | `Undo` | `0x7013` | `NKR` | `Tog` |
+| `0x7002` | `⌃⇪` | `Tog` | `0x7014` | `⌥⌘` | `⇄` |
+| `0x7003` | `Cap` | `Off` | `0x7015` | `⌥⌘` | `Undo` |
+| `0x7004` | `Cap` | `On` | `0x7016` | `⌥⌘` | `Tog` |
+| `0x7005` | `L⌥⌘` | `⇄` | `0x7017` | `L⌃⌘` | `⇄` |
+| `0x7006` | `L⌥⌘` | `Undo` | `0x7018` | `L⌃⌘` | `Undo` |
+| `0x7007` | `⌥⌘` | `R⇄` | `0x7019` | `R⌃⌘` | `⇄` |
+| `0x7008` | `⌥⌘` | `R↶` | `0x701A` | `R⌃⌘` | `Undo` |
+| `0x7009` | `⌘` | `On` | `0x701B` | `⌃⌘` | `⇄` |
+| `0x700A` | `⌘` | `Off` | `0x701C` | `⌃⌘` | `Undo` |
+| `0x700B` | `⌘` | `Tog` | `0x701D` | `⌃⌘` | `Tog` |
+| `0x700C` | ``⎋` | `⇄` | `0x701E` | `Hand` | `L` |
+| `0x700D` | ``⎋` | `Undo` | `0x701F` | `Hand` | `R` |
+| `0x700E` | `\⌫` | `⇄` | `0x7020` | `⎋⇪` | `⇄` |
+| `0x700F` | `\⌫` | `Undo` | `0x7021` | `⎋⇪` | `Undo` |
+| `0x7010` | `\⌫` | `Tog` | `0x7022` | `⎋⇪` | `Tog` |
+| `0x7011` | `NKR` | `On` | | | |
 
 #### Scenario: Swap, undo and toggle captions
 - **WHEN** `0x7000`, `0x7001` and `0x7002` are mapped
-- **THEN** the face is the text `⌃⇪` in all three and the captions are `Swap`, `Undo` and `Tog`
+- **THEN** the face is the text `⌃⇪` in all three and the captions are `⇄`, `Undo` and `Tog`
 
 #### Scenario: On and off captions
 - **WHEN** `0x7003`, `0x7004`, `0x7009`, `0x700A`, `0x7011` and `0x7012` are mapped
-- **THEN** the faces are `CapC`, `CapC`, `⌘`, `⌘`, `NKRO` and `NKRO` and the captions are `Off`, `On`, `On`, `Off`, `On` and `Off`
+- **THEN** the faces are `Cap`, `Cap`, `⌘`, `⌘`, `NKR` and `NKR` and the captions are `Off`, `On`, `On`, `Off`, `On` and `Off`
 
 #### Scenario: Left and right variants
 - **WHEN** `0x7005`, `0x7006`, `0x7007`, `0x7017` and `0x7019` are mapped
-- **THEN** the faces are `L⌥⌘`, `L⌥⌘`, `R⌥⌘`, `L⌃⌘` and `R⌃⌘`, with captions `Swap`, `Undo`, `Swap`, `Swap` and `Swap`
+- **THEN** the faces are `L⌥⌘`, `L⌥⌘`, `⌥⌘`, `L⌃⌘` and `R⌃⌘`, with captions `⇄`, `Undo`, `R⇄`, `⇄` and `⇄`
 
 #### Scenario: EE_HANDS
 - **WHEN** `0x701E` and `0x701F` are mapped
