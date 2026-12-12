@@ -11,7 +11,7 @@
 - **Branch**: `keycode-table-specials`
 - **Base branch**: `main`
 - **Final state**: `pr-open`
-- **PR URL**: `PENDING`
+- **PR URL**: `https://github.com/ttdua/cornix-ghost/pull/49`
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## PR comment
 
-- **PR comment status**: `PENDING`
+- **PR comment status**: `posted`
 
 ---
 
