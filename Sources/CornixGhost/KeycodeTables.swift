@@ -57,8 +57,8 @@ enum KeycodeTables {
     ]
 
     private static let navigation: [(UInt16, String)] = [
-        (0x46, "PrtSc"), (0x47, "ScrLk"), (0x48, "Pause"), (0x49, "Ins"), (0x4A, "Home"),
-        (0x4B, "PgUp"), (0x4C, "Del"), (0x4D, "End"), (0x4E, "PgDn"),
+        (0x46, "PrtSc"), (0x47, "ScrLk"), (0x48, "Pause"), (0x49, "Ins"),
+        (0x4B, "Pg\nUp"), (0x4C, "Del"), (0x4D, "End"), (0x4E, "Pg\nDn"),
         (0x4F, "→"), (0x50, "←"), (0x51, "↓"), (0x52, "↑"),
     ]
 
@@ -121,7 +121,7 @@ enum KeycodeTables {
 
     private static let systemIcons: [UInt16: KeyIcon] = [
         0x28: .enter, 0x29: .escape, 0x2A: .backspace, 0x2B: .tab, 0x2C: .space, 0x39: .capsLock,
-        0x46: .printScreen,
+        0x44: .desktop, 0x46: .printScreen, 0x4A: .home,
         0x4F: .arrowRight, 0x50: .arrowLeft, 0x51: .arrowDown, 0x52: .arrowUp,
         0x7F: .mute, 0x80: .volumeUp, 0x81: .volumeDown,
         0xA8: .mute, 0xA9: .volumeUp, 0xAA: .volumeDown, 0xAB: .next, 0xAC: .previous,

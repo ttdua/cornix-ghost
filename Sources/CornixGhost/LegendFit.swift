@@ -13,7 +13,7 @@ enum LegendFit {
     static let floor: CGFloat = 6
 
     /// Share of the available width a fit may use; the rest absorbs the gap between `NSFont` and SwiftUI measurement.
-    private static let widthMargin: CGFloat = 0.96
+    private static let widthMargin: CGFloat = 0.98
     /// Lowest size as a share of the base size, before the floor applies.
     private static let shrinkRatio: CGFloat = 0.7
     /// Halves the size interval 12 times: a precision of about 0.005 pt on a 6 to 12 pt range.

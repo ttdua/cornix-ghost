@@ -25,12 +25,25 @@ import Testing
         // Overflows at base 12 but fits at a size between the lowest (8.4) and the base.
         let text = "Qwertyuiopasdf"
         let widthAtBase = Self.oracleWidth(text, size: 12)
-        let width = widthAtBase * 0.9 / 0.96
+        let width = widthAtBase * 0.9 / 0.98
         let result = LegendFit.fit(text, width: width, base: 12)
         #expect(result.text == text)
         #expect(!result.truncated)
         #expect(result.size > 8.4 && result.size < 12)
-        #expect(Self.oracleWidth(text, size: result.size) <= width * 0.96)
+        #expect(Self.oracleWidth(text, size: result.size) <= width * 0.98)
+    }
+
+    @Test func widthMarginIsNinetyEightPercent() {
+        // Measured width 0.97 * w: over the old 0.96 margin, within the 0.98 margin, so the base size is kept.
+        let text = "Qwertyuiopasdf"
+        let width = Self.oracleWidth(text, size: 12) / 0.97
+        #expect(LegendFit.fit(text, width: width, base: 12) == LegendFit.Result(text: text, size: 12, truncated: false))
+    }
+
+    @Test func wordFitsAtScaleSixWithoutTruncation() {
+        // Caption of an icon-first chord: 0.15 * unit (unit 20) base 3, raised to the 6 pt floor.
+        let result = LegendFit.fit("Word", width: Self.narrowWidth, base: 3)
+        #expect(result == LegendFit.Result(text: "Word", size: 6, truncated: false))
     }
 
     @Test func fitsAtBase() {

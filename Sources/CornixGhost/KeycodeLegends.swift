@@ -5,9 +5,12 @@ enum KeyIcon: Equatable {
     case shift, control, option, command, capsLock, backspace, enter, tab, escape, space
     case arrowUp, arrowDown, arrowLeft, arrowRight
     case playPause, next, previous, stop, volumeUp, volumeDown, mute, brightnessUp, brightnessDown
-    case eject, printScreen, bluetooth, power, mouse
+    case eject, printScreen, home, bluetooth, power, mouse
     case debug, make, autoShift, combo, record, stopCircle, playCircle, capsWord, repeatKey
     case layerLock, keyLock, tapDance, pin, layerMods
+    case spotlight, emoji, desktop, missionControl, crop, shot, lineLeft, lineRight, macro
+    /// Drawn by `ArrowCursorGlyph`: a left or right arrow ending in a bar, a character block or a word block.
+    case barLeft, barRight, blockNarrowLeft, blockNarrowRight, blockWideLeft, blockWideRight
 
     var label: String {
         switch self {
@@ -36,6 +39,7 @@ enum KeyIcon: Equatable {
         case .brightnessDown: return "Brightness Down"
         case .eject: return "Eject"
         case .printScreen: return "Print Screen"
+        case .home: return "Home"
         case .bluetooth: return "Bluetooth"
         case .power: return "Power"
         case .mouse: return "Mouse"
@@ -53,6 +57,34 @@ enum KeyIcon: Equatable {
         case .tapDance: return "Tap Dance"
         case .pin: return "Pin"
         case .layerMods: return "Layer Mods"
+        case .spotlight: return "Spotlight"
+        case .emoji: return "Emoji"
+        case .desktop: return "Desktop"
+        case .missionControl: return "Mission Control"
+        case .crop: return "Screenshot Area"
+        case .shot: return "Screenshot"
+        case .lineLeft: return "Line Start"
+        case .lineRight: return "Line End"
+        case .macro: return "Macro"
+        case .barLeft: return "Bar Left"
+        case .barRight: return "Bar Right"
+        case .blockNarrowLeft: return "Character Left"
+        case .blockNarrowRight: return "Character Right"
+        case .blockWideLeft: return "Word Left"
+        case .blockWideRight: return "Word Right"
+        }
+    }
+
+    /// The glyph style and direction for a code-drawn cursor arrow; nil for every other icon.
+    var cursorArrow: (style: ArrowCursorGlyph.Style, pointsLeft: Bool)? {
+        switch self {
+        case .barLeft: return (.bar, true)
+        case .barRight: return (.bar, false)
+        case .blockNarrowLeft: return (.blockNarrow, true)
+        case .blockNarrowRight: return (.blockNarrow, false)
+        case .blockWideLeft: return (.blockWide, true)
+        case .blockWideRight: return (.blockWide, false)
+        default: return nil
         }
     }
 }
@@ -129,7 +161,7 @@ enum KeycodeLegends {
         case Range.modTap: return tapKey(code, layer: nil)
         case Range.layerTap: return tapKey(code, layer: Int((code >> 8) & Bits.layerTapLayerMask))
         case Range.layerKeys: return layerKey(code)
-        case Range.macro: return Legend(face: .text("M\(code - Range.macro.lowerBound)"))
+        case Range.macro: return Legend(face: .icon(.macro), caption: "\(code - Range.macro.lowerBound)")
         case Range.kb: return customKey(code, custom: custom)
         default: return special(code)
         }
@@ -172,10 +204,42 @@ enum KeycodeLegends {
         return Legend(face: face, caption: rightHand ? "R" : KeycodeTables.mouseCaption(code))
     }
 
-    /// `LGUI(x)` style wrappers: a lone Shift shows the shifted symbol; otherwise the key's face with the modifier symbols as caption.
+    /// System chords keyed by exact keycode; right-hand variants are not listed.
+    private static let systemChords: [UInt16: Legend] = [
+        0x082C: Legend(face: .icon(.spotlight)),
+        0x092C: Legend(face: .icon(.emoji)),
+        0x0152: Legend(face: .icon(.missionControl)),
+        0x0A21: Legend(face: .icon(.crop), caption: "Crop"),
+        0x0A22: Legend(face: .icon(.shot), caption: "Shot"),
+    ]
+
+    private enum Arrow {
+        static let right: UInt16 = 0x4F
+        static let left: UInt16 = 0x50
+        static let rightHandBit: UInt16 = 0x10
+    }
+
+    /// Cursor-movement chords on Left/Right: Cmd line, Alt word jump, Shift character, Shift+Alt word select. Right-hand bit ignored.
+    private static func arrowChord(mods: UInt16, key: UInt16) -> Legend? {
+        guard key == Arrow.left || key == Arrow.right else { return nil }
+        let toLeft = key == Arrow.left
+        let rule: (KeyIcon, KeyIcon, String)
+        switch mods & ~Arrow.rightHandBit {
+        case 0x08: rule = (.lineLeft, .lineRight, "Line")
+        case 0x04: rule = (.barLeft, .barRight, "Word")
+        case 0x02: rule = (.blockNarrowLeft, .blockNarrowRight, "Char")
+        case 0x06: rule = (.blockWideLeft, .blockWideRight, "Word")
+        default: return nil
+        }
+        return Legend(face: .icon(toLeft ? rule.0 : rule.1), caption: rule.2)
+    }
+
+    /// `LGUI(x)` style wrappers: system chord table, then arrow chords, then a lone Shift shows the shifted symbol; otherwise the key's face with the modifier symbols as caption.
     private static func modified(_ code: UInt16) -> Legend {
+        if let chord = systemChords[code] { return chord }
         let key = code & Bits.byteMask
         let mods = (code >> 8) & Bits.modMask
+        if let chord = arrowChord(mods: mods, key: key) { return chord }
         if shiftOnly.contains(mods), let symbol = KeycodeTables.shifted(key) {
             return Legend(face: .text(symbol))
         }

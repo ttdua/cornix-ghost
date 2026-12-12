@@ -32,7 +32,7 @@ import Testing
 
     @Test func macroAndCustomNotShadowed() throws {
         let customs = try fixtureCustoms()
-        #expect(KeycodeLegends.legend(for: 0x7700, custom: customs).text == "M0")
+        #expect(KeycodeLegends.legend(for: 0x7700, custom: customs) == Legend(face: .icon(.macro), caption: "0"))
         let first = KeycodeLegends.legend(for: 0x7E00, custom: customs)
         #expect(first.face == .icon(.bluetooth) && first.badge == .green)
         #expect(KeycodeLegends.legend(for: 0x7E08, custom: customs) == Legend(face: .text("0x7E08"), isFallback: true))

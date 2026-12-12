@@ -39,8 +39,63 @@ import Testing
     }
 
     @Test func shiftWithOtherModifierOrNoShiftedForm() {
-        #expect(legend(0x0A21) == Legend(face: .text("4"), caption: "⇧⌘"))
-        #expect(legend(0x0250) == Legend(face: .icon(.arrowLeft), caption: "⇧"))
+        #expect(legend(0x0A23) == Legend(face: .text("6"), caption: "⇧⌘"))
+        #expect(legend(0x0251) == Legend(face: .icon(.arrowDown), caption: "⇧"))
+    }
+
+    @Test func fixtureChordsHaveIconFirstLegend() {
+        let expected: [(UInt16, KeyIcon, String?)] = [
+            (0x082C, .spotlight, nil), (0x092C, .emoji, nil), (0x0152, .missionControl, nil),
+            (0x0A21, .crop, "Crop"), (0x0A22, .shot, "Shot"),
+            (0x084F, .lineRight, "Line"), (0x0850, .lineLeft, "Line"),
+            (0x044F, .barRight, "Word"), (0x0450, .barLeft, "Word"),
+            (0x024F, .blockNarrowRight, "Char"), (0x0250, .blockNarrowLeft, "Char"),
+            (0x064F, .blockWideRight, "Word"), (0x0650, .blockWideLeft, "Word"),
+        ]
+        for (code, icon, caption) in expected {
+            #expect(legend(code) == Legend(face: .icon(icon), caption: caption), "0x\(String(code, radix: 16))")
+        }
+    }
+
+    @Test func navigationChordRuleIgnoresRightHandBit() {
+        #expect(legend(0x1450) == legend(0x0450))
+        #expect(legend(0x1250) == legend(0x0250))
+        #expect(legend(0x184F) == legend(0x084F))
+        #expect(legend(0x164F) == legend(0x064F))
+        #expect(legend(0x1450) == Legend(face: .icon(.barLeft), caption: "Word"))
+        #expect(legend(0x0150) == Legend(face: .icon(.arrowLeft), caption: "⌃"))
+        #expect(legend(0x1150) == Legend(face: .icon(.arrowLeft), caption: "R⌃"))
+    }
+
+    @Test func arrowChordMaskEdgeCases() {
+        // right-hand bit alone (no modifier) is not a rule combo: unchanged hex fallback
+        #expect(legend(0x1050).isFallback)
+        // Cmd+Alt and Shift+Cmd are not rule combos: generic arrow face plus modifier symbols
+        #expect(legend(0x0C50) == Legend(face: .icon(.arrowLeft), caption: "⌥⌘"))
+        #expect(legend(0x0A50) == Legend(face: .icon(.arrowLeft), caption: "⇧⌘"))
+        #expect(legend(0x124F) == legend(0x024F))
+        for code: UInt16 in [0x1250, 0x124F, 0x1450, 0x144F, 0x1850, 0x184F, 0x1650, 0x164F] {
+            let caption = legend(code).caption ?? ""
+            #expect(!caption.hasPrefix("R"), "0x\(String(code, radix: 16))")
+        }
+    }
+
+    @Test func rightHandSystemChordIsNotATableHit() {
+        #expect(legend(0x182C) == Legend(face: .icon(.space), caption: "R⌘"))
+    }
+
+    @Test func f11AndSystemChordTable() {
+        #expect(legend(0x0044) == Legend(face: .icon(.desktop)))
+        #expect(legend(0x0806) == Legend(face: .text("C"), caption: "⌘"))
+        #expect(legend(0x0804) == Legend(face: .text("A"), caption: "⌘"))
+        // LCTL|LSFT(A) keeps the generic path
+        #expect(legend(0x0304) == Legend(face: .text("A"), caption: "⇧⌃"))
+    }
+
+    @Test func macroKeysShowIconWithNumber() {
+        #expect(legend(0x7700) == Legend(face: .icon(.macro), caption: "0"))
+        #expect(legend(0x7705) == Legend(face: .icon(.macro), caption: "5"))
+        #expect(legend(0x777F) == Legend(face: .icon(.macro), caption: "127"))
     }
 
     @Test func layerKeysCarryTargetAndOperation() {
@@ -56,10 +111,13 @@ import Testing
     }
 
     @Test func navigationAndDeleteAreText() {
-        #expect(legend(0x004A) == Legend(face: .text("Home")))
         #expect(legend(0x004D) == Legend(face: .text("End")))
-        #expect(legend(0x004B) == Legend(face: .text("PgUp")))
-        #expect(legend(0x004E) == Legend(face: .text("PgDn")))
+    }
+
+    @Test func homeIsHouseIconAndPagingKeysAreTwoLines() {
+        #expect(legend(0x004A) == Legend(face: .icon(.home)))
+        #expect(legend(0x004B) == Legend(face: .text("Pg\nUp")))
+        #expect(legend(0x004E) == Legend(face: .text("Pg\nDn")))
         #expect(legend(0x004C) == Legend(face: .text("Del")))
     }
 
@@ -152,7 +210,7 @@ import Testing
     }
 
     @Test func macroKeycodeShowsMacroNumber() {
-        #expect(legend(0x7703) == Legend(face: .text("M3")))
+        #expect(legend(0x7703) == Legend(face: .icon(.macro), caption: "3"))
     }
 
     @Test func f13ShowsF13() {

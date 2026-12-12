@@ -42,7 +42,7 @@ import Testing
         }
     }
 
-    /// `Make` is flagged truncated by `LegendFit` at scale 0.6 (width within the 0.96 margin only at SwiftUI's narrower
+    /// `Make` is flagged truncated by `LegendFit` at scale 0.6 (width within the 0.98 margin only at SwiftUI's narrower
     /// measure; the PNG shows it whole) and fits at 1.0. Guarded so a change in either result is noticed.
     @Test func makeCaptionBorderline() {
         let key = KLEKey(row: 0, col: 0, x: 0, y: 0, w: 1, h: 1, angle: 0, originX: 0, originY: 0)

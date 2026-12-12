@@ -1,0 +1,30 @@
+## 1. Fit margin and text keys
+
+Blocked by: none
+
+- [x] 1.1 Widen `LegendFit.widthMargin` from 0.96 to 0.98 and update the fit tests
+- [x] 1.2 Make `PgUp` and `PgDn` the two-line text `Pg\nUp` and `Pg\nDn`, and check the two-line height at 6 pt
+- [x] 1.3 Add the house icon for `Home` (`KeyIcon.home`, `KeyIconSymbol`)
+
+## 2. Icons and code-drawn arrows
+
+Blocked by: none
+
+- [x] 2.1 Add the `KeyIcon` cases for the system chords, line arrows and macro with their SF Symbol names
+- [x] 2.2 Add the Bar, narrow-Block and wide-Block arrow `KeyIcon` cases and draw them in code (`Icon.swift` shape, `KeyView` branch like `.bluetooth`)
+
+## 3. Chord and macro resolution
+
+Blocked by: 1, 2
+
+- [x] 3.1 Add the exact-code table for the six system chords and `KC_F11` in `KeycodeLegends`
+- [x] 3.2 Add the arrow-chord rule (modifier set with the right-hand bit ignored) before the generic modified path
+- [x] 3.3 Map `QK_MACRO_n` to the macro icon with caption `n`
+
+## 4. Golden lists, fit checks and render
+
+Blocked by: 3
+
+- [x] 4.1 Update the golden list and legend tests for the changed keycodes
+- [x] 4.2 Update the fit, composed-fit and render truncation tests for the new legends and the 0.98 margin
+- [x] 4.3 Render the fixture layers and check the Bar and Block arrows and captions by eye, then run `swift build` and `swift test`

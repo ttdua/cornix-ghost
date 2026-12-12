@@ -123,8 +123,8 @@ import Testing
             }
         }
         #expect(checked > 0)
-        // Home, PgUp and PgDn have no short form: an ellipsis at scale 0.6 is accepted; at 1.0 nothing is cut.
-        #expect(truncated[0.6] == ["Home", "PgUp", "PgDn"])
+        // Measured with the 0.98 margin: no legend is cut at scale 0.6 (Home is an icon; Pg/Up and Pg/Dn fit per line).
+        #expect(truncated[0.6] == [])
         #expect(truncated[1.0] == [])
     }
 

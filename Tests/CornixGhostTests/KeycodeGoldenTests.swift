@@ -56,10 +56,10 @@ import Testing
         // KC_F1 ... KC_F12 (0x3A-0x45)
         0x003A: text("F1"), 0x003B: text("F2"), 0x003C: text("F3"), 0x003D: text("F4"), 0x003E: text("F5"),
         0x003F: text("F6"), 0x0040: text("F7"), 0x0041: text("F8"), 0x0042: text("F9"), 0x0043: text("F10"),
-        0x0044: text("F11"), 0x0045: text("F12"),
+        0x0044: icon(.desktop), 0x0045: text("F12"),
         // Home, PgUp, Delete, End, PgDn, Right, Left, Down, Up
-        0x004A: text("Home"), 0x004B: text("PgUp"), 0x004C: text("Del"), 0x004D: text("End"),
-        0x004E: text("PgDn"), 0x004F: icon(.arrowRight), 0x0050: icon(.arrowLeft),
+        0x004A: icon(.home), 0x004B: text("Pg\nUp"), 0x004C: text("Del"), 0x004D: text("End"),
+        0x004E: text("Pg\nDn"), 0x004F: icon(.arrowRight), 0x0050: icon(.arrowLeft),
         0x0051: icon(.arrowDown), 0x0052: icon(.arrowUp),
         // System power, audio mute/vol, media next/prev/play, brightness, mouse button 3
         0x00A5: icon(.power), 0x00A8: icon(.mute), 0x00A9: icon(.volumeUp), 0x00AA: icon(.volumeDown),
@@ -69,7 +69,7 @@ import Testing
         0x00E0: icon(.control), 0x00E1: icon(.shift), 0x00E2: icon(.option), 0x00E3: icon(.command),
         0x00E5: icon(.shift, caption: "R"), 0x00E7: icon(.command, caption: "R"),
         // LCTL(KC_UP): face is the key, modifiers are the caption
-        0x0152: icon(.arrowUp, caption: "⌃"),
+        0x0152: icon(.missionControl),
         // LSFT(1) ... LSFT(0): shifted digits
         0x021E: text("!"), 0x021F: text("@"), 0x0220: text("#"), 0x0221: text("$"), 0x0222: text("%"),
         0x0223: text("^"), 0x0224: text("&"), 0x0225: text("*"), 0x0226: text("("), 0x0227: text(")"),
@@ -78,17 +78,17 @@ import Testing
         0x0233: text(":"), 0x0234: text("\""), 0x0235: text("~"), 0x0236: text("<"), 0x0237: text(">"),
         0x0238: text("?"),
         // LSFT(RGHT/LEFT) has no shifted symbol: arrow face with shift caption; LALT, LSFT+LALT arrows
-        0x024F: icon(.arrowRight, caption: "⇧"), 0x0250: icon(.arrowLeft, caption: "⇧"),
-        0x044F: icon(.arrowRight, caption: "⌥"), 0x0450: icon(.arrowLeft, caption: "⌥"),
-        0x064F: icon(.arrowRight, caption: "⇧⌥"), 0x0650: icon(.arrowLeft, caption: "⇧⌥"),
+        0x024F: icon(.blockNarrowRight, caption: "Char"), 0x0250: icon(.blockNarrowLeft, caption: "Char"),
+        0x044F: icon(.barRight, caption: "Word"), 0x0450: icon(.barLeft, caption: "Word"),
+        0x064F: icon(.blockWideRight, caption: "Word"), 0x0650: icon(.blockWideLeft, caption: "Word"),
         // LGUI(A), LGUI(SPC), LGUI(RGHT), LGUI(LEFT), LCTL+LGUI(SPC), LSFT+LGUI(4), LSFT+LGUI(5)
-        0x0804: text("A", caption: "⌘"), 0x082C: icon(.space, caption: "⌘"),
-        0x084F: icon(.arrowRight, caption: "⌘"), 0x0850: icon(.arrowLeft, caption: "⌘"),
-        0x092C: icon(.space, caption: "⌃⌘"), 0x0A21: text("4", caption: "⇧⌘"), 0x0A22: text("5", caption: "⇧⌘"),
+        0x0804: text("A", caption: "⌘"), 0x082C: icon(.spotlight),
+        0x084F: icon(.lineRight, caption: "Line"), 0x0850: icon(.lineLeft, caption: "Line"),
+        0x092C: icon(.emoji), 0x0A21: icon(.crop, caption: "Crop"), 0x0A22: icon(.shot, caption: "Shot"),
         // MO(1) ... MO(4)
         0x5221: momentary(1), 0x5222: momentary(2), 0x5223: momentary(3), 0x5224: momentary(4),
         // QK_MACRO_0
-        0x7700: text("M0"),
+        0x7700: icon(.macro, caption: "0"),
         // Custom keycodes: BT0, BT1, BT2, CLR_BT, SWITCH, CLR_PEER
         0x7E00: bluetooth(badge: .green), 0x7E01: bluetooth(badge: .red), 0x7E02: bluetooth(badge: .blue),
         0x7E05: bluetooth(caption: "✕", isDestructive: true), 0x7E06: text("USB\nBLE"),

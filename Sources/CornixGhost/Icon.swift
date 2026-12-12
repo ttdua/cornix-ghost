@@ -227,3 +227,36 @@ struct BluetoothGlyph: Shape {
         return path
     }
 }
+
+/// A horizontal arrow with a text-cursor mark at its tip, in unit space; points left, mirrored when `pointsLeft` is false.
+/// `bar` is a caret, `blockNarrow` a character selection, `blockWide` a word selection.
+/// Fill and stroke it with the same colour: the marks are closed rects, the arrow is an open polyline.
+struct ArrowCursorGlyph: Shape {
+    enum Style { case bar, blockNarrow, blockWide }
+
+    let style: Style
+    let pointsLeft: Bool
+
+    func path(in r: CGRect) -> Path {
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: r.minX + (pointsLeft ? x : 1 - x) * r.width, y: r.minY + y * r.height)
+        }
+        let mark: (CGFloat, CGFloat) = switch style {
+        case .bar: (0.06, 0.14)
+        case .blockNarrow: (0.04, 0.20)
+        case .blockWide: (0.0, 0.30)
+        }
+        var path = Path()
+        path.move(to: p(0.98, 0.5))
+        path.addLine(to: p(0.40, 0.5))
+        path.move(to: p(0.56, 0.26))
+        path.addLine(to: p(0.40, 0.5))
+        path.addLine(to: p(0.56, 0.74))
+        path.move(to: p(mark.0, 0.12))
+        path.addLine(to: p(mark.1, 0.12))
+        path.addLine(to: p(mark.1, 0.88))
+        path.addLine(to: p(mark.0, 0.88))
+        path.closeSubpath()
+        return path
+    }
+}
