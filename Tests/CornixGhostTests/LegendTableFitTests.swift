@@ -43,12 +43,45 @@ import Testing
         }
     }
 
+    @Test func lightingLegendsDrawnWhole() {
+        for entry in LightingLegendTests.golden {
+            let hex = LightingLegendTests.hex(entry.code)
+            let legend = KeycodeLegends.legend(for: entry.code, custom: [])
+            for scale in Self.scales {
+                let unit = CGFloat((34 * scale).rounded())
+                let key = KLEKey(row: 0, col: 0, x: 0, y: 0, w: 1, h: 1, angle: 0, originX: 0, originY: 0)
+                let resolved = ResolvedKey(face: legend.face, caption: legend.caption, dimmed: false, tintLayer: nil, ownLayer: nil, isFallback: false, badge: nil)
+                let fits = KeyView.legendFits(for: resolved, key: key, unit: unit)
+
+                #expect(fits.face.count == 1, "face lines code \(hex) scale \(scale)")
+                for result in fits.face {
+                    #expect(!result.truncated, "face \(result.text) code \(hex) scale \(scale)")
+                    #expect(result.text == entry.face, "face \(result.text) code \(hex) scale \(scale)")
+                    #expect(result.text.count <= 4, "face \(result.text) code \(hex) scale \(scale)")
+                }
+                #expect(fits.caption != nil, "caption missing code \(hex) scale \(scale)")
+                guard let caption = fits.caption else { continue }
+                #expect(!caption.truncated, "caption \(caption.text) code \(hex) scale \(scale)")
+                #expect(caption.text == entry.caption, "caption \(caption.text) code \(hex) scale \(scale)")
+                #expect(caption.text.count <= 4, "caption \(caption.text) code \(hex) scale \(scale)")
+            }
+        }
+    }
+
     /// Manual aid: `CORNIX_DUMP_KEYS=1 swift test --filter dumpMagicRow` writes PNGs to /tmp/magic-legends.
     @MainActor @Test func dumpMagicRow() throws {
+        try Self.dumpRow(codes: Array(0x7000...0x7022).map(UInt16.init), folder: "/tmp/magic-legends", name: "magic")
+    }
+
+    /// Manual aid: `CORNIX_DUMP_KEYS=1 swift test --filter dumpLightingRow` writes PNGs to /tmp/lighting-legends.
+    @MainActor @Test func dumpLightingRow() throws {
+        try Self.dumpRow(codes: LightingLegendTests.golden.map(\.code), folder: "/tmp/lighting-legends", name: "lighting")
+    }
+
+    @MainActor private static func dumpRow(codes: [UInt16], folder: String, name: String) throws {
         guard ProcessInfo.processInfo.environment["CORNIX_DUMP_KEYS"] != nil else { return }
-        let folder = URL(fileURLWithPath: "/tmp/magic-legends", isDirectory: true)
+        let folder = URL(fileURLWithPath: folder, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let codes = Array(0x7000...0x7022).map(UInt16.init)
         for scale in Self.scales {
             let unit = CGFloat((34 * scale).rounded())
             let columns = 12
@@ -71,10 +104,10 @@ import Testing
             renderer.scale = 4
             guard let tiff = renderer.nsImage?.tiffRepresentation,
                   let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else {
-                Issue.record("render failed scale \(scale)")
+                Issue.record("render failed \(name) scale \(scale)")
                 continue
             }
-            try png.write(to: folder.appendingPathComponent("magic-\(scale).png"))
+            try png.write(to: folder.appendingPathComponent("\(name)-\(scale).png"))
         }
     }
 }
