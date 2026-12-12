@@ -18,7 +18,7 @@
 
 ## Commits
 
-- **Range**: `89f489f..HEAD` (the commit that adds this receipt is the last one)
+- **Range**: `01c25b8..HEAD` (after the rebase onto `main` at `01c25b8`; before it the range was `89f489f..HEAD` on the old base `2f6bc55`)
 - **Count**: `10` (9 before this receipt)
 
 ---

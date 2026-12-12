@@ -92,7 +92,7 @@ Contracts compared: `KeyIcon` (14 cases) and `KeyIconSymbol` (14 symbols, existe
 
 - [x] Working tree is clean (`git status --porcelain` printed nothing, before this receipt)
 
-**Commit range**: `89f489f..ea6a2f3` (10 commits; this receipt is added after)
+**Commit range**: `89f489f..ea6a2f3` at verification time on base `2f6bc55`; after the rebase onto `main` (`01c25b8`, which adds #48 lighting) the range is `01c25b8..HEAD` and the suite was re-run: 593 passed, exit 0, 0 warnings
 
 ---
 
