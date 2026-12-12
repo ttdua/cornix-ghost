@@ -8,6 +8,9 @@ enum LegendTable {
         let make: (UInt16) -> Legend
     }
 
+    /// `LM(layer, mods)` keycodes: layer in bits 5-8, modifiers in bits 0-4.
+    static let lmRange: ClosedRange<UInt16> = 0x5000...0x51FF
+
     static let rows: [Row] = specialRows + magicRows + lightingRows + toolRows + dynamicRows
 
     /// Dynamic families: tap dance `TD(n)`, persistent default layer `PDF(n)`, layer with modifiers `LM(layer, mods)`.
@@ -19,7 +22,7 @@ enum LegendTable {
         Row(range: 0x52E0...0x52FF) { code in
             Legend(face: .icon(.pin), targetLayer: Int(code - 0x52E0), layerOp: .df)
         },
-        Row(range: 0x5000...0x51FF) { code in
+        Row(range: lmRange) { code in
             Legend(face: .icon(.layerMods), caption: KeycodeTables.modifiers(code & 0x1F),
                    targetLayer: Int((code - 0x5000) >> 5), layerOp: .lm)
         },
