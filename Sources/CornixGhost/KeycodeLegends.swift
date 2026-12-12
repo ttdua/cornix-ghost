@@ -5,7 +5,7 @@ enum KeyIcon: Equatable {
     case shift, control, option, command, capsLock, backspace, enter, tab, escape, space
     case arrowUp, arrowDown, arrowLeft, arrowRight
     case playPause, next, previous, stop, volumeUp, volumeDown, mute, brightnessUp, brightnessDown
-    case eject, printScreen, bluetooth, power, mouse
+    case eject, printScreen, home, bluetooth, power, mouse
     case debug, make, autoShift, combo, record, stopCircle, playCircle, capsWord, repeatKey
     case layerLock, keyLock, tapDance, pin, layerMods
 
@@ -36,6 +36,7 @@ enum KeyIcon: Equatable {
         case .brightnessDown: return "Brightness Down"
         case .eject: return "Eject"
         case .printScreen: return "Print Screen"
+        case .home: return "Home"
         case .bluetooth: return "Bluetooth"
         case .power: return "Power"
         case .mouse: return "Mouse"

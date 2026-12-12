@@ -58,8 +58,8 @@ import Testing
         0x003F: text("F6"), 0x0040: text("F7"), 0x0041: text("F8"), 0x0042: text("F9"), 0x0043: text("F10"),
         0x0044: text("F11"), 0x0045: text("F12"),
         // Home, PgUp, Delete, End, PgDn, Right, Left, Down, Up
-        0x004A: text("Home"), 0x004B: text("PgUp"), 0x004C: text("Del"), 0x004D: text("End"),
-        0x004E: text("PgDn"), 0x004F: icon(.arrowRight), 0x0050: icon(.arrowLeft),
+        0x004A: icon(.home), 0x004B: text("Pg\nUp"), 0x004C: text("Del"), 0x004D: text("End"),
+        0x004E: text("Pg\nDn"), 0x004F: icon(.arrowRight), 0x0050: icon(.arrowLeft),
         0x0051: icon(.arrowDown), 0x0052: icon(.arrowUp),
         // System power, audio mute/vol, media next/prev/play, brightness, mouse button 3
         0x00A5: icon(.power), 0x00A8: icon(.mute), 0x00A9: icon(.volumeUp), 0x00AA: icon(.volumeDown),

@@ -56,10 +56,13 @@ import Testing
     }
 
     @Test func navigationAndDeleteAreText() {
-        #expect(legend(0x004A) == Legend(face: .text("Home")))
         #expect(legend(0x004D) == Legend(face: .text("End")))
-        #expect(legend(0x004B) == Legend(face: .text("PgUp")))
-        #expect(legend(0x004E) == Legend(face: .text("PgDn")))
+    }
+
+    @Test func homeIsHouseIconAndPagingKeysAreTwoLines() {
+        #expect(legend(0x004A) == Legend(face: .icon(.home)))
+        #expect(legend(0x004B) == Legend(face: .text("Pg\nUp")))
+        #expect(legend(0x004E) == Legend(face: .text("Pg\nDn")))
         #expect(legend(0x004C) == Legend(face: .text("Del")))
     }
 

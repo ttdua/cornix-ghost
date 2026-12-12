@@ -27,6 +27,7 @@ enum KeyIconSymbol {
         case .brightnessDown: return "sun.min.fill"
         case .eject: return "eject.fill"
         case .printScreen: return "camera.viewfinder"
+        case .home: return "house"
         case .bluetooth: return nil
         case .power: return "power"
         case .mouse: return "computermouse"
