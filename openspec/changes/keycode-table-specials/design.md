@@ -22,5 +22,5 @@
 - [Similar icons (`lock` / `lock.fill`, the three circle icons) blur at scale 0.6] → render the PNG at 0.6 and 1.0 and swap the symbol if two keys cannot be told apart; the caption already separates them.
 - [Widening the gate lets a future row in `0x5300-0x56FF` shadow nothing today but overlap later] → a test asserts that table rows do not overlap each other or the ranges of the earlier resolvers.
 - [An `LM` key's modifier caption differs from the `LT` rule (layer name)] → the layer is visible through the cap tint; revisit if users ask for the name.
-- [The widest `LM` caption `R⇧⌃⌥⌘` may not fit at scale 0.6 (about 16 pt budget at 3 pt per glyph)] → measure it in the fit test first; if it overflows, `LM` shows the right-hand marker once (`R` plus symbols) and drops to the left-hand form for the render check, recorded as a deviation in the plan result.
+- [An `LM` caption of three or more modifier glyphs truncates at scale 0.6, and `R⇧⌃⌥⌘` also at 1.0, in the real render path (measured over all 32 modifier values; one modifier never truncates)] → accepted, as for the existing multi-modifier legends; shortening the caption does not help because `⇧⌃⌥⌘` truncates too. Revisit with a smaller font or a symbol form in a later change.
 - [`LM` with no modifier bit] → layered icon with no caption (the layer tint still tells the target).

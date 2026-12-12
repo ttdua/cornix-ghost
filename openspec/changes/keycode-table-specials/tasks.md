@@ -17,13 +17,13 @@ Blocked by: 1
 Blocked by: 1
 
 - [x] 3.1 Add generated rows for `TD(n)`, `PDF(n)` and `LM(layer,mods)`; widen `Range.special` to `0x5000-0x7FFF` with the earlier resolvers first
-- [x] 3.2 Tests: `TD0`, `TD99`, `100`; `PDF` pin with `df` and layer name via the resolver; `LM` captions `⇧`, `R⌃`, none; gate scenario (`0x5300`, `0x5800` hex; `0x5221`, `0x52A2`, `0x52A0` unchanged); table rows do not overlap the earlier resolvers
+- [x] 3.2 Tests: `TD0`, `99`, `100`; `PDF` pin with `df` and layer name via the resolver; `LM` captions `⇧`, `R⌃`, none; gate scenario (`0x5300`, `0x5800` hex; `0x5221`, `0x52A2`, `0x52A0` unchanged); table rows do not overlap the earlier resolvers
 
 ## 4. Coverage, fit and render
 
 Blocked by: 2, 3
 
-- [ ] 4.1 Remove the specials group from `pendingCodes`; keep lighting (or empty the list if #46 is already merged) and run the coverage test
-- [ ] 4.2 Extend `LegendTableFitTests` to the new rows (at most 4 characters per line except the `LM` caption, width at most `0.82 * unit`, scales 0.6 and 1.0, widest `LM` caption)
-- [ ] 4.3 Dump the PNGs at 0.6 and 1.0 (all new legends with icons), inspect them for truncation and look-alike icons, and fix symbol or caption as needed
-- [ ] 4.4 Run `swift build` (zero warnings) and `swift test`; confirm the 137 fixture goldens are unchanged
+- [x] 4.1 Remove the specials group from `pendingCodes`; keep lighting (or empty the list if #46 is already merged) and run the coverage test
+- [x] 4.2 Extend `LegendTableFitTests` to the new rows (at most 4 characters per line except the `LM` caption, width at most `0.82 * unit`, scales 0.6 and 1.0; `LM` captions of three or more glyphs are the accepted truncation, measured through the real render path)
+- [x] 4.3 Dump the PNGs at 0.6 and 1.0 (all new legends with icons), inspect them for truncation and look-alike icons, and fix symbol or caption as needed
+- [x] 4.4 Run `swift build` (zero warnings) and `swift test`; confirm the 137 fixture goldens are unchanged

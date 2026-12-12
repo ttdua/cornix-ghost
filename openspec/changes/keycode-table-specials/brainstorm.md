@@ -26,7 +26,7 @@ The user's direction: these keys are rare and cryptic, so the face is an **icon 
 | `7C55` | dynamic macro stop | `stop.circle` | `Stop` |
 | `7C56` / `7C57` | dynamic macro play 1 / 2 | `play.circle` | `1` / `2` |
 | `7C59` `QK_LOCK` | key lock | `lock.fill` | `Key` |
-| `7C73` | Caps Word toggle | `textformat.abc` | `CapW` |
+| `7C73` | Caps Word toggle | `textformat.abc` | `Cap` |
 | `7C79` / `7C7A` | repeat key / alternate repeat | `repeat` | `Rpt` / `Alt` |
 | `7C7B` | layer lock | `lock` | `Lyr` |
 | `TD(n)` `5700-57FF` | tap dance slot n | `hand.tap` | `TD`+n |
@@ -63,7 +63,7 @@ Alternative A, with icon-plus-caption legends from the table above. New `KeyIcon
 
 - Icon plus caption for all rows except space-cadet, whose face is the bracket.
 - `KC_SFTENT` caption is `R⇧`, my call: it holds right Shift, and the spec keeps the `R` marker for right-hand modifiers.
-- `TD(n)` caption is `TD` plus the number for n up to 99 and the bare number above, so it stays within four characters. Slot names stay `TD0`-style (names are out of scope).
+- `TD(n)` caption is `TD` plus the number for n below 10 and the bare number from 10 up, so it fits at scale 0.6 (the 0.6 render truncated `TD99` and `CapW`, so the caption was shortened). Slot names stay `TD0`-style (names are out of scope).
 - `PDF(n)` shows the layer name as caption via the resolver, like `TG`; `LM` caption is the modifier symbols with the `R` marker, like mod-tap.
 - `0x52A0` (one-shot with no modifier) stays hex; one-shot mods `0x52A1-0x52BF` stay with the layer-key resolver.
 - No code in this change is destructive.
