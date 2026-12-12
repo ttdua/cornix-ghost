@@ -11,7 +11,7 @@
 - **Branch**: `composed-modifier-legends`
 - **Base branch**: `main`
 - **Final state**: `pr-updated`
-- **PR URL**: `N/A (no PR yet; pending the PR-creation prompt)`
+- **PR URL**: `https://github.com/ttdua/cornix-ghost/pull/42`
 
 ---
 
@@ -26,7 +26,7 @@ Deviation: the worktree branch and the feature branch are the same branch, so th
 
 ## PR comment
 
-- **PR comment status**: `skipped (no PR)`
+- **PR comment status**: `posted`
 
 ---
 
