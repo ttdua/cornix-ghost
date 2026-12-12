@@ -11,7 +11,7 @@
 - **Branch**: `keycode-table-lighting`
 - **Base branch**: `main`
 - **Final state**: `pr-open`
-- **PR URL**: `pending`
+- **PR URL**: https://github.com/ttdua/cornix-ghost/pull/48
 
 ---
 
@@ -26,7 +26,7 @@ Deviation from the canonical flow: the worktree branch and the feature branch ar
 
 ## PR comment
 
-- **PR comment status**: `pending`
+- **PR comment status**: `posted`
 
 ---
 
