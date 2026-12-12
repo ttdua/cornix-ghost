@@ -2,9 +2,9 @@
 
 Blocked by: none
 
-- [ ] 1.1 Widen `LegendFit.widthMargin` from 0.96 to 0.98 and update the fit tests
-- [ ] 1.2 Make `PgUp` and `PgDn` the two-line text `Pg\nUp` and `Pg\nDn`, and check the two-line height at 6 pt
-- [ ] 1.3 Add the house icon for `Home` (`KeyIcon.home`, `KeyIconSymbol`)
+- [x] 1.1 Widen `LegendFit.widthMargin` from 0.96 to 0.98 and update the fit tests
+- [x] 1.2 Make `PgUp` and `PgDn` the two-line text `Pg\nUp` and `Pg\nDn`, and check the two-line height at 6 pt
+- [x] 1.3 Add the house icon for `Home` (`KeyIcon.home`, `KeyIconSymbol`)
 
 ## 2. Icons and code-drawn arrows
 
