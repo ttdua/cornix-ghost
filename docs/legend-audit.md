@@ -43,11 +43,10 @@ follow-up change that delivered it.
 
 All layers checked at both scales (`swift test`: 610 tests pass; screenshots reviewed).
 
-1. **Dimmed Bluetooth slots lose their colour.** On layer 4, `BT0`-`BT2` fall through from layer 3 and draw
-   three identical grey Bluetooth glyphs (`KeyView.capTint` drops the badge when dimmed), so the slots cannot be
-   told apart. See `docs/legend-audit/layer4-0.6.png`. Proposed: keep a dimmed profile colour (cap tint at
-   reduced opacity, or a small coloured dot). Follow-up issue to open.
-2. No other legend is clipped, below the floor or a hex fallback on any layer.
+1. On layer 4, `BT0`-`BT2` are `KC_TRNS` and inherit layer 3, so they draw as three grey Bluetooth glyphs
+   without profile colour (`docs/legend-audit/layer4-0.6.png`). This is the specified look: a transparent key is
+   dimmed with no tint (`layout-view`), and the profile colour is the cap tint (`keycode-legends`). No change.
+2. No legend is clipped, below the floor or a hex fallback on any layer.
 
 ## Follow-up changes
 
@@ -60,4 +59,5 @@ All layers checked at both scales (`swift test`: 610 tests pass; screenshots rev
 | #35 | Legibility floor and dimmed style | done |
 | #31, #46, #47 | Data-driven keycode table covering all Entropy keycodes | done |
 | #43 | Icon-first legends for chords and navigation keys | done |
-| new | Dimmed Bluetooth slots keep their profile colour (finding 1) | to open |
+
+No follow-up is left open.
