@@ -54,11 +54,11 @@ import Testing
                         #expect(w <= limit, "face \(text) code \(String(code, radix: 16)) scale \(scale): \(w) > \(limit)")
                     }
                 case .icon(let icon):
-                    // Drawn icons (Bluetooth) have no symbol name; every other icon must resolve to a real SF Symbol.
+                    // Drawn icons (Bluetooth, cursor arrows) have no symbol name; every other icon must resolve to a real SF Symbol.
                     if let name = KeyIconSymbol.name(for: icon) {
                         #expect(NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil, "symbol \(name)")
                     } else {
-                        #expect(icon == .bluetooth)
+                        #expect(icon == .bluetooth || icon.cursorArrow != nil)
                     }
                 }
                 if let caption = legend.caption {

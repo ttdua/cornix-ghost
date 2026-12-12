@@ -1,4 +1,4 @@
-/// SF Symbol names for `KeyIcon`; all exist on macOS 14. Nil for an icon that is drawn (`.bluetooth`).
+/// SF Symbol names for `KeyIcon`; all exist on macOS 14. Nil for an icon that is drawn (`.bluetooth`, the cursor arrows).
 enum KeyIconSymbol {
     static func name(for icon: KeyIcon) -> String? {
         switch icon {
@@ -45,6 +45,16 @@ enum KeyIconSymbol {
         case .tapDance: return "hand.tap"
         case .pin: return "pin"
         case .layerMods: return "square.stack.3d.up"
+        case .spotlight: return "magnifyingglass"
+        case .emoji: return "face.smiling"
+        case .desktop: return "desktopcomputer"
+        case .missionControl: return "rectangle.3.group"
+        case .crop: return "viewfinder"
+        case .shot: return "camera.viewfinder"
+        case .lineLeft: return "arrow.left.to.line"
+        case .lineRight: return "arrow.right.to.line"
+        case .macro: return "wand.and.stars"
+        case .barLeft, .barRight, .blockNarrowLeft, .blockNarrowRight, .blockWideLeft, .blockWideRight: return nil
         }
     }
 }

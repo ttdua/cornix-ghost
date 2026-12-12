@@ -111,6 +111,8 @@ struct KeyView: View, Equatable {
         case .icon(let icon):
             if icon == .bluetooth {
                 bluetoothFace
+            } else if let arrow = icon.cursorArrow {
+                cursorArrowFace(arrow.style, pointsLeft: arrow.pointsLeft)
             } else if let symbol = KeyIconSymbol.name(for: icon) {
                 Image(systemName: symbol)
                     .font(.system(size: unit * 0.28, weight: .medium))
@@ -138,6 +140,16 @@ struct KeyView: View, Equatable {
             .stroke(.white, style: StrokeStyle(lineWidth: max(side * 0.1, 1.1), lineCap: .round, lineJoin: .round))
             .frame(width: side * 0.7, height: side)
             .padding(side * 0.12)
+    }
+
+    /// A code-drawn arrow ending in a cursor mark, white and centred; wide enough to read at scale 0.6.
+    private func cursorArrowFace(_ style: ArrowCursorGlyph.Style, pointsLeft: Bool) -> some View {
+        let height = max(unit * 0.28, 9)
+        let glyph = ArrowCursorGlyph(style: style, pointsLeft: pointsLeft)
+        return glyph.fill(.white)
+            .overlay(glyph.stroke(.white, style: StrokeStyle(lineWidth: max(height * 0.1, 1), lineCap: .round, lineJoin: .round)))
+            .frame(width: height * 1.5, height: height)
+            .padding(height * 0.1)
     }
 
     /// Cap tint: the profile colour of a Bluetooth key (on every layer), else the layer colour from `tint(for:)`.

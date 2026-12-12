@@ -8,6 +8,9 @@ enum KeyIcon: Equatable {
     case eject, printScreen, home, bluetooth, power, mouse
     case debug, make, autoShift, combo, record, stopCircle, playCircle, capsWord, repeatKey
     case layerLock, keyLock, tapDance, pin, layerMods
+    case spotlight, emoji, desktop, missionControl, crop, shot, lineLeft, lineRight, macro
+    /// Drawn by `ArrowCursorGlyph`: a left or right arrow ending in a bar, a character block or a word block.
+    case barLeft, barRight, blockNarrowLeft, blockNarrowRight, blockWideLeft, blockWideRight
 
     var label: String {
         switch self {
@@ -54,6 +57,34 @@ enum KeyIcon: Equatable {
         case .tapDance: return "Tap Dance"
         case .pin: return "Pin"
         case .layerMods: return "Layer Mods"
+        case .spotlight: return "Spotlight"
+        case .emoji: return "Emoji"
+        case .desktop: return "Desktop"
+        case .missionControl: return "Mission Control"
+        case .crop: return "Screenshot Area"
+        case .shot: return "Screenshot"
+        case .lineLeft: return "Line Start"
+        case .lineRight: return "Line End"
+        case .macro: return "Macro"
+        case .barLeft: return "Bar Left"
+        case .barRight: return "Bar Right"
+        case .blockNarrowLeft: return "Character Left"
+        case .blockNarrowRight: return "Character Right"
+        case .blockWideLeft: return "Word Left"
+        case .blockWideRight: return "Word Right"
+        }
+    }
+
+    /// The glyph style and direction for a code-drawn cursor arrow; nil for every other icon.
+    var cursorArrow: (style: ArrowCursorGlyph.Style, pointsLeft: Bool)? {
+        switch self {
+        case .barLeft: return (.bar, true)
+        case .barRight: return (.bar, false)
+        case .blockNarrowLeft: return (.blockNarrow, true)
+        case .blockNarrowRight: return (.blockNarrow, false)
+        case .blockWideLeft: return (.blockWide, true)
+        case .blockWideRight: return (.blockWide, false)
+        default: return nil
         }
     }
 }
