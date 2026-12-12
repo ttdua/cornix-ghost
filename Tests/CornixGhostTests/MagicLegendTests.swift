@@ -4,20 +4,20 @@ import Testing
 /// Golden legends for QMK magic keycodes `0x7000-0x7022`, in QMK order, taken from the spec.
 @Suite struct MagicLegendTests {
     static let golden: [(code: UInt16, face: String, caption: String)] = [
-        (0x7000, "⌃⇪", "Swap"), (0x7001, "⌃⇪", "Undo"), (0x7002, "⌃⇪", "Tog"),
-        (0x7003, "CapC", "Off"), (0x7004, "CapC", "On"),
-        (0x7005, "L⌥⌘", "Swap"), (0x7006, "L⌥⌘", "Undo"),
-        (0x7007, "R⌥⌘", "Swap"), (0x7008, "R⌥⌘", "Undo"),
+        (0x7000, "⌃⇪", "⇄"), (0x7001, "⌃⇪", "Undo"), (0x7002, "⌃⇪", "Tog"),
+        (0x7003, "Cap", "Off"), (0x7004, "Cap", "On"),
+        (0x7005, "L⌥⌘", "⇄"), (0x7006, "L⌥⌘", "Undo"),
+        (0x7007, "⌥⌘", "R⇄"), (0x7008, "⌥⌘", "R↶"),
         (0x7009, "⌘", "On"), (0x700A, "⌘", "Off"), (0x700B, "⌘", "Tog"),
-        (0x700C, "`⎋", "Swap"), (0x700D, "`⎋", "Undo"),
-        (0x700E, "\\⌫", "Swap"), (0x700F, "\\⌫", "Undo"), (0x7010, "\\⌫", "Tog"),
-        (0x7011, "NKRO", "On"), (0x7012, "NKRO", "Off"), (0x7013, "NKRO", "Tog"),
-        (0x7014, "⌥⌘", "Swap"), (0x7015, "⌥⌘", "Undo"), (0x7016, "⌥⌘", "Tog"),
-        (0x7017, "L⌃⌘", "Swap"), (0x7018, "L⌃⌘", "Undo"),
-        (0x7019, "R⌃⌘", "Swap"), (0x701A, "R⌃⌘", "Undo"),
-        (0x701B, "⌃⌘", "Swap"), (0x701C, "⌃⌘", "Undo"), (0x701D, "⌃⌘", "Tog"),
+        (0x700C, "`⎋", "⇄"), (0x700D, "`⎋", "Undo"),
+        (0x700E, "\\⌫", "⇄"), (0x700F, "\\⌫", "Undo"), (0x7010, "\\⌫", "Tog"),
+        (0x7011, "NKR", "On"), (0x7012, "NKR", "Off"), (0x7013, "NKR", "Tog"),
+        (0x7014, "⌥⌘", "⇄"), (0x7015, "⌥⌘", "Undo"), (0x7016, "⌥⌘", "Tog"),
+        (0x7017, "L⌃⌘", "⇄"), (0x7018, "L⌃⌘", "Undo"),
+        (0x7019, "R⌃⌘", "⇄"), (0x701A, "R⌃⌘", "Undo"),
+        (0x701B, "⌃⌘", "⇄"), (0x701C, "⌃⌘", "Undo"), (0x701D, "⌃⌘", "Tog"),
         (0x701E, "Hand", "L"), (0x701F, "Hand", "R"),
-        (0x7020, "⎋⇪", "Swap"), (0x7021, "⎋⇪", "Undo"), (0x7022, "⎋⇪", "Tog"),
+        (0x7020, "⎋⇪", "⇄"), (0x7021, "⎋⇪", "Undo"), (0x7022, "⎋⇪", "Tog"),
     ]
 
     @Test func allThirtyFive() {
