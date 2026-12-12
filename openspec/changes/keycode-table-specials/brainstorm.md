@@ -29,7 +29,7 @@ The user's direction: these keys are rare and cryptic, so the face is an **icon 
 | `7C73` | Caps Word toggle | `textformat.abc` | `Cap` |
 | `7C79` / `7C7A` | repeat key / alternate repeat | `repeat` | `Rpt` / `Alt` |
 | `7C7B` | layer lock | `lock` | `Lyr` |
-| `TD(n)` `5700-57FF` | tap dance slot n | `hand.tap` | `TD`+n |
+| `TD(n)` `5700-57FF` | tap dance slot n | `hand.tap` | `TD`+n below 10, bare n from 10 |
 | `PDF(n)` `52E0-52FF` | persistent default layer | `pin` | layer name; layer op `df`, target n |
 | `LM(l,m)` `5000-51FF` | layer + modifiers | `square.stack.3d.up` | modifier symbols; layer op `lm`, target l |
 

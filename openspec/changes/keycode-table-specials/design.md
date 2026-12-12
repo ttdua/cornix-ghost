@@ -24,3 +24,4 @@
 - [An `LM` key's modifier caption differs from the `LT` rule (layer name)] → the layer is visible through the cap tint; revisit if users ask for the name.
 - [An `LM` caption of three or more modifier glyphs truncates at scale 0.6, and `R⇧⌃⌥⌘` also at 1.0, in the real render path (measured over all 32 modifier values; one modifier never truncates)] → accepted, as for the existing multi-modifier legends; shortening the caption does not help because `⇧⌃⌥⌘` truncates too. Revisit with a smaller font or a symbol form in a later change.
 - [`LM` with no modifier bit] → layered icon with no caption (the layer tint still tells the target).
+- [`Make` (`0x7C14`) is flagged truncated by the `LegendFit` measurement at scale 0.6 and whole at 1.0, while the rendered 0.6 image shows it whole] → accepted as borderline and pinned by a narrow guard test; the caption stays `Make` because the user asked for readable names. Shorten it if a real keyboard render truncates it.
