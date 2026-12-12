@@ -8,7 +8,38 @@ enum LegendTable {
         let make: (UInt16) -> Legend
     }
 
-    static let rows: [Row] = specialRows + magicRows + lightingRows
+    static let rows: [Row] = specialRows + magicRows + lightingRows + toolRows
+
+    /// QMK special keycodes `0x7C02-0x7C7B` (debug, make, space cadet, combo, macro record, lock and repeat keys).
+    private static let toolRows: [Row] = [
+        single(0x7C02, Legend(face: .icon(.debug), caption: "Dbg")),
+        single(0x7C14, Legend(face: .icon(.make), caption: "Make")),
+        single(0x7C15, Legend(face: .icon(.autoShift), caption: "Auto")),
+        single(0x7C16, Legend(face: .icon(.escape), caption: "`")),
+        single(0x7C18, Legend(face: .text("("), caption: "⌃")),
+        single(0x7C19, Legend(face: .text(")"), caption: "R⌃")),
+        single(0x7C1A, Legend(face: .text("("), caption: "⇧")),
+        single(0x7C1B, Legend(face: .text(")"), caption: "R⇧")),
+        single(0x7C1C, Legend(face: .text("("), caption: "⌥")),
+        single(0x7C1D, Legend(face: .text(")"), caption: "R⌥")),
+        single(0x7C1E, Legend(face: .icon(.enter), caption: "R⇧")),
+        single(0x7C52, Legend(face: .icon(.combo), caption: "Cmb")),
+        single(0x7C53, Legend(face: .icon(.record), caption: "1")),
+        single(0x7C54, Legend(face: .icon(.record), caption: "2")),
+        single(0x7C55, Legend(face: .icon(.stopCircle), caption: "Stop")),
+        single(0x7C56, Legend(face: .icon(.playCircle), caption: "1")),
+        single(0x7C57, Legend(face: .icon(.playCircle), caption: "2")),
+        single(0x7C59, Legend(face: .icon(.keyLock), caption: "Key")),
+        single(0x7C73, Legend(face: .icon(.capsWord), caption: "CapW")),
+        single(0x7C79, Legend(face: .icon(.repeatKey), caption: "Rpt")),
+        single(0x7C7A, Legend(face: .icon(.repeatKey), caption: "Alt")),
+        single(0x7C7B, Legend(face: .icon(.layerLock), caption: "Lyr")),
+    ]
+
+    /// A row claiming one code.
+    private static func single(_ code: UInt16, _ legend: Legend) -> Row {
+        Row(range: code...code) { _ in legend }
+    }
 
     private static let specialRows: [Row] = [
         Row(range: 0x7C00...0x7C00) { _ in Legend(face: .text("Boot"), isDestructive: true) },

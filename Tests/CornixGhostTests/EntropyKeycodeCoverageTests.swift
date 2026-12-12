@@ -5,9 +5,6 @@ import Testing
 @Suite struct EntropyKeycodeCoverageTests {
     /// Codes that still fall back to hex; each group is claimed by a later change and must leave this set when it lands.
     static let pendingCodes: Set<UInt16> = [
-        // Remaining specials 0x7C02-0x7C7B (specials change)
-        0x7C02, 0x7C14, 0x7C15, 0x7C16, 0x7C18, 0x7C19, 0x7C1A, 0x7C1B, 0x7C1C, 0x7C1D, 0x7C1E,
-        0x7C52, 0x7C53, 0x7C54, 0x7C55, 0x7C56, 0x7C57, 0x7C59, 0x7C73, 0x7C79, 0x7C7A, 0x7C7B,
     ]
 
     private static func layout() throws -> VialLayout {
