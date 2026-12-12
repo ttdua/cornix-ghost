@@ -99,3 +99,9 @@ Contract deviations in `apply.md`: none recorded. Decisions in `design.md` match
 - The five chord legends (`⇧⌘4`, `⇧⌘5`, `⇧⌥←`, `⇧⌥→`, `⌃⌘␣`) truncate at scale 0.6. `composed-modifier-legends` removes this once merged; `fixtureLegibility` pins the current set and will need to change then (expect an empty set).
 
 **Next step**: run `/opsx-continue` in this worktree to create the finalize artifact, then `/opsx-archive`.
+
+---
+
+## Addendum after merging origin/main
+
+`origin/main` (#41, #42) was merged at `4dff8d6`; `ebff480` updates `fixtureLegibility`. Fresh run in the worktree: `swift build` 0 warnings, `swift test` 552 passed, exit 0. The five chord legends no longer truncate (#42); `Home`, `PgUp` and `PgDn` truncate at scale 0.6 and are pinned by the test. Outcome unchanged: PASS_WITH_WARNINGS. Follow-up: issue #43.

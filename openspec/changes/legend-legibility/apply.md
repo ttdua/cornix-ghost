@@ -18,7 +18,7 @@
 
 ## Commits
 
-- **Range**: `adce15c..e08ed3b`
+- **Range**: `adce15c..ebff480`
 - **Count**: `5` implementation commits (plus the docs tick commit)
 
 ---
@@ -33,6 +33,8 @@
 ## Contract deviations
 
 - none
+
+Post-verify: `origin/main` (#41, #42) was merged at `4dff8d6`. #42 removes the five chord truncations; #41 makes `Home`, `PgUp` and `PgDn` text that truncates at scale 0.6. `fixtureLegibility` now pins `Home`, `PgUp`, `PgDn` (`ebff480`).
 
 Rulings: `LegendFit` shrink uses bisection instead of one proportional step (width is not linear in point size); chord legends (`⇧⌘4`, `⇧⌘5`, `⇧⌥←`, `⇧⌥→`, `⌃⌘␣`) truncate with an ellipsis at scale 0.6, with no short forms, as the spec allows; `lineLimit(for:)` removed as dead code.
 
