@@ -10,8 +10,8 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 Add the 35 magic rows `0x7000-0x7022` with family helpers, as listed in the spec
-- [ ] 2.2 Golden list of all 35 (face, caption) and tests for non-fallback and non-destructive
+- [x] 2.1 Add the 35 magic rows `0x7000-0x7022` with family helpers, as listed in the spec
+- [x] 2.2 Golden list of all 35 (face, caption) and tests for non-fallback and non-destructive
 
 ## 3. Entropy coverage and fit
 

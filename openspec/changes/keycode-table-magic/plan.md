@@ -46,7 +46,7 @@ Files: create `Sources/CornixGhost/LegendTable.swift`, `Tests/CornixGhostTests/L
 Files: modify `Sources/CornixGhost/LegendTable.swift`; create `Tests/CornixGhostTests/MagicLegendTests.swift`.
 
 - [ ] **Step 1:** Write `MagicLegendTests` with a golden array of 35 `(code, face, caption)` entries copied from the spec (QMK order: `0x7005` swap L, `0x7006` unswap L, `0x7007` swap R, `0x7008` unswap R; `0x7003` off, `0x7004` on; `0x7009` on, `0x700A` off), asserting each is non-fallback and non-destructive and that `0x7023` is a fallback. Run; expect failures.
-- [ ] **Step 2:** Add helper `family(base:face:captions:)` producing one row per caption at consecutive codes, and add the 13 families of the spec.
+- [ ] **Step 2:** Add helper `family(base:face:captions:)` producing one row per caption at consecutive codes, and add the 14 families of the spec.
 - [ ] **Step 3:** Run `swift test --filter MagicLegendTests`; expect pass.
 - [ ] **Step 4:** Commit `feat(keycode-legends): legends for QMK magic keycodes (#31)`.
 

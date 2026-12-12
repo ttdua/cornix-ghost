@@ -22,6 +22,8 @@ import Testing
 
     @Test func allThirtyFive() {
         #expect(Self.golden.count == 35)
+        let magic = LegendTable.rows.reduce(0) { $0 + ($1.range.overlaps(0x7000...0x7022) ? $1.range.count : 0) }
+        #expect(magic == 35)
     }
 
     @Test func golden() {
