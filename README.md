@@ -4,6 +4,10 @@ A see-through, click-through, always-on-top overlay for macOS that will show the
 [Cornix LP](https://github.com/ttdua/cornix-ghost/blob/main/docs/design.md) keyboard (Vial firmware):
 the active layer and the keys you hold, so no configurator window has to stay open next to your work.
 
+<p align="center">
+  <img src="docs/media/demo.gif" alt="Cornix Ghost lighting up keys while typing, then following the Fn, symbol and navigation layers" width="720" />
+</p>
+
 **Status: cached layout view, live keys after one unlock hold.** The ghost draws the Cornix layout and key
 legends from a Vial layout cached per keyboard, refreshed from the keyboard over USB or Bluetooth. Live key
 highlighting needs the keyboard unlocked: the app starts the unlock itself when the keyboard connects, and you hold
