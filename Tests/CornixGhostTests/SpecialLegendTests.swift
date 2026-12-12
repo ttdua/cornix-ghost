@@ -22,7 +22,7 @@ import Testing
         (0x7C56, .icon(.playCircle), "1"),
         (0x7C57, .icon(.playCircle), "2"),
         (0x7C59, .icon(.keyLock), "Key"),
-        (0x7C73, .icon(.capsWord), "CapW"),
+        (0x7C73, .icon(.capsWord), "Cap"),
         (0x7C79, .icon(.repeatKey), "Rpt"),
         (0x7C7A, .icon(.repeatKey), "Alt"),
         (0x7C7B, .icon(.layerLock), "Lyr"),

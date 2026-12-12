@@ -1,7 +1,7 @@
 /// What one key shows on a layer, after transparent keys fall through.
 struct ResolvedKey: Equatable {
     var face: Legend.Face
-    /// Small text under the face: the target layer's name on a layer key other than `MO`, else the legend's caption.
+    /// Small text under the face: the target layer's name on a layer key other than `MO`, else the legend's caption (`LM` keeps its modifier caption).
     var caption: String?
     /// The legend comes from a lower layer through `KC_TRNS`.
     var dimmed: Bool

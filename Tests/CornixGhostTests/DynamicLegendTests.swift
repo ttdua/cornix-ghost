@@ -6,7 +6,9 @@ import Testing
 
     @Test func tapDanceSlots() {
         #expect(KeycodeLegends.legend(for: 0x5700, custom: []) == Legend(face: .icon(.tapDance), caption: "TD0"))
-        #expect(KeycodeLegends.legend(for: 0x5763, custom: []) == Legend(face: .icon(.tapDance), caption: "TD99"))
+        #expect(KeycodeLegends.legend(for: 0x5709, custom: []) == Legend(face: .icon(.tapDance), caption: "TD9"))
+        #expect(KeycodeLegends.legend(for: 0x570A, custom: []) == Legend(face: .icon(.tapDance), caption: "10"))
+        #expect(KeycodeLegends.legend(for: 0x5763, custom: []) == Legend(face: .icon(.tapDance), caption: "99"))
         #expect(KeycodeLegends.legend(for: 0x5764, custom: []) == Legend(face: .icon(.tapDance), caption: "100"))
         #expect(KeycodeLegends.legend(for: 0x57FF, custom: []) == Legend(face: .icon(.tapDance), caption: "255"))
     }
@@ -45,6 +47,25 @@ import Testing
             for range in earlier {
                 #expect(!row.range.overlaps(range), "\(row.range) overlaps \(range)")
             }
+        }
+    }
+
+    @Test func rangeBoundaries() {
+        // LM layer 15, all five modifiers.
+        #expect(LegendTable.legend(for: 0x51FF) == Legend(face: .icon(.layerMods), caption: "R⇧⌃⌥⌘", targetLayer: 15, layerOp: .lm))
+        // PDF layer 31 is the last row; 0x5300 is past it.
+        #expect(LegendTable.legend(for: 0x52FF) == Legend(face: .icon(.pin), targetLayer: 31, layerOp: .df))
+        #expect(KeycodeLegends.legend(for: 0x5300, custom: []).isFallback)
+        // Layer keys keep their own resolver at both ends: 0x5200 is TO(0), 0x52DF is TT(31).
+        #expect(LegendTable.legend(for: 0x5200) == nil && LegendTable.legend(for: 0x52DF) == nil)
+        #expect(KeycodeLegends.legend(for: 0x5200, custom: []) == Legend(face: .text("To"), targetLayer: 0, layerOp: .to))
+        #expect(KeycodeLegends.legend(for: 0x52DF, custom: []) == Legend(face: .text("Tap"), targetLayer: 31, layerOp: .tt))
+    }
+
+    @Test func everyCodeHasAtMostOneRow() {
+        for code in UInt16(0x5000)...UInt16(0x7FFF) {
+            let hits = LegendTable.rows.filter { $0.range.contains(code) }.count
+            #expect(hits <= 1, "code \(code) matched by \(hits) rows")
         }
     }
 }

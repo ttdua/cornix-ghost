@@ -14,7 +14,7 @@ enum LegendTable {
     private static let dynamicRows: [Row] = [
         Row(range: 0x5700...0x57FF) { code in
             let n = Int(code - 0x5700)
-            return Legend(face: .icon(.tapDance), caption: n > 99 ? "\(n)" : "TD\(n)")
+            return Legend(face: .icon(.tapDance), caption: n < 10 ? "TD\(n)" : "\(n)")
         },
         Row(range: 0x52E0...0x52FF) { code in
             Legend(face: .icon(.pin), targetLayer: Int(code - 0x52E0), layerOp: .df)
@@ -45,7 +45,7 @@ enum LegendTable {
         single(0x7C56, Legend(face: .icon(.playCircle), caption: "1")),
         single(0x7C57, Legend(face: .icon(.playCircle), caption: "2")),
         single(0x7C59, Legend(face: .icon(.keyLock), caption: "Key")),
-        single(0x7C73, Legend(face: .icon(.capsWord), caption: "CapW")),
+        single(0x7C73, Legend(face: .icon(.capsWord), caption: "Cap")),
         single(0x7C79, Legend(face: .icon(.repeatKey), caption: "Rpt")),
         single(0x7C7A, Legend(face: .icon(.repeatKey), caption: "Alt")),
         single(0x7C7B, Legend(face: .icon(.layerLock), caption: "Lyr")),

@@ -7,6 +7,8 @@ import Testing
 /// `NSFont` approximates SwiftUI's rounded font and covers width only; the PNG dump is the visual confirmation.
 @Suite struct LegendTableFitTests {
     private static let scales: [Double] = [0.6, 1.0]
+    /// `LM` keys: captions carry up to five modifier glyphs, so only their width is bounded.
+    private static let layerModsRange: ClosedRange<UInt16> = 0x5000...0x51FF
 
     private static func width(_ text: String, size: CGFloat) -> CGFloat {
         let base = NSFont.systemFont(ofSize: size, weight: .medium)
@@ -14,8 +16,31 @@ import Testing
         return NSAttributedString(string: text, attributes: [.font: font]).size().width
     }
 
+    /// Codes this change added: the `0x5000-0x57FF` families and the specials from `0x7C02`.
+    private static let newCodes: ClosedRange<UInt16> = 0x5000...0x57FF
+    private static func isNew(_ code: UInt16) -> Bool { newCodes.contains(code) || (0x7C14...0x7C7B).contains(code) }
+
     private static var tableCodes: [UInt16] {
         LegendTable.rows.flatMap { Array($0.range) }
+    }
+
+    /// The real fit path (`LegendFit`, 6 pt floor): no new face line or caption is truncated. `LM` captions are excluded:
+    /// `Make` (0x7C14) is borderline in the 6 pt measure but renders whole in the PNG.
+    /// Two or more modifier glyphs truncate at scale 0.6, as the existing multi-modifier legends do.
+    @Test func tableLegendsAreNotTruncated() {
+        let key = KLEKey(row: 0, col: 0, x: 0, y: 0, w: 1, h: 1, angle: 0, originX: 0, originY: 0)
+        for code in Self.tableCodes where Self.isNew(code) && !Self.layerModsRange.contains(code) && code != 0x7C14 {
+            guard let legend = LegendTable.legend(for: code) else { continue }
+            for scale in Self.scales {
+                let unit = CGFloat((34 * scale).rounded())
+                let resolved = ResolvedKey(face: legend.face, caption: legend.caption, dimmed: false, tintLayer: nil, ownLayer: nil, isFallback: false, badge: nil)
+                let fits = KeyView.legendFits(for: resolved, key: key, unit: unit)
+                for line in fits.face { #expect(!line.truncated, "face \(line.text) code \(String(code, radix: 16)) scale \(scale)") }
+                if let caption = fits.caption {
+                    #expect(!caption.truncated, "caption \(caption.text) code \(String(code, radix: 16)) scale \(scale)")
+                }
+            }
+        }
     }
 
     @Test func tableLegendsFitTheCap() {
@@ -35,14 +60,26 @@ import Testing
                     }
                 }
                 if let caption = legend.caption {
-                    // LM captions carry up to five modifier glyphs; only their width is bounded.
-                    if !(0x5000...0x51FF).contains(code) {
+                    if !Self.layerModsRange.contains(code) {
                         #expect(caption.count <= 4, "caption \(caption) code \(hex)")
                     }
                     let w = Self.width(caption, size: unit * 0.15)
                     #expect(w <= limit, "caption \(caption) code \(hex) scale \(scale): \(w) > \(limit)")
                 }
             }
+        }
+    }
+
+    /// The widest `LM` caption (layer 1, all five modifiers, right-hand) fits at both scales.
+    @Test func widestLayerModsCaptionFits() throws {
+        let code: UInt16 = 0x5000 + (1 << 5) + 0x1F
+        #expect(Self.layerModsRange.contains(code))
+        let caption = try #require(LegendTable.legend(for: code)?.caption)
+        #expect(caption == "R⇧⌃⌥⌘")
+        for scale in Self.scales {
+            let unit = CGFloat((34 * scale).rounded())
+            let w = Self.width(caption, size: unit * 0.15)
+            #expect(w <= unit * 0.82, "caption \(caption) scale \(scale): \(w) > \(unit * 0.82)")
         }
     }
 
@@ -79,6 +116,14 @@ import Testing
     /// Manual aid: `CORNIX_DUMP_KEYS=1 swift test --filter dumpLightingRow` writes PNGs to /tmp/lighting-legends.
     @MainActor @Test func dumpLightingRow() throws {
         try Self.dumpRow(codes: LightingLegendTests.golden.map(\.code), folder: "/tmp/lighting-legends", name: "lighting")
+    }
+
+    /// Manual aid: `CORNIX_DUMP_KEYS=1 swift test --filter dumpSpecialRow` writes PNGs to /tmp/special-legends.
+    @MainActor @Test func dumpSpecialRow() throws {
+        let specials: [UInt16] = [0x7C02, 0x7C14, 0x7C15, 0x7C16, 0x7C18, 0x7C19, 0x7C1A, 0x7C1B, 0x7C1C, 0x7C1D, 0x7C1E,
+                                  0x7C52, 0x7C53, 0x7C54, 0x7C55, 0x7C56, 0x7C57, 0x7C59, 0x7C73, 0x7C79, 0x7C7A, 0x7C7B]
+        let dynamic: [UInt16] = [0x5700, 0x5763, 0x5764, 0x52E2, 0x5042, 0x5031, 0x5000 + (1 << 5) + 0x1F]
+        try Self.dumpRow(codes: specials + dynamic, folder: "/tmp/special-legends", name: "special")
     }
 
     @MainActor private static func dumpRow(codes: [UInt16], folder: String, name: String) throws {
