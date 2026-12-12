@@ -6,6 +6,8 @@ enum KeyIcon: Equatable {
     case arrowUp, arrowDown, arrowLeft, arrowRight
     case playPause, next, previous, stop, volumeUp, volumeDown, mute, brightnessUp, brightnessDown
     case eject, printScreen, bluetooth, power, mouse
+    case debug, make, autoShift, combo, record, stopCircle, playCircle, capsWord, repeatKey
+    case layerLock, keyLock, tapDance, pin, layerMods
 
     var label: String {
         switch self {
@@ -37,6 +39,20 @@ enum KeyIcon: Equatable {
         case .bluetooth: return "Bluetooth"
         case .power: return "Power"
         case .mouse: return "Mouse"
+        case .debug: return "Debug"
+        case .make: return "Make"
+        case .autoShift: return "Auto-shift"
+        case .combo: return "Combos"
+        case .record: return "Record"
+        case .stopCircle: return "Stop"
+        case .playCircle: return "Play"
+        case .capsWord: return "Caps Word"
+        case .repeatKey: return "Repeat"
+        case .layerLock: return "Layer Lock"
+        case .keyLock: return "Key Lock"
+        case .tapDance: return "Tap Dance"
+        case .pin: return "Pin"
+        case .layerMods: return "Layer Mods"
         }
     }
 }
@@ -45,7 +61,7 @@ enum KeyIcon: Equatable {
 enum ProfileDot: Equatable { case green, red, blue }
 
 /// Layer operation of a layer key (`MO`, `TG`, `TO`, `DF`, `OSL`, `TT`) or layer-tap (`lt`).
-enum LayerOp: Equatable { case mo, tg, to, df, osl, tt, lt }
+enum LayerOp: Equatable { case mo, tg, to, df, osl, tt, lt, lm }
 
 /// What a key shows: a face, an optional caption, the layer it switches to and how, and two flags.
 struct Legend: Equatable {
@@ -82,7 +98,7 @@ enum KeycodeLegends {
         static let layerKeys: ClosedRange<UInt16> = 0x5200...0x52DF
         static let macro: ClosedRange<UInt16> = 0x7700...0x777F
         static let kb: ClosedRange<UInt16> = 0x7E00...0x7E3F
-        static let special: ClosedRange<UInt16> = 0x7000...0x7FFF
+        static let special: ClosedRange<UInt16> = 0x5000...0x7FFF
     }
 
     /// Bit layout inside a 16-bit keycode.

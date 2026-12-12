@@ -1,7 +1,7 @@
 /// What one key shows on a layer, after transparent keys fall through.
 struct ResolvedKey: Equatable {
     var face: Legend.Face
-    /// Small text under the face: the target layer's name on a layer key other than `MO`, else the legend's caption.
+    /// Small text under the face: the target layer's name on a layer key other than `MO`, else the legend's caption (`LM` keeps its modifier caption).
     var caption: String?
     /// The legend comes from a lower layer through `KC_TRNS`.
     var dimmed: Bool
@@ -35,7 +35,7 @@ enum LayerResolver {
             guard rows.indices.contains(row), rows[row].indices.contains(col) else { return empty }
             let legend = KeycodeLegends.legend(for: rows[row][col], custom: layout.customKeycodes)
             if legend.isTransparent { continue }
-            let namesLayer = legend.layerOp != nil && legend.layerOp != .mo
+            let namesLayer = legend.layerOp != nil && legend.layerOp != .mo && legend.layerOp != .lm
             let caption = namesLayer ? legend.targetLayer.map(layerName) : legend.caption
             return ResolvedKey(face: legend.face, caption: caption, dimmed: index != layer,
                                tintLayer: legend.targetLayer,

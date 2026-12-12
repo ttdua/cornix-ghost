@@ -1,6 +1,6 @@
 import Foundation
 
-/// Data-driven legends for QMK special keycodes in `0x7000-0x7FFF` that `KeycodeLegends` does not resolve itself.
+/// Data-driven legends for keycodes in `KeycodeLegends.Range.special` (`0x5000-0x7FFF`) that no earlier resolver claims.
 enum LegendTable {
     /// A keycode range and the legend builder for its codes; the builder receives the code.
     struct Row {
@@ -8,7 +8,56 @@ enum LegendTable {
         let make: (UInt16) -> Legend
     }
 
-    static let rows: [Row] = specialRows + magicRows + lightingRows
+    /// `LM(layer, mods)` keycodes: layer in bits 5-8, modifiers in bits 0-4.
+    static let lmRange: ClosedRange<UInt16> = 0x5000...0x51FF
+
+    static let rows: [Row] = specialRows + magicRows + lightingRows + toolRows + dynamicRows
+
+    /// Dynamic families: tap dance `TD(n)`, persistent default layer `PDF(n)`, layer with modifiers `LM(layer, mods)`.
+    private static let dynamicRows: [Row] = [
+        Row(range: 0x5700...0x57FF) { code in
+            let n = Int(code - 0x5700)
+            return Legend(face: .icon(.tapDance), caption: n < 10 ? "TD\(n)" : "\(n)")
+        },
+        Row(range: 0x52E0...0x52FF) { code in
+            Legend(face: .icon(.pin), targetLayer: Int(code - 0x52E0), layerOp: .df)
+        },
+        Row(range: lmRange) { code in
+            Legend(face: .icon(.layerMods), caption: KeycodeTables.modifiers(code & 0x1F),
+                   targetLayer: Int((code - 0x5000) >> 5), layerOp: .lm)
+        },
+    ]
+
+    /// QMK special keycodes `0x7C02-0x7C7B` (debug, make, space cadet, combo, macro record, lock and repeat keys).
+    private static let toolRows: [Row] = [
+        single(0x7C02, Legend(face: .icon(.debug), caption: "Dbg")),
+        single(0x7C14, Legend(face: .icon(.make), caption: "Make")),
+        single(0x7C15, Legend(face: .icon(.autoShift), caption: "Auto")),
+        single(0x7C16, Legend(face: .icon(.escape), caption: "`")),
+        single(0x7C18, Legend(face: .text("("), caption: "⌃")),
+        single(0x7C19, Legend(face: .text(")"), caption: "R⌃")),
+        single(0x7C1A, Legend(face: .text("("), caption: "⇧")),
+        single(0x7C1B, Legend(face: .text(")"), caption: "R⇧")),
+        single(0x7C1C, Legend(face: .text("("), caption: "⌥")),
+        single(0x7C1D, Legend(face: .text(")"), caption: "R⌥")),
+        single(0x7C1E, Legend(face: .icon(.enter), caption: "R⇧")),
+        single(0x7C52, Legend(face: .icon(.combo), caption: "Cmb")),
+        single(0x7C53, Legend(face: .icon(.record), caption: "1")),
+        single(0x7C54, Legend(face: .icon(.record), caption: "2")),
+        single(0x7C55, Legend(face: .icon(.stopCircle), caption: "Stop")),
+        single(0x7C56, Legend(face: .icon(.playCircle), caption: "1")),
+        single(0x7C57, Legend(face: .icon(.playCircle), caption: "2")),
+        single(0x7C59, Legend(face: .icon(.keyLock), caption: "Key")),
+        single(0x7C73, Legend(face: .icon(.capsWord), caption: "Cap")),
+        single(0x7C79, Legend(face: .icon(.repeatKey), caption: "Rpt")),
+        single(0x7C7A, Legend(face: .icon(.repeatKey), caption: "Alt")),
+        single(0x7C7B, Legend(face: .icon(.layerLock), caption: "Lyr")),
+    ]
+
+    /// A row claiming one code.
+    private static func single(_ code: UInt16, _ legend: Legend) -> Row {
+        Row(range: code...code) { _ in legend }
+    }
 
     private static let specialRows: [Row] = [
         Row(range: 0x7C00...0x7C00) { _ in Legend(face: .text("Boot"), isDestructive: true) },

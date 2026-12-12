@@ -209,7 +209,7 @@ import Testing
     @Test func unknownKeycodeIsFlaggedHex() {
         #expect(legend(0xFFFF) == Legend(face: .text("0xFFFF"), isFallback: true))
         #expect(legend(0x7F00) == Legend(face: .text("0x7F00"), isFallback: true))
-        #expect(legend(0x5000) == Legend(face: .text("0x5000"), isFallback: true))
+        #expect(legend(0x5300) == Legend(face: .text("0x5300"), isFallback: true))
         #expect(legend(0x52A0) == Legend(face: .text("0x52A0"), isFallback: true))
         #expect(legend(0x52B0) == Legend(face: .text("0x52B0"), isFallback: true))
     }
