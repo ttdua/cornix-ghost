@@ -19,7 +19,7 @@
 ## Risks / Trade-offs
 
 - [Pair glyphs unclear at scale 0.6] → width test at 0.6 and 1.0 plus a PNG render check against the fixture layers.
-- [Fixture count differs from the issue's 310, or the QMK list is not exactly Entropy's assignable set] → the fixture is built from QMK names and values restricted to the codes the issue names (the 310 static entries are a subset of its ranges, hence 99 fallbacks, not the sum of the range sizes); the test asserts the count, and a mismatch is reported to the user before the spec number is changed.
+- [Fixture count differs from the issue's 310, or the QMK list is not exactly Entropy's assignable set] → the fixture is built from the QMK code and name list for the 310 codes Entropy defines; the test asserts the count, and a mismatch is reported to the user before the spec number is changed. After this change 62 fixture codes still fall back (7 backlight, 20 RGB, 13 RGB matrix, 22 specials), not the issue's 99, because the magic range and `Boot`/`EEPR` are now covered; no `TD`, `PDF`, `LM` or one-shot code falls back.
 - [Closure rows less inspectable than data] → keep closures to range-offset arithmetic only.
 
 ## Migration Plan
