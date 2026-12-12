@@ -8,7 +8,7 @@ enum LegendTable {
         let make: (UInt16) -> Legend
     }
 
-    static let rows: [Row] = specialRows + magicRows
+    static let rows: [Row] = specialRows + magicRows + lightingRows
 
     private static let specialRows: [Row] = [
         Row(range: 0x7C00...0x7C00) { _ in Legend(face: .text("Boot"), isDestructive: true) },
@@ -31,6 +31,13 @@ enum LegendTable {
         family(base: 0x701B, face: "⌃⌘", captions: ["⇄", "Undo", "Tog"]) +
         family(base: 0x701E, face: "Hand", captions: ["L", "R"]) +
         family(base: 0x7020, face: "⎋⇪", captions: ["⇄", "Undo", "Tog"])
+
+    /// Lighting keycodes `0x7800-0x784C`: face is the light, caption the action.
+    private static let lightingRows: [Row] =
+        family(base: 0x7800, face: "BL", captions: ["On", "Off", "Tog", "-", "+", "Step", "Brth"]) +
+        family(base: 0x7820, face: "RGB", captions: ["Tog", "Next", "Prev", "H+", "H-", "S+", "S-", "V+", "V-", "Sp+", "Sp-"]) +
+        family(base: 0x782B, face: "RGB", captions: ["Pln", "Brth", "Rain", "Swrl", "Snak", "Knit", "Xms", "Grad", "Test"]) +
+        family(base: 0x7840, face: "RM", captions: ["On", "Off", "Tog", "Next", "Prev", "H+", "H-", "S+", "S-", "V+", "V-", "Sp+", "Sp-"])
 
     /// One row per caption at consecutive codes from `base`, all sharing `face`.
     private static func family(base: UInt16, face: String, captions: [String]) -> [Row] {
