@@ -10,8 +10,8 @@ Blocked by: none
 
 Blocked by: none
 
-- [ ] 2.1 Add the `KeyIcon` cases for the system chords, line arrows and macro with their SF Symbol names
-- [ ] 2.2 Add the Bar, narrow-Block and wide-Block arrow `KeyIcon` cases and draw them in code (`Icon.swift` shape, `KeyView` branch like `.bluetooth`)
+- [x] 2.1 Add the `KeyIcon` cases for the system chords, line arrows and macro with their SF Symbol names
+- [x] 2.2 Add the Bar, narrow-Block and wide-Block arrow `KeyIcon` cases and draw them in code (`Icon.swift` shape, `KeyView` branch like `.bluetooth`)
 
 ## 3. Chord and macro resolution
 
