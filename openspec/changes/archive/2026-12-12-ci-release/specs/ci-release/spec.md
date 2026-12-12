@@ -1,3 +1,7 @@
+## Purpose
+
+Pull request CI, the tag-triggered release pipeline, the release artifacts, and the first-launch and install documentation.
+
 ## ADDED Requirements
 
 ### Requirement: Pull request CI
