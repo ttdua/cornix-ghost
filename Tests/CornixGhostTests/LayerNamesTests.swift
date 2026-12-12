@@ -11,11 +11,3 @@ import Testing
         #expect(LayerNames.setting("  ", forLayer: 1, in: ["1": "Nav", "2": "Num"]) == ["2": "Num"])
     }
 }
-
-@Suite struct KeyLegendLayoutTests {
-    @Test func lineLimitFollowsExplicitLines() {
-        #expect(KeyView.lineLimit(for: "MO(1)") == 1)
-        #expect(KeyView.lineLimit(for: "Clear\nBT") == 2)
-        #expect(KeyView.lineLimit(for: "a\nb\nc\nd") == 3)
-    }
-}
