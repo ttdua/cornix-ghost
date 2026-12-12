@@ -35,7 +35,10 @@ import Testing
                     }
                 }
                 if let caption = legend.caption {
-                    #expect(caption.count <= 4, "caption \(caption) code \(hex)")
+                    // LM captions carry up to five modifier glyphs; only their width is bounded.
+                    if !(0x5000...0x51FF).contains(code) {
+                        #expect(caption.count <= 4, "caption \(caption) code \(hex)")
+                    }
                     let w = Self.width(caption, size: unit * 0.15)
                     #expect(w <= limit, "caption \(caption) code \(hex) scale \(scale): \(w) > \(limit)")
                 }

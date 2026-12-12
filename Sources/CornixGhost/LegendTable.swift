@@ -1,6 +1,6 @@
 import Foundation
 
-/// Data-driven legends for QMK special keycodes in `0x7000-0x7FFF` that `KeycodeLegends` does not resolve itself.
+/// Data-driven legends for keycodes in `KeycodeLegends.Range.special` (`0x5000-0x7FFF`) that no earlier resolver claims.
 enum LegendTable {
     /// A keycode range and the legend builder for its codes; the builder receives the code.
     struct Row {
@@ -8,7 +8,22 @@ enum LegendTable {
         let make: (UInt16) -> Legend
     }
 
-    static let rows: [Row] = specialRows + magicRows + lightingRows + toolRows
+    static let rows: [Row] = specialRows + magicRows + lightingRows + toolRows + dynamicRows
+
+    /// Dynamic families: tap dance `TD(n)`, persistent default layer `PDF(n)`, layer with modifiers `LM(layer, mods)`.
+    private static let dynamicRows: [Row] = [
+        Row(range: 0x5700...0x57FF) { code in
+            let n = Int(code - 0x5700)
+            return Legend(face: .icon(.tapDance), caption: n > 99 ? "\(n)" : "TD\(n)")
+        },
+        Row(range: 0x52E0...0x52FF) { code in
+            Legend(face: .icon(.pin), targetLayer: Int(code - 0x52E0), layerOp: .df)
+        },
+        Row(range: 0x5000...0x51FF) { code in
+            Legend(face: .icon(.layerMods), caption: KeycodeTables.modifiers(code & 0x1F),
+                   targetLayer: Int((code - 0x5000) >> 5), layerOp: .lm)
+        },
+    ]
 
     /// QMK special keycodes `0x7C02-0x7C7B` (debug, make, space cadet, combo, macro record, lock and repeat keys).
     private static let toolRows: [Row] = [

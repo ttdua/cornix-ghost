@@ -98,7 +98,7 @@ enum KeycodeLegends {
         static let layerKeys: ClosedRange<UInt16> = 0x5200...0x52DF
         static let macro: ClosedRange<UInt16> = 0x7700...0x777F
         static let kb: ClosedRange<UInt16> = 0x7E00...0x7E3F
-        static let special: ClosedRange<UInt16> = 0x7000...0x7FFF
+        static let special: ClosedRange<UInt16> = 0x5000...0x7FFF
     }
 
     /// Bit layout inside a 16-bit keycode.
