@@ -24,6 +24,14 @@ import Testing
         #expect(UnlockPrompt.text(keys: keys, layout: layout) == "Hold Space + Shift")
     }
 
+    @Test func momentaryLayerKeyFallsBackToRowCol() {
+        // 0x5221 is MO(1): its face is empty, so the prompt reads its position.
+        let layout = VialLayout(uid: "u", name: "", firmware: "", rows: 1, cols: 2,
+                                keymap: [[[0x5221, 0x14]]], customKeycodes: [], kle: Data("[]".utf8))
+        let keys = [MatrixPosition(row: 0, col: 0), MatrixPosition(row: 0, col: 1)]
+        #expect(UnlockPrompt.text(keys: keys, layout: layout) == "Hold 0,0 + Q")
+    }
+
     @Test func noLayoutShowsRowCol() {
         #expect(UnlockPrompt.text(keys: [a, s], layout: nil) == "Hold 1,1 + 1,2")
     }

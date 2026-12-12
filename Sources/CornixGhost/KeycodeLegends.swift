@@ -2,11 +2,10 @@ import Foundation
 
 /// Icon ids drawn by the view; `label` is the plain-text name used where no icon can be shown.
 enum KeyIcon: Equatable {
-    case shift, control, option, command, capsLock, backspace, delete, enter, tab, escape, space
-    case arrowUp, arrowDown, arrowLeft, arrowRight, home, end, pageUp, pageDown
+    case shift, control, option, command, capsLock, backspace, enter, tab, escape, space
+    case arrowUp, arrowDown, arrowLeft, arrowRight
     case playPause, next, previous, stop, volumeUp, volumeDown, mute, brightnessUp, brightnessDown
     case eject, printScreen, bluetooth, power, mouse
-    case layerMomentary, layerToggle, layerTo, layerDefault, layerOneShot, layerTapToggle
 
     var label: String {
         switch self {
@@ -16,7 +15,6 @@ enum KeyIcon: Equatable {
         case .command: return "Command"
         case .capsLock: return "Caps Lock"
         case .backspace: return "Backspace"
-        case .delete: return "Delete"
         case .enter: return "Enter"
         case .tab: return "Tab"
         case .escape: return "Esc"
@@ -25,10 +23,6 @@ enum KeyIcon: Equatable {
         case .arrowDown: return "Down"
         case .arrowLeft: return "Left"
         case .arrowRight: return "Right"
-        case .home: return "Home"
-        case .end: return "End"
-        case .pageUp: return "Page Up"
-        case .pageDown: return "Page Down"
         case .playPause: return "Play/Pause"
         case .next: return "Next"
         case .previous: return "Previous"
@@ -43,7 +37,6 @@ enum KeyIcon: Equatable {
         case .bluetooth: return "Bluetooth"
         case .power: return "Power"
         case .mouse: return "Mouse"
-        case .layerMomentary, .layerToggle, .layerTo, .layerDefault, .layerOneShot, .layerTapToggle: return "Layer"
         }
     }
 }
@@ -100,9 +93,9 @@ enum KeycodeLegends {
     }
 
     /// Layer-key families in `Range.layerKeys`, indexed by `(code - base) / layerKeyStride`; nil is one-shot mods.
-    private static let layerKeyFamilies: [(op: LayerOp, icon: KeyIcon)?] = [
-        (.to, .layerTo), (.mo, .layerMomentary), (.df, .layerDefault), (.tg, .layerToggle),
-        (.osl, .layerOneShot), nil, (.tt, .layerTapToggle),
+    private static let layerKeyFamilies: [(op: LayerOp, face: String)?] = [
+        (.to, "To"), (.mo, ""), (.df, "Def"), (.tg, "Tgl"),
+        (.osl, "1x"), nil, (.tt, "Tap"),
     ]
 
     private static let shiftOnly: Set<UInt16> = [0x02, 0x12]
@@ -158,15 +151,15 @@ enum KeycodeLegends {
         return Legend(face: face, caption: rightHand ? "R" : KeycodeTables.mouseCaption(code))
     }
 
-    /// `LGUI(x)` style wrappers: a lone Shift shows the shifted symbol, otherwise modifier symbols and the key.
+    /// `LGUI(x)` style wrappers: a lone Shift shows the shifted symbol; otherwise the key's face with the modifier symbols as caption.
     private static func modified(_ code: UInt16) -> Legend {
         let key = code & Bits.byteMask
         let mods = (code >> 8) & Bits.modMask
         if shiftOnly.contains(mods), let symbol = KeycodeTables.shifted(key) {
             return Legend(face: .text(symbol))
         }
-        guard let symbols = KeycodeTables.modifiers(mods), let text = KeycodeTables.basic(key) else { return hex(code) }
-        return Legend(face: .text(symbols + text))
+        guard let caption = KeycodeTables.modifiers(mods), let face = face(key) else { return hex(code) }
+        return Legend(face: face, caption: caption)
     }
 
     /// Mod-tap shows the tap key with the hold modifiers as caption; layer-tap shows it with its layer.
@@ -183,7 +176,7 @@ enum KeycodeLegends {
         let index = Int((code - Range.layerKeys.lowerBound) / Bits.layerKeyStride)
         guard layerKeyFamilies.indices.contains(index) else { return hex(code) }
         guard let family = layerKeyFamilies[index] else { return oneShotMods(code, operand) }
-        return Legend(face: .icon(family.icon), targetLayer: Int(operand), layerOp: family.op)
+        return Legend(face: .text(family.face), targetLayer: Int(operand), layerOp: family.op)
     }
 
     /// One modifier shows its icon (right-hand adds the `R` caption); several show their symbols.
