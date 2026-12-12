@@ -2,7 +2,7 @@
 
 **Change**: `keycode-table-magic`
 **Finalized at**: `2026-12-12 13:44`
-**Outcome**: `pr-created` (PR to be opened after push; see PR comment section)
+**Outcome**: `pr-created`
 
 ---
 
@@ -10,8 +10,8 @@
 
 - **Branch**: `change/issue-31`
 - **Base branch**: `main`
-- **Final state**: `kept-open` (pushed, PR pending)
-- **PR URL**: N/A (set after PR creation)
+- **Final state**: `pr-open`
+- **PR URL**: https://github.com/ttdua/cornix-ghost/pull/45
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## PR comment
 
-- **PR comment status**: `skipped (no PR)`
+- **PR comment status**: `posted`
 
 ---
 
@@ -44,4 +44,4 @@
 
 ## Next step
 
-Open the PR for `change/issue-31` (issue #31, PR 1 of 3), wait for review, then run `/opsx-archive` on this branch, push the archive commits and merge the PR. PR 2 (`keycode-table-lighting`) and PR 3 (`keycode-table-specials`) follow as separate changes.
+Wait for PR #45 review, then run `/opsx-archive` on this branch, push the archive commits and merge the PR. PR 2 (`keycode-table-lighting`) and PR 3 (`keycode-table-specials`) follow as separate changes.
