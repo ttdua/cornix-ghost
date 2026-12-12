@@ -2,7 +2,7 @@
 
 **Change**: `icon-first-legends`
 **Finalized at**: `2026-12-12 18:16`
-**Outcome**: `pr-updated`
+**Outcome**: `pr-created`
 
 ---
 
@@ -10,8 +10,8 @@
 
 - **Branch**: `icon-caption-legends`
 - **Base branch**: `main`
-- **Final state**: `pr-updated`
-- **PR URL**: `N/A (none yet; see PR comment)`
+- **Final state**: `pr-open`
+- **PR URL**: `https://github.com/ttdua/cornix-ghost/pull/50`
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## PR comment
 
-- **PR comment status**: `skipped (no PR)`
+- **PR comment status**: `posted`
 
 ---
 
@@ -44,6 +44,6 @@
 
 ## Next step
 
-Open a PR from `icon-caption-legends` to `main` if wanted, then run `/opsx-sync` and `/opsx-archive` on this feature branch (the living `keycode-legends` spec still describes the old `Home` text and `M0`), push the archive commits, and merge the PR.
+Run `/opsx-sync` and `/opsx-archive` on this feature branch (the living `keycode-legends` spec still describes the old `Home` text and `M0`), push the archive commits, and merge the PR.
 
 Deviation: the fast-forward merge needed a clean `.build` (stale PCH path from another checkout); no code effect. Pushed over HTTPS with the `ttdua` account because the default SSH key is `naicoi92`.
