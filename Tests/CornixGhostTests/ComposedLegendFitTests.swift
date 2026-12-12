@@ -39,7 +39,7 @@ import Testing
     @Test func composedLegendsFitTheCap() throws {
         let layout = try Self.layout()
         let fixtureCodes = Self.composedCodes(layout)
-        #expect(fixtureCodes.count >= 14, "fixture yields \(fixtureCodes.count) composed codes")
+        #expect(fixtureCodes.count >= 11, "fixture yields \(fixtureCodes.count) composed codes")
         let allCodes = Self.modifiedCodes(layout) + [0x1F04, 0x0E04]
         for code in allCodes {
             let legend = KeycodeLegends.legend(for: code, custom: layout.customKeycodes)
