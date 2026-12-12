@@ -2,8 +2,8 @@
 
 Blocked by: none
 
-- [ ] 1.1 Add the 14 `KeyIcon` cases with `label`, their SF Symbol names in `KeyIconSymbol`, and `LayerOp.lm`; test that each symbol exists via `NSImage(systemSymbolName:)` and that `KeyIconSymbol` covers every case
-- [ ] 1.2 In `LayerResolver`, keep the modifier caption of an `lm` key instead of the layer name; test with a named layer
+- [x] 1.1 Add the 14 `KeyIcon` cases with `label`, their SF Symbol names in `KeyIconSymbol`, and `LayerOp.lm`; test that each symbol exists via `NSImage(systemSymbolName:)` and that `KeyIconSymbol` covers every case
+- [x] 1.2 In `LayerResolver`, keep the modifier caption of an `lm` key instead of the layer name; test with a named layer
 
 ## 2. Special keycode rows
 
