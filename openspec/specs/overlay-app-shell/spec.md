@@ -98,7 +98,7 @@ The app SHALL provide edit mode, nine-anchor placement, per-screen choice with f
 - **THEN** the app only asks the system to open the Releases URL and makes no request itself
 
 ### Requirement: Build and tests
-`swift build` SHALL finish with zero warnings and `swift test` SHALL pass. `./scripts/build-app.sh` SHALL produce an universal `build/Cornix Ghost.app`, signed ad-hoc by `codesign --sign -` inside `build-app.sh` (no separate signing script). The tests SHALL include the placement and shortcut tests.
+`swift build` SHALL finish with zero warnings and `swift test` SHALL pass. `./scripts/build-app.sh` SHALL produce an arm64 `build/Cornix Ghost.app`, signed ad-hoc by `codesign --sign -` inside `build-app.sh` (no separate signing script). The tests SHALL include the placement and shortcut tests.
 
 #### Scenario: Clean build
 - **WHEN** `swift build` runs on a clean checkout
@@ -107,6 +107,10 @@ The app SHALL provide edit mode, nine-anchor placement, per-screen choice with f
 #### Scenario: Tests
 - **WHEN** `swift test` runs
 - **THEN** it passes and includes placement and shortcut tests
+
+#### Scenario: App build is arm64
+- **WHEN** `./scripts/build-app.sh` finishes
+- **THEN** `lipo -archs` on the app binary prints `arm64`
 
 ### Requirement: Licensing and credit
 The repo SHALL have an MIT `LICENSE` with the copyright lines of Tomas Bulva first and then `Copyright (c) 2026 ttdua`, and a README that says what the app is, credits Voyager Ghost and explains build and run.

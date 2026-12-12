@@ -1,6 +1,6 @@
 ## Install
 
-Download `cornix-ghost-<tag>-macos-universal.zip` or `.dmg` below and move **Cornix Ghost.app** to `/Applications`.
+Download `cornix-ghost-<tag>-macos-arm64.zip` or `.dmg` below and move **Cornix Ghost.app** to `/Applications`. The build runs on Apple silicon Macs only.
 
 ### First launch (Gatekeeper)
 
@@ -18,5 +18,5 @@ This build is **ad-hoc signed** and is **not signed with a Developer ID or notar
 Download the asset and its `.sha256` file into the same folder, then run:
 
 ```sh
-shasum -a 256 -c cornix-ghost-<tag>-macos-universal.zip.sha256
+shasum -a 256 -c cornix-ghost-<tag>-macos-arm64.zip.sha256
 ```

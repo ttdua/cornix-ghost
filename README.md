@@ -89,8 +89,8 @@ which does the same for ZSA keyboards. The overlay code comes from there; the ke
 
 ## Install
 
-Download `cornix-ghost-<tag>-macos-universal.zip` or `.dmg` from the
-[Releases](https://github.com/ttdua/cornix-ghost/releases) page and move **Cornix Ghost.app** to `/Applications`.
+Download `cornix-ghost-<tag>-macos-arm64.zip` or `.dmg` from the
+[Releases](https://github.com/ttdua/cornix-ghost/releases) page and move **Cornix Ghost.app** to `/Applications`. The build runs on Apple silicon Macs only.
 
 The build is ad-hoc signed and not notarized, so macOS Gatekeeper blocks the first launch. Either:
 
@@ -104,7 +104,7 @@ The build is ad-hoc signed and not notarized, so macOS Gatekeeper blocks the fir
 Verify a download by putting the asset and its `.sha256` file in the same folder:
 
 ```sh
-shasum -a 256 -c cornix-ghost-<tag>-macos-universal.zip.sha256
+shasum -a 256 -c cornix-ghost-<tag>-macos-arm64.zip.sha256
 ```
 
 Homebrew cask (usable only once the repository is public and a tap exists):
@@ -114,7 +114,7 @@ cask "cornix-ghost" do
   version "0.1.0"
   sha256 "<sha256 of the zip>"
 
-  url "https://github.com/ttdua/cornix-ghost/releases/download/v#{version}/cornix-ghost-v#{version}-macos-universal.zip"
+  url "https://github.com/ttdua/cornix-ghost/releases/download/v#{version}/cornix-ghost-v#{version}-macos-arm64.zip"
   name "Cornix Ghost"
   homepage "https://github.com/ttdua/cornix-ghost"
 
@@ -129,7 +129,7 @@ Requires macOS 14 or later and Swift 5.10 or later.
 ```sh
 swift build                  # debug build, zero warnings expected
 swift test                   # unit tests
-./scripts/build-app.sh       # universal, ad-hoc signed build/Cornix Ghost.app
+./scripts/build-app.sh       # arm64-only, ad-hoc signed build/Cornix Ghost.app
 open "build/Cornix Ghost.app"
 ```
 

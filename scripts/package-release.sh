@@ -4,7 +4,7 @@
 #   scripts/package-release.sh <tag> [app-path] [out-dir]
 #
 # Defaults: app-path "build/Cornix Ghost.app", out-dir "build/release".
-# Writes cornix-ghost-<tag>-macos-universal.{zip,dmg} and "<asset>.sha256" into out-dir.
+# Writes cornix-ghost-<tag>-macos-arm64.{zip,dmg} and "<asset>.sha256" into out-dir.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -27,7 +27,7 @@ if [[ ! -d "$APP" ]]; then
   exit 1
 fi
 
-BASE="cornix-ghost-$TAG-macos-universal"
+BASE="cornix-ghost-$TAG-macos-arm64"
 ZIP="$OUT/$BASE.zip"
 DMG="$OUT/$BASE.dmg"
 

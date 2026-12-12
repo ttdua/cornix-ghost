@@ -44,8 +44,7 @@ jobs:
         run: |
           archs="$(lipo -archs "build/Cornix Ghost.app/Contents/MacOS/CornixGhost")"
           echo "archs: $archs"
-          [[ " $archs " == *" arm64 "* ]] || { echo "error: arm64 slice missing" >&2; exit 1; }
-          [[ " $archs " == *" x86_64 "* ]] || { echo "error: x86_64 slice missing" >&2; exit 1; }
+          [[ "$archs" == "arm64" ]] || { echo "error: expected exactly arm64, got '$archs'" >&2; exit 1; }
       - name: Verify signature
         run: codesign --verify --deep --strict "build/Cornix Ghost.app"
       - name: Check built version
@@ -96,10 +95,10 @@ jobs:
             sha256sum -c "$f"
           done
           expected="$(printf '%s\n' \
-            "cornix-ghost-$GITHUB_REF_NAME-macos-universal.dmg" \
-            "cornix-ghost-$GITHUB_REF_NAME-macos-universal.dmg.sha256" \
-            "cornix-ghost-$GITHUB_REF_NAME-macos-universal.zip" \
-            "cornix-ghost-$GITHUB_REF_NAME-macos-universal.zip.sha256")"
+            "cornix-ghost-$GITHUB_REF_NAME-macos-arm64.dmg" \
+            "cornix-ghost-$GITHUB_REF_NAME-macos-arm64.dmg.sha256" \
+            "cornix-ghost-$GITHUB_REF_NAME-macos-arm64.zip" \
+            "cornix-ghost-$GITHUB_REF_NAME-macos-arm64.zip.sha256")"
           actual="$(find . -maxdepth 1 -type f -exec basename {} \; | LC_ALL=C sort)"
           if [[ "$actual" != "$expected" ]]; then
             echo "error: unexpected asset set:" >&2

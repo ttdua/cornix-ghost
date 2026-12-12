@@ -116,3 +116,9 @@ Run `/opsx-continue` in the worktree to create `finalize`; open the PR, then com
 - Run 48755392800: `Build and test` was never picked up (GitHub hosted macOS arm64 capacity) and ended `cancelled`, with job result `abandoned`. The old `ci-ok` only matched `failure|cancelled` and passed. Fixed in `ci.yml` with an allow-list (`success` or `skipped` only); spec requirement and scenario "A job is abandoned" added.
 - Next failure on the runner: `ExchangeGateTests.lateVialReplyQuarantined` (timing race, passes locally; filed as #27). Quarantine window widened in the test (60 ms → 250 ms timeout), production code unchanged.
 - Latest PR run: `Build and test` pass (2m28s), `ci-ok` pass.
+
+## Manual results (task 5.3, superseded by the v0.1.0 release)
+
+- No `-rc` tag was cut. The first real release took its place: tag `v0.1.0` on `d890a83` (`ci-ok` green), run https://github.com/ttdua/cornix-ghost/actions/runs/48969703694. Preflight, build and publish passed; the release was published, not a pre-release, with the four expected assets.
+- That release built the universal app. The user asked for arm64-only artifacts; change `arm64-only-release` replaces the build and asset names, then `v0.1.0` is deleted and tagged again.
+- Not verified: draft-recovery path, pre-release path, launch on a clean Mac. `ci-ok` is not a required check yet (branch `main` has no protection).
