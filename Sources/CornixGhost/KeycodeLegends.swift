@@ -82,6 +82,7 @@ enum KeycodeLegends {
         static let layerKeys: ClosedRange<UInt16> = 0x5200...0x52DF
         static let macro: ClosedRange<UInt16> = 0x7700...0x777F
         static let kb: ClosedRange<UInt16> = 0x7E00...0x7E3F
+        static let special: ClosedRange<UInt16> = 0x7000...0x7FFF
     }
 
     /// Bit layout inside a 16-bit keycode.
@@ -114,9 +115,7 @@ enum KeycodeLegends {
         case Range.layerKeys: return layerKey(code)
         case Range.macro: return Legend(face: .text("M\(code - Range.macro.lowerBound)"))
         case Range.kb: return customKey(code, custom: custom)
-        case 0x7C00: return Legend(face: .text("Boot"), isDestructive: true)
-        case 0x7C03: return Legend(face: .text("EEPR"), isDestructive: true)
-        default: return hex(code)
+        default: return special(code)
         }
     }
 
@@ -136,6 +135,12 @@ enum KeycodeLegends {
 
     private static func hex(_ code: UInt16) -> Legend {
         Legend(face: .text(String(format: "0x%04X", code)), isFallback: true)
+    }
+
+    /// Special codes come from `LegendTable`; a code no row claims shows its hex form.
+    private static func special(_ code: UInt16) -> Legend {
+        guard Range.special.contains(code), let legend = LegendTable.legend(for: code) else { return hex(code) }
+        return legend
     }
 
     /// Face of an unwrapped basic key: its icon if it has one, else its text. Nil for an unknown key.
