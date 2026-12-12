@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Table-driven special keycode legends
-Legends for the QMK special keycodes in `0x7000-0x7FFF`, and for the dynamic `TD`, `PDF` and `LM` ranges `LM` `0x5000-0x51FF`, `PDF` `0x52E0-0x52FF` and `TD` `0x5700-0x57FF`, that no other range of `KeycodeLegends` claims SHALL come from one data table whose rows map a keycode or a keycode range to a face and an optional caption, `Boot` (`0x7C00`) and `EEPR` (`0x7C03`) SHALL be rows of this table with the legends and destructive flag they already have. Macro (`0x7700-0x777F`) and custom (`0x7E00-0x7E3F`) keycodes SHALL keep their own resolvers, and a keycode with no row SHALL map to its hex form flagged as fallback. A checked-in fixture SHALL list the 310 keycodes Entropy can assign, as code and QMK name only, and a test SHALL fail when any of them resolves to the hex fallback, except the codes of a declared pending list in that test that names the ranges of the later changes; the test SHALL also fail when a code of the pending list already has a legend, so the list shrinks with each change. Each text line of a new legend SHALL be at most 4 characters; the one exception is the modifier caption of an `LM` key, which has no fixed length and SHALL fit the cap width. This change widens the gate of the table from `0x7000-0x7FFF` to `0x5000-0x7FFF`; the resolvers for basic keys, modifier wrappers, mod-tap, layer-tap, layer keys (`0x5200-0x52DF`, which keeps the one-shot mods `0x52A0-0x52BF`), macro and custom keycodes SHALL still run first, and any code of the gate without a row (for example `0x5300-0x56FF` and `0x5800-0x6FFF`) stays the hex fallback. The pending list of the coverage test SHALL no longer name the specials `0x7C02-0x7C7B`; the 310-code count and the lighting codes of the pending list are unchanged.
+Legends for the QMK special keycodes in `0x7000-0x7FFF`, and for the dynamic `TD`, `PDF` and `LM` ranges `LM` `0x5000-0x51FF`, `PDF` `0x52E0-0x52FF` and `TD` `0x5700-0x57FF`, that no other range of `KeycodeLegends` claims SHALL come from one data table whose rows map a keycode or a keycode range to a face and an optional caption, `Boot` (`0x7C00`) and `EEPR` (`0x7C03`) SHALL be rows of this table with the legends and destructive flag they already have. Macro (`0x7700-0x777F`) and custom (`0x7E00-0x7E3F`) keycodes SHALL keep their own resolvers, and a keycode with no row SHALL map to its hex form flagged as fallback. A checked-in fixture SHALL list the 310 keycodes Entropy can assign, as code and QMK name only, and a test SHALL fail when any of them resolves to the hex fallback, except the codes of a declared pending list in that test that names the ranges of the later changes; the test SHALL also fail when a code of the pending list already has a legend, so the list shrinks with each change. Each text line of a new legend SHALL be at most 4 characters; the one exception is the modifier caption of an `LM` key, which has no fixed length and SHALL fit the cap width. This change widens the gate of the table from `0x7000-0x7FFF` to `0x5000-0x7FFF`; the resolvers for basic keys, modifier wrappers, mod-tap, layer-tap, layer keys (`0x5200-0x52DF`, which keeps the one-shot mods `0x52A0-0x52BF`), macro and custom keycodes SHALL still run first, and any code of the gate without a row (for example `0x5300-0x56FF` and `0x5800-0x6FFF`) stays the hex fallback. The pending list of the coverage test SHALL be empty once this change and the lighting legends are both in, so no code of the 310-code fixture resolves to hex; the 310-code count is unchanged.
 
 #### Scenario: One row per code
 - **WHEN** a keycode in the table is mapped
@@ -21,7 +21,7 @@ Legends for the QMK special keycodes in `0x7000-0x7FFF`, and for the dynamic `TD
 
 #### Scenario: Entropy keycode coverage
 - **WHEN** every code of the 310-code fixture is mapped
-- **THEN** none is a fallback unless it is in the declared pending list, which holds no code of `0x7C02-0x7C7B`, and the fixture holds exactly 310 distinct codes
+- **THEN** none is a fallback unless it is in the declared pending list, which is empty, and the fixture holds exactly 310 distinct codes
 
 #### Scenario: Special legends fit the cap
 - **WHEN** each table legend is drawn at scale 0.6 and at scale 1.0
@@ -72,7 +72,7 @@ The 22 QMK special keycodes `0x7C02`, `0x7C14-0x7C16`, `0x7C18-0x7C1E`, `0x7C52-
 
 #### Scenario: No fixture code of the specials falls back
 - **WHEN** the 22 special codes of the fixture are mapped
-- **THEN** none is a fallback and none is destructive, and the coverage test's pending list holds only lighting codes
+- **THEN** none is a fallback and none is destructive, and the coverage test's pending list is empty
 
 #### Scenario: New legends fit the cap
 - **WHEN** each new legend, with `TD(0)`, `TD(99)`, `TD(100)`, `PDF` and the `LM` keys, is drawn at scale 0.6 and at scale 1.0

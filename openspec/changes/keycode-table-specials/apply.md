@@ -39,6 +39,7 @@
 - `LegendTable` TD caption rule: `TD`+n up to 99 became `TDn` below 10 and the bare number from 10 up (`TD99` truncated at 0.6); spec, plan, tasks, brainstorm and tests updated.
 - `LM` fit: captions of three or more modifier glyphs truncate at scale 0.6 and `R⇧⌃⌥⌘` also at 1.0 in the real render path; accepted like the existing multi-modifier legends. The plan fallback (drop the `R` marker) does not help and was not applied. Spec scenario and requirement text, design risk and tests updated.
 - `Make` (`0x7C14`): flagged by `LegendFit` at 0.6, whole in the rendered image; accepted as borderline, pinned by `makeCaptionBorderline`; spec and design updated.
+- Rebase on `main` after #48 (lighting legends) merged: conflicts in `LegendTable.swift`, `EntropyKeycodeCoverageTests.swift` and `LegendTableFitTests.swift` were resolved by keeping both sides (`rows = special + magic + lighting + tool + dynamic`, shared `dumpRow` helper of #48). `pendingCodes` is now empty, so no Entropy fixture code falls back; the delta spec says so. Commit shas in this receipt before the rebase are pre-rebase shas.
 - Deferred minors of Task 3 (pairwise row overlap, boundary tests, `ResolvedKey.caption` doc, shared LM range constant) were done in Task 4.
 
 ---
