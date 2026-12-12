@@ -6,6 +6,13 @@ import Testing
         try VialLayout.decode(definition: Fixtures.definition(), keymap: Fixtures.keymap(), uid: Fixtures.uid).customKeycodes
     }
 
+    @Test func rowGivesLegend() {
+        let row = LegendTable.rows[0]
+        let legend = LegendTable.legend(for: row.range.lowerBound)
+        #expect(legend == row.make(row.range.lowerBound))
+        #expect(legend?.isFallback == false)
+    }
+
     @Test func bootAndEepromAreRows() {
         #expect(LegendTable.legend(for: 0x7C00) == Legend(face: .text("Boot"), isDestructive: true))
         #expect(LegendTable.legend(for: 0x7C03) == Legend(face: .text("EEPR"), isDestructive: true))
