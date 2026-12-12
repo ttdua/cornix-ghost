@@ -2,9 +2,9 @@
 
 Blocked by: none
 
-- [ ] 1.1 Add `LegendTable` (rows of range and legend builder, lookup by code) with `Boot` and `EEPR` rows
-- [ ] 1.2 Route the `default` branch of `KeycodeLegends.legend(for:custom:)` through the table, then hex; remove the two ad-hoc cases
-- [ ] 1.3 Table tests: row lookup, no row gives hex, `Boot`/`EEPR` unchanged, macro and custom ranges not shadowed
+- [x] 1.1 Add `LegendTable` (rows of range and legend builder, lookup by code) with `Boot` and `EEPR` rows
+- [x] 1.2 Route the `default` branch of `KeycodeLegends.legend(for:custom:)` through the table, then hex; remove the two ad-hoc cases
+- [x] 1.3 Table tests: row lookup, no row gives hex, `Boot`/`EEPR` unchanged, macro and custom ranges not shadowed
 
 ## 2. Magic keycode rows
 
