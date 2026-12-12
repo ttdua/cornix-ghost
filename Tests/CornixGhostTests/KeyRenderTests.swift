@@ -123,8 +123,8 @@ import Testing
             }
         }
         #expect(checked > 0)
-        // Chords have no short form: an ellipsis at scale 0.6 is accepted; at 1.0 nothing is cut.
-        #expect(truncated[0.6] == ["⇧⌘4", "⇧⌘5", "⇧⌥←", "⇧⌥→", "⌃⌘␣"])
+        // Home, PgUp and PgDn have no short form: an ellipsis at scale 0.6 is accepted; at 1.0 nothing is cut.
+        #expect(truncated[0.6] == ["Home", "PgUp", "PgDn"])
         #expect(truncated[1.0] == [])
     }
 
