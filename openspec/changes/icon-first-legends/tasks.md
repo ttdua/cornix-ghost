@@ -17,9 +17,9 @@ Blocked by: none
 
 Blocked by: 1, 2
 
-- [ ] 3.1 Add the exact-code table for the six system chords and `KC_F11` in `KeycodeLegends`
-- [ ] 3.2 Add the arrow-chord rule (modifier set with the right-hand bit ignored) before the generic modified path
-- [ ] 3.3 Map `QK_MACRO_n` to the macro icon with caption `n`
+- [x] 3.1 Add the exact-code table for the six system chords and `KC_F11` in `KeycodeLegends`
+- [x] 3.2 Add the arrow-chord rule (modifier set with the right-hand bit ignored) before the generic modified path
+- [x] 3.3 Map `QK_MACRO_n` to the macro icon with caption `n`
 
 ## 4. Golden lists, fit checks and render
 
