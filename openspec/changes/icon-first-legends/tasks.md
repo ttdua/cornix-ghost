@@ -25,6 +25,6 @@ Blocked by: 1, 2
 
 Blocked by: 3
 
-- [ ] 4.1 Update the golden list and legend tests for the changed keycodes
-- [ ] 4.2 Update the fit, composed-fit and render truncation tests for the new legends and the 0.98 margin
-- [ ] 4.3 Render the fixture layers and check the Bar and Block arrows and captions by eye, then run `swift build` and `swift test`
+- [x] 4.1 Update the golden list and legend tests for the changed keycodes
+- [x] 4.2 Update the fit, composed-fit and render truncation tests for the new legends and the 0.98 margin
+- [x] 4.3 Render the fixture layers and check the Bar and Block arrows and captions by eye, then run `swift build` and `swift test`
