@@ -9,8 +9,8 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 Add rows for the 22 codes `0x7C02-0x7C7B` (icons with captions, space-cadet brackets) in `LegendTable`
-- [ ] 2.2 Golden test of all 22 (face, caption, not fallback, not destructive), including `0x7C00` and `0x7C03` unchanged
+- [x] 2.1 Add rows for the 22 codes `0x7C02-0x7C7B` (icons with captions, space-cadet brackets) in `LegendTable`
+- [x] 2.2 Golden test of all 22 (face, caption, not fallback, not destructive), including `0x7C00` and `0x7C03` unchanged
 
 ## 3. Dynamic families and gate
 
