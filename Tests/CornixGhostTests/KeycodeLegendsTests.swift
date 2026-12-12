@@ -67,14 +67,29 @@ import Testing
         #expect(legend(0x1150) == Legend(face: .icon(.arrowLeft), caption: "R⌃"))
     }
 
+    @Test func arrowChordMaskEdgeCases() {
+        // right-hand bit alone (no modifier) is not a rule combo: unchanged hex fallback
+        #expect(legend(0x1050).isFallback)
+        // Cmd+Alt and Shift+Cmd are not rule combos: generic arrow face plus modifier symbols
+        #expect(legend(0x0C50) == Legend(face: .icon(.arrowLeft), caption: "⌥⌘"))
+        #expect(legend(0x0A50) == Legend(face: .icon(.arrowLeft), caption: "⇧⌘"))
+        #expect(legend(0x124F) == legend(0x024F))
+        for code: UInt16 in [0x1250, 0x124F, 0x1450, 0x144F, 0x1850, 0x184F, 0x1650, 0x164F] {
+            let caption = legend(code).caption ?? ""
+            #expect(!caption.hasPrefix("R"), "0x\(String(code, radix: 16))")
+        }
+    }
+
+    @Test func rightHandSystemChordIsNotATableHit() {
+        #expect(legend(0x182C) == Legend(face: .icon(.space), caption: "R⌘"))
+    }
+
     @Test func f11AndSystemChordTable() {
         #expect(legend(0x0044) == Legend(face: .icon(.desktop)))
         #expect(legend(0x0806) == Legend(face: .text("C"), caption: "⌘"))
         #expect(legend(0x0804) == Legend(face: .text("A"), caption: "⌘"))
         // LCTL|LSFT(A) keeps the generic path
         #expect(legend(0x0304) == Legend(face: .text("A"), caption: "⇧⌃"))
-        // right-hand variants of table codes are not table hits
-        #expect(icon(0x182C) == .space)
     }
 
     @Test func macroKeysShowIconWithNumber() {
