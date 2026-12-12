@@ -11,7 +11,7 @@
 - **Branch**: `chore/arm64-only-release`
 - **Base branch**: `main`
 - **Final state**: `pr-open`
-- **PR URL**: `TBD`
+- **PR URL**: `https://github.com/ttdua/cornix-ghost/pull/52`
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## PR comment
 
-- **PR comment status**: `TBD`
+- **PR comment status**: `posted`
 
 ---
 
