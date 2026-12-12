@@ -39,7 +39,8 @@ import Testing
     @Test func composedLegendsFitTheCap() throws {
         let layout = try Self.layout()
         let fixtureCodes = Self.composedCodes(layout)
-        #expect(fixtureCodes.count >= 11, "fixture yields \(fixtureCodes.count) composed codes")
+        // Measured: the fixture yields exactly 11 composed codes.
+        #expect(fixtureCodes.count == 11, "fixture yields \(fixtureCodes.count) composed codes")
         let allCodes = Self.modifiedCodes(layout) + [0x1F04, 0x0E04]
         for code in allCodes {
             let legend = KeycodeLegends.legend(for: code, custom: layout.customKeycodes)
@@ -69,6 +70,46 @@ import Testing
         }
     }
 
+    /// Icon-first captions and the two-line paging faces, fitted as the key draws them (1u key).
+    @Test func iconFirstLegendsAreWholeAtBothScales() {
+        let cases: [(UInt16, String?, [String])] = [
+            (0x024F, "Char", []), (0x044F, "Word", []), (0x064F, "Word", []), (0x084F, "Line", []),
+            (0x0A21, "Crop", []), (0x0A22, "Shot", []),
+            (0x004B, nil, ["Pg", "Up"]), (0x004E, nil, ["Pg", "Dn"])
+        ]
+        let unitKey = KLEKey(row: 0, col: 0, x: 0, y: 0, w: 1, h: 1, angle: 0, originX: 0, originY: 0)
+        for (code, caption, lines) in cases {
+            let legend = KeycodeLegends.legend(for: code, custom: [])
+            #expect(!legend.isFallback, "code \(String(code, radix: 16))")
+            #expect(legend.caption == caption)
+            for scale in Self.scales {
+                let unit = CGFloat((34 * scale).rounded())
+                let resolved = ResolvedKey(face: legend.face, caption: legend.caption, dimmed: false, tintLayer: nil,
+                                           ownLayer: nil, isFallback: false, badge: nil)
+                let fits = KeyView.legendFits(for: resolved, key: unitKey, unit: unit)
+                #expect(fits.face.count == lines.count)
+                var results = fits.face
+                if let fit = fits.caption { results.append(fit) }
+                #expect(results.count == lines.count + (caption == nil ? 0 : 1))
+                for fit in results {
+                    #expect(fit.size >= 6 && !fit.truncated, "code \(String(code, radix: 16)) scale \(scale): \(fit)")
+                }
+            }
+        }
+    }
+
+    /// No resolved fixture key on any layer is a hex fallback.
+    @Test func fixtureHasNoFallbackKeys() throws {
+        let layout = try Self.layout()
+        let keys = try KLEGeometry.keys(fromKLE: layout.kle)
+        for layer in 0..<layout.layerCount {
+            for key in keys {
+                let resolved = LayerResolver.resolve(layout: layout, layer: layer, row: key.row, col: key.col) { "L\($0)" }
+                #expect(!resolved.isFallback, "layer \(layer) \(key.row),\(key.col)")
+            }
+        }
+    }
+
     /// Manual aid: `CORNIX_DUMP_KEYS=1 swift test --filter dumpComposedLayers` writes PNGs to /tmp/composed-legends.
     /// Layer indices are the app's: 0 is the base layer, so 2 and 4 are the third and fifth layers.
     @MainActor @Test func dumpComposedLayers() throws {
@@ -79,7 +120,8 @@ import Testing
         let origin = CGPoint(x: bounds.minX, y: bounds.minY)
         let folder = URL(fileURLWithPath: "/tmp/composed-legends", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for layer in [2, 4] {
+        let layers = ProcessInfo.processInfo.environment["CORNIX_DUMP_LAYERS"] == "all" ? Array(0..<layout.layerCount) : [2, 4]
+        for layer in layers {
             let resolved = keys.map { LayerResolver.resolve(layout: layout, layer: layer, row: $0.row, col: $0.col) { "L\($0)" } }
             for scale in Self.scales {
                 let unit = CGFloat((34 * scale).rounded())
