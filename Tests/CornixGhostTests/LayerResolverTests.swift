@@ -97,6 +97,15 @@ import Testing
         #expect(KeyIconSymbol.name(for: .bluetooth) == nil)
     }
 
+    @Test func specialIconSymbolsExist() {
+        let icons: [KeyIcon] = [.debug, .make, .autoShift, .combo, .record, .stopCircle, .playCircle,
+            .capsWord, .repeatKey, .layerLock, .keyLock, .tapDance, .pin, .layerMods]
+        for icon in icons {
+            let name = KeyIconSymbol.name(for: icon)
+            #expect(name.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) } != nil, "\(icon)")
+        }
+    }
+
     @Test func profileDotIgnoresLayer() {
         let custom = ["BT0", "BT1"].map { CustomKeycode(name: $0, title: $0, shortName: $0) }
         let l = Self.layout([0x7E01, 0x7E01, 0x7E01, 0x7E01], customKeycodes: custom)

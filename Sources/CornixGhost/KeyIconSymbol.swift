@@ -30,6 +30,20 @@ enum KeyIconSymbol {
         case .bluetooth: return nil
         case .power: return "power"
         case .mouse: return "computermouse"
+        case .debug: return "ladybug"
+        case .make: return "hammer"
+        case .autoShift: return "textformat.size"
+        case .combo: return "square.on.square"
+        case .record: return "record.circle"
+        case .stopCircle: return "stop.circle"
+        case .playCircle: return "play.circle"
+        case .capsWord: return "textformat.abc"
+        case .repeatKey: return "repeat"
+        case .layerLock: return "lock"
+        case .keyLock: return "lock.fill"
+        case .tapDance: return "hand.tap"
+        case .pin: return "pin"
+        case .layerMods: return "square.stack.3d.up"
         }
     }
 }
