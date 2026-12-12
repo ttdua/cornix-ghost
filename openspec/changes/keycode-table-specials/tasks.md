@@ -16,8 +16,8 @@ Blocked by: 1
 
 Blocked by: 1
 
-- [ ] 3.1 Add generated rows for `TD(n)`, `PDF(n)` and `LM(layer,mods)`; widen `Range.special` to `0x5000-0x7FFF` with the earlier resolvers first
-- [ ] 3.2 Tests: `TD0`, `TD99`, `100`; `PDF` pin with `df` and layer name via the resolver; `LM` captions `⇧`, `R⌃`, none; gate scenario (`0x5300`, `0x5800` hex; `0x5221`, `0x52A2`, `0x52A0` unchanged); table rows do not overlap the earlier resolvers
+- [x] 3.1 Add generated rows for `TD(n)`, `PDF(n)` and `LM(layer,mods)`; widen `Range.special` to `0x5000-0x7FFF` with the earlier resolvers first
+- [x] 3.2 Tests: `TD0`, `TD99`, `100`; `PDF` pin with `df` and layer name via the resolver; `LM` captions `⇧`, `R⌃`, none; gate scenario (`0x5300`, `0x5800` hex; `0x5221`, `0x52A2`, `0x52A0` unchanged); table rows do not overlap the earlier resolvers
 
 ## 4. Coverage, fit and render
 
